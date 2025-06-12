@@ -1,0 +1,16 @@
+@model ErrorViewModel
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = Model.Title;
+}
+
+<main>
+    <h1>@Model.Title</h1>
+    <p>@Model.Message</p>
+    <p><a href="/">Ana Sayfaya Dön</a></p>
+    <p><small>@Model.Code · @Model.TraceId</small></p>
+    @if (Model.Debug is not null)
+    {
+        <pre>@Model.Debug</pre>
+    }
+</main>

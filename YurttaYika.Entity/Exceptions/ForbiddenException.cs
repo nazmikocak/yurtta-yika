@@ -1,9 +1,3 @@
-﻿namespace YurttaYika.Service.Exceptions
-{
-    public sealed class ForbiddenException : Exception
-    {
-        public ForbiddenException(string message) : base(message) 
-        { 
-        }
-    }
-}
+namespace YurttaYika.Entity.Exceptions;
+
+public sealed class ForbiddenException(string message, string code) : AppException(message, code);

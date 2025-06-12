@@ -1,5 +1,6 @@
 ﻿using YurttaYika.Entity.DTOs;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Exceptions;
 using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
@@ -22,10 +23,10 @@ namespace YurttaYika.Service.Concrete
         public async Task<IEnumerable<AvailableSlotDto>> GetAvailableSlotsAsync(int laundryId, DateTime date, MachineType machineType)
         {
             var laundry = await _repositoryManager.Laundry.GetByIdAsync(laundryId)
-                ?? throw new NotFoundException($"'{laundryId}' ID'li çamaşırhane bulunamadı.");
+                ?? throw new NotFoundException($"'{laundryId}' ID'li çamaşırhane bulunamadı.", ErrorCodes.NotFound);
 
             var availableSlots = await _repositoryManager.Appointment.GetAvailableSlotsAsync(laundry.LaundryId, date, machineType)
-                ?? throw new NotFoundException($"Uygun yer bulunamadı.");
+                ?? throw new NotFoundException($"Uygun yer bulunamadı.", ErrorCodes.NotFound);
 
             return availableSlots;
         }
@@ -77,7 +78,7 @@ namespace YurttaYika.Service.Concrete
         public async Task<Appointment> GetAppointmentByIdAsync(int appointmentId)
         {
             var appointment = await _repositoryManager.Appointment.GetByIdAsync(appointmentId)
-                ?? throw new NotFoundException($"'{appointmentId}' ID'li randevu bulunamadı.");
+                ?? throw new NotFoundException($"'{appointmentId}' ID'li randevu bulunamadı.", ErrorCodes.NotFound);
 
             return appointment;
         }
@@ -86,7 +87,7 @@ namespace YurttaYika.Service.Concrete
         public async Task<IEnumerable<Appointment>> GetAppointmentsByStudentAsync(int userId)
         {
             var user = await _repositoryManager.User.GetByIdAsync(userId)
-                ?? throw new NotFoundException($"'{userId}' ID'li kullanıcı bulunamadı.");
+                ?? throw new NotFoundException($"'{userId}' ID'li kullanıcı bulunamadı.", ErrorCodes.NotFound);
 
             return await _repositoryManager.Appointment.GetAppointmentsByStudentAsync(userId);
         }

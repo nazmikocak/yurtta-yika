@@ -1,65 +1,142 @@
-﻿using YurttaYika.Repository.Abstract;
+using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.WebEncoders;
+using YurttaYika.Entity.Exceptions;
+using YurttaYika.Infrastructure.Abstract;
+using YurttaYika.Infrastructure.Concrete;
+using YurttaYika.Repository.Abstract;
 using YurttaYika.Repository.Concrete;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Concrete;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using YurttaYika.Web.Handlers;
 
-namespace YurttaYika.Web.Extensions
+namespace YurttaYika.Web.Extensions;
+
+public static class ServiceExtensions
 {
-    public static class ServiceExtensions
+    public static void ConfigureDatabase(this IServiceCollection services)
     {
+        services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
+    }
 
 
+    public static void ConfigureCaching(this IServiceCollection services)
+    {
+        services.AddMemoryCache();
+        services.AddSingleton<ICacheProvider, CacheProvider>();
+    }
 
 
-        public static void ConfigureRepositoryManager(this IServiceCollection services) =>
-            services.AddScoped<IRepositoryManager, RepositoryManager>();
+    public static void ConfigureAuthentication(this IServiceCollection services)
+    {
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = "YurttaYika.Auth";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.LoginPath = "/Auth/SignIn";
+                options.ExpireTimeSpan = TimeSpan.FromDays(7);
+                options.SlidingExpiration = true;
 
-
-
-        public static void ConfigureServiceManager(this IServiceCollection services) =>
-            services.AddScoped<IServiceManager, ServiceManager>();
-
-
-
-        public static void RegisterRepositories(this IServiceCollection services)
-        {
-            services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-            services.AddScoped<IDormitoryRepository, DormitoryRepository>();
-            services.AddScoped<ILaundryRepository, LaundryRepository>();
-            services.AddScoped<IMachineRepository, MachineRepository>();
-            services.AddScoped<IRoleRepository, RoleRepository>();
-            services.AddScoped<IUserRepository, UserRepository>();
-        }
-
-
-
-        public static void RegisterServices(this IServiceCollection services)
-        {
-            services.AddScoped<IAppointmentService, AppointmentService>();
-            services.AddScoped<IDormitoryService, DormitoryService>();
-            services.AddScoped<ILaundryService, LaundryService>();
-            services.AddScoped<IMachineService, MachineService>();
-            services.AddScoped<IRoleService, RoleService>();
-            services.AddScoped<IUserService, UserService>();
-            services.AddScoped<IUserService, UserService>();
-            services.AddScoped<IAuthService, AuthService>();
-        }
-
-
-
-        public static void ConfigureAuthentication(this IServiceCollection services)
-        {
-            services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-                .AddCookie(options =>
+                // A redirect would give JavaScript the HTML of the sign-in page instead of an error.
+                options.Events.OnRedirectToLogin = context =>
                 {
-                    options.Cookie.Name = "YurttaYika.Auth";
-                    options.LoginPath = "/Auth/SignIn";
-                    options.LogoutPath = "/Auth/SignOut";
-                    options.AccessDeniedPath = "/Home/AccessDenied";
-                    options.ExpireTimeSpan = TimeSpan.FromDays(7);
-                    options.SlidingExpiration = true;
-                });
-        }
+                    if (context.Request.ExpectsJson())
+                    {
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        return Task.CompletedTask;
+                    }
+
+                    context.Response.Redirect(context.RedirectUri);
+                    return Task.CompletedTask;
+                };
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                };
+            });
+
+        services.AddAuthorization();
+    }
+
+
+    public static void ConfigureCulture(this IServiceCollection services)
+    {
+        var culture = new CultureInfo("tr-TR");
+
+        services.Configure<RequestLocalizationOptions>(options =>
+        {
+            options.DefaultRequestCulture = new RequestCulture(culture);
+            options.SupportedCultures = [culture];
+            options.SupportedUICultures = [culture];
+        });
+    }
+
+
+    public static void ConfigureControllers(this IServiceCollection services)
+    {
+        services.AddControllersWithViews(options =>
+        {
+            options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>();
+            options.Filters.Add<ValidationFilter>();
+        });
+
+        // Razor writes Turkish letters as HTML entities by default.
+        services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
+    }
+
+
+    public static void ConfigureExceptionHandling(this IServiceCollection services)
+    {
+        services.AddProblemDetails();
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.Configure<ExceptionHandlerOptions>(options =>
+        {
+            // Handled exceptions are not recorded by default; unexpected ones must still reach the server log.
+            options.SuppressDiagnosticsCallback = context => context.Exception is AppException;
+        });
+    }
+
+
+    public static void ConfigureRepositoryManager(this IServiceCollection services)
+    {
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IRepositoryManager, RepositoryManager>();
+    }
+
+
+    public static void ConfigureServiceManager(this IServiceCollection services)
+    {
+        services.AddScoped<IServiceManager, ServiceManager>();
+    }
+
+
+    public static void RegisterRepositories(this IServiceCollection services)
+    {
+        services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+        services.AddScoped<IDormitoryRepository, DormitoryRepository>();
+        services.AddScoped<ILaundryRepository, LaundryRepository>();
+        services.AddScoped<IMachineRepository, MachineRepository>();
+        services.AddScoped<IRoleRepository, RoleRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+    }
+
+
+    public static void RegisterServices(this IServiceCollection services)
+    {
+        services.AddScoped<IAppointmentService, AppointmentService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IDormitoryService, DormitoryService>();
+        services.AddScoped<ILaundryService, LaundryService>();
+        services.AddScoped<IMachineService, MachineService>();
+        services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IUserService, UserService>();
     }
 }

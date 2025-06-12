@@ -1,4 +1,5 @@
 ﻿using YurttaYika.Entity.DTOs;
+using YurttaYika.Entity.Exceptions;
 using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
@@ -24,7 +25,7 @@ namespace YurttaYika.Service.Concrete
 
             if (existingUser is not null)
             {
-                throw new BadRequestException("Email is already registered.");
+                throw new BadRequestException("Email is already registered.", ErrorCodes.BadRequest);
             }
 
             var user = new User
@@ -45,7 +46,7 @@ namespace YurttaYika.Service.Concrete
         public async Task<User> SignInAsync(UserForSignInDto dto)
         {
             var user = await _repositoryManager.User.GetUserByEmailAsync(dto.Email)
-                ?? throw new BadRequestException("Invalid email or password.");
+                ?? throw new BadRequestException("Invalid email or password.", ErrorCodes.BadRequest);
 
             if (!PasswordHelper.VerifyPassword(dto.Password, user.PasswordHash)) 
             {

@@ -1,4 +1,5 @@
 ﻿using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Exceptions;
 using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
@@ -20,10 +21,10 @@ namespace YurttaYika.Service.Concrete
         public async Task<IEnumerable<Machine>> GetMachinesByLaundryAsync(int laundryId)
         {
             var laundry = await _repositoryManager.Laundry.GetByIdAsync(laundryId)
-                ?? throw new NotFoundException($"Laundry with ID '{laundryId}' not found.");
+                ?? throw new NotFoundException($"Laundry with ID '{laundryId}' not found.", ErrorCodes.NotFound);
 
             var machines = await _repositoryManager.Machine.GetMachinesByLaundryAsync(laundry.LaundryId)
-                ?? throw new NotFoundException($"No Machine found.");
+                ?? throw new NotFoundException($"No Machine found.", ErrorCodes.NotFound);
 
             return machines;
         }
@@ -32,7 +33,7 @@ namespace YurttaYika.Service.Concrete
         public async Task<Machine> GetMachineByIdAsync(int machineId)
         {
             var machine = await _repositoryManager.Machine.GetByIdAsync(machineId)
-                ?? throw new NotFoundException($"Machine with ID '{machineId}' not found.");
+                ?? throw new NotFoundException($"Machine with ID '{machineId}' not found.", ErrorCodes.NotFound);
 
             return machine;
         }
@@ -41,7 +42,7 @@ namespace YurttaYika.Service.Concrete
         public async Task CreateMachineAsync(Machine machine)
         {
             var laundry = await _repositoryManager.Laundry.GetByIdAsync(machine.LaundryId)
-                ?? throw new NotFoundException($"Laundry with ID '{machine.LaundryId}' not found.");
+                ?? throw new NotFoundException($"Laundry with ID '{machine.LaundryId}' not found.", ErrorCodes.NotFound);
 
             await _repositoryManager.Machine.CreateAsync(machine);
         }
@@ -50,7 +51,7 @@ namespace YurttaYika.Service.Concrete
         public async Task UpdateMachineAsync(int machineId, Machine machineForUpdate)
         {
             var machine = await _repositoryManager.Machine.GetByIdAsync(machineId)
-                ?? throw new NotFoundException($"Machine with ID '{machineId}' not found.");
+                ?? throw new NotFoundException($"Machine with ID '{machineId}' not found.", ErrorCodes.NotFound);
 
             machine.LaundryId = machineForUpdate.LaundryId;
             machine.MachineNumber = machineForUpdate.MachineNumber;
@@ -64,7 +65,7 @@ namespace YurttaYika.Service.Concrete
         public async Task UpdateMachineStatusAsync(int machineId, MachineStatus status)
         {
             var machine = await _repositoryManager.Machine.GetByIdAsync(machineId)
-                ?? throw new NotFoundException($"Machine with ID '{machineId}' not found.");
+                ?? throw new NotFoundException($"Machine with ID '{machineId}' not found.", ErrorCodes.NotFound);
 
             await _repositoryManager.Machine.UpdateStatusAsync(machine.MachineId, status);
         }
@@ -73,7 +74,7 @@ namespace YurttaYika.Service.Concrete
         public async Task DeleteMachineAsync(int machineId)
         {
             var machine = await _repositoryManager.Machine.GetByIdAsync(machineId)
-                ?? throw new NotFoundException($"Machine with ID '{machineId}' not found.");
+                ?? throw new NotFoundException($"Machine with ID '{machineId}' not found.", ErrorCodes.NotFound);
                 
             await _repositoryManager.Machine.DeleteAsync(machine.MachineId);
         }

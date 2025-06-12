@@ -1,4 +1,5 @@
-﻿using YurttaYika.Entity.Models;
+﻿using YurttaYika.Entity.Exceptions;
+using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Exceptions;
@@ -19,7 +20,7 @@ namespace YurttaYika.Service.Concrete
         public async Task<IEnumerable<Dormitory>> GetAllDormitoriesAsync()
         {
             var dormitories = await _repositoryManager.Dormitory.GetAllAsync()
-                ?? throw new NotFoundException($"No Dormitory found.");
+                ?? throw new NotFoundException($"No Dormitory found.", ErrorCodes.NotFound);
 
             return dormitories;
         }
@@ -28,7 +29,7 @@ namespace YurttaYika.Service.Concrete
         public async Task<Dormitory> GetDormitoryByIdAsync(int dormitoryId)
         {
             var dormitory = await _repositoryManager.Dormitory.GetByIdAsync(dormitoryId)
-                ?? throw new NotFoundException($"Dormitory with ID '{dormitoryId}' not found.");
+                ?? throw new NotFoundException($"Dormitory with ID '{dormitoryId}' not found.", ErrorCodes.NotFound);
             
 
             return dormitory;
@@ -48,7 +49,7 @@ namespace YurttaYika.Service.Concrete
         public async Task UpdateDormitoryAsync(int dormitoryId, Dormitory dormitoryForUpdate)
         {
             var dormitory = await _repositoryManager.Dormitory.GetByIdAsync(dormitoryId)
-                ?? throw new NotFoundException($"Dormitory with ID '{dormitoryId}' not found.");
+                ?? throw new NotFoundException($"Dormitory with ID '{dormitoryId}' not found.", ErrorCodes.NotFound);
 
             dormitory.DormitoryName = dormitoryForUpdate.DormitoryName;
             dormitory.City = dormitoryForUpdate.City;
@@ -61,7 +62,7 @@ namespace YurttaYika.Service.Concrete
         public async Task DeleteDormitoryAsync(int dormitoryId)
         {
             var dormitory = await _repositoryManager.Dormitory.GetByIdAsync(dormitoryId)
-                ?? throw new NotFoundException($"Dormitory with ID '{dormitoryId}' not found.");
+                ?? throw new NotFoundException($"Dormitory with ID '{dormitoryId}' not found.", ErrorCodes.NotFound);
 
             await _repositoryManager.Dormitory.DeleteAsync(dormitory.DormitoryId);
         }

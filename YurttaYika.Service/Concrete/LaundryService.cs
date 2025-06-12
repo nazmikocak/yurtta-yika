@@ -1,4 +1,5 @@
-﻿using YurttaYika.Entity.Models;
+﻿using YurttaYika.Entity.Exceptions;
+using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Exceptions;
@@ -19,10 +20,10 @@ namespace YurttaYika.Service.Concrete
         public async Task<IEnumerable<Laundry>> GetLaundriesByDormitoryAsync(int dormitoryId)
         {
             var dormitory = await _repositoryManager.Dormitory.GetByIdAsync(dormitoryId)
-                ?? throw new NotFoundException($"No Laundry found.");
+                ?? throw new NotFoundException($"No Laundry found.", ErrorCodes.NotFound);
 
             var laundries = await _repositoryManager.Laundry.GetLaundriesByDormitoryAsync(dormitory.DormitoryId)
-                ?? throw new NotFoundException($"No Laundry found.");
+                ?? throw new NotFoundException($"No Laundry found.", ErrorCodes.NotFound);
 
             return laundries;
         }
@@ -31,7 +32,7 @@ namespace YurttaYika.Service.Concrete
         public async Task<Laundry> GetLaundryByIdAsync(int laundryId)
         {
             var laundry = await _repositoryManager.Laundry.GetByIdAsync(laundryId)
-                ?? throw new NotFoundException($"Laundry with ID '{laundryId}' not found.");
+                ?? throw new NotFoundException($"Laundry with ID '{laundryId}' not found.", ErrorCodes.NotFound);
 
             return laundry;
         }
@@ -40,13 +41,13 @@ namespace YurttaYika.Service.Concrete
         public async Task CreateLaundryAsync(Laundry laundry)
         {
             var dormitory = await _repositoryManager.Dormitory.GetByIdAsync(laundry.DormitoryId)
-                ?? throw new NotFoundException($"No Laundry found.");
+                ?? throw new NotFoundException($"No Laundry found.", ErrorCodes.NotFound);
 
             var existingLaundries = await _repositoryManager.Laundry.GetLaundriesByDormitoryAsync(laundry.DormitoryId);
 
             if (existingLaundries.Any(l => l.LocationDescription.Equals(laundry.LocationDescription, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new BadRequestException($"A laundry with the description '{laundry.LocationDescription}' already exists in this dormitory.");
+                throw new BadRequestException($"A laundry with the description '{laundry.LocationDescription}' already exists in this dormitory.", ErrorCodes.BadRequest);
             }
 
             await _repositoryManager.Laundry.CreateAsync(laundry);
@@ -56,7 +57,7 @@ namespace YurttaYika.Service.Concrete
         public async Task UpdateLaundryAsync(int laundryId, Laundry laundryForUpdate)
         {
             var laundry = await _repositoryManager.Laundry.GetByIdAsync(laundryId)
-                ?? throw new NotFoundException($"Laundry with ID '{laundryId}' not found.");
+                ?? throw new NotFoundException($"Laundry with ID '{laundryId}' not found.", ErrorCodes.NotFound);
 
             laundry.LocationDescription = laundryForUpdate.LocationDescription;
             laundry.SessionDurationMinutes = laundryForUpdate.SessionDurationMinutes;
@@ -69,7 +70,7 @@ namespace YurttaYika.Service.Concrete
         public async Task DeleteLaundryAsync(int laundryId)
         {
             var laundry = await GetLaundryByIdAsync(laundryId)
-                ?? throw new NotFoundException($"Laundry with ID '{laundryId}' not found.");
+                ?? throw new NotFoundException($"Laundry with ID '{laundryId}' not found.", ErrorCodes.NotFound);
 
             await _repositoryManager.Laundry.DeleteAsync(laundry.LaundryId);
         }

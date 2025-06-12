@@ -1,9 +1,3 @@
-﻿namespace YurttaYika.Service.Exceptions
-{
-    public sealed class BadRequestException : Exception
-    {
-        public BadRequestException(string message) : base(message) 
-        { 
-        }
-    }
-}
+namespace YurttaYika.Entity.Exceptions;
+
+public sealed class BadRequestException(string message, string code) : AppException(message, code);

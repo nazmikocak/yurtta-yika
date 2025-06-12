@@ -2,43 +2,35 @@ using YurttaYika.Web.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
-
-// Managers
+builder.Services.ConfigureDatabase();
+builder.Services.ConfigureCaching();
+builder.Services.ConfigureAuthentication();
+builder.Services.ConfigureCulture();
+builder.Services.ConfigureControllers();
+builder.Services.ConfigureExceptionHandling();
 builder.Services.ConfigureRepositoryManager();
 builder.Services.ConfigureServiceManager();
-
-// Registers
 builder.Services.RegisterRepositories();
 builder.Services.RegisterServices();
 
-// Authentication
-builder.Services.ConfigureAuthentication();
-
-
-
-
-
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
+// Runs outside the exception handler, so it also opens the error page for exceptions.
+app.UseStatusCodePagesWithReExecute("/hata/{0}");
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
-app.UseStaticFiles();
-
+app.UseRequestLocalization();
 app.UseRouting();
-
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapStaticAssets();
+app.MapControllers();
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

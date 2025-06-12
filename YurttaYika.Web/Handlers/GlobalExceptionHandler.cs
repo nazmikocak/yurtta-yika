@@ -1,0 +1,60 @@
+using Microsoft.AspNetCore.Diagnostics;
+using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Exceptions;
+using YurttaYika.Service.Exceptions;
+using YurttaYika.Web.Extensions;
+
+namespace YurttaYika.Web.Handlers;
+
+/// <summary>
+/// Turns exceptions into a JSON error or, for page requests, into a status code that opens the error page.
+/// </summary>
+public sealed class GlobalExceptionHandler : IExceptionHandler
+{
+    private readonly IHostEnvironment _environment;
+
+
+    public GlobalExceptionHandler(IHostEnvironment environment)
+    {
+        _environment = environment;
+    }
+
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
+    {
+        var statusCode = exception switch
+        {
+            BadRequestException => StatusCodes.Status400BadRequest,
+            UnauthorizedException => StatusCodes.Status401Unauthorized,
+            ForbiddenException => StatusCodes.Status403Forbidden,
+            NotFoundException => StatusCodes.Status404NotFound,
+            ConflictException => StatusCodes.Status409Conflict,
+            TooManyRequestsException => StatusCodes.Status429TooManyRequests,
+            BadGatewayException => StatusCodes.Status502BadGateway,
+            BadHttpRequestException ex => ex.StatusCode,
+            _ => StatusCodes.Status500InternalServerError
+        };
+
+        var error = exception is AppException appException
+            ? new ApiErrorDto { Code = appException.Code, Message = appException.Message }
+            : new ApiErrorDto
+            {
+                Code = $"{ErrorCodes.Prefix}-{statusCode}",
+                Message = ErrorMessages.GetMessage(statusCode),
+                Debug = _environment.IsDevelopment() ? exception.ToString() : null
+            };
+
+        context.Response.StatusCode = statusCode;
+
+        if (context.Request.ExpectsJson())
+        {
+            await context.Response.WriteAsJsonAsync(ApiResponseDto<object>.Fail(error, context.GetTraceId()), cancellationToken);
+            return true;
+        }
+
+        // The body stays empty, so the status code page middleware opens the error page; it reads the error from here.
+        context.Items[typeof(ApiErrorDto)] = error;
+        return true;
+    }
+}
