@@ -72,7 +72,7 @@ namespace YurttaYika.Repository.Concrete
 
             command.Parameters.AddWithValue("@DormitoryName", entity.DormitoryName);
             command.Parameters.AddWithValue("@City", entity.City);
-            command.Parameters.AddWithValue("@Address", (object)entity.Address ?? DBNull.Value);
+            command.Parameters.AddWithValue("@Address", (object?)entity.Address ?? DBNull.Value);
 
             await command.ExecuteNonQueryAsync();
         }
@@ -92,7 +92,7 @@ namespace YurttaYika.Repository.Concrete
             command.Parameters.AddWithValue("@DormitoryId", entity.DormitoryId);
             command.Parameters.AddWithValue("@DormitoryName", entity.DormitoryName);
             command.Parameters.AddWithValue("@City", entity.City);
-            command.Parameters.AddWithValue("@Address", (object)entity.Address ?? DBNull.Value);
+            command.Parameters.AddWithValue("@Address", (object?)entity.Address ?? DBNull.Value);
 
             await command.ExecuteNonQueryAsync();
         }

@@ -1,6 +1,6 @@
 ﻿using YurttaYika.Entity.DTOs;
 using YurttaYika.Service.Abstract;
-using YurttaYika.Web.Models;
+using YurttaYika.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 

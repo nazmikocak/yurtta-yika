@@ -17,15 +17,6 @@
 
         return "available"; 
     }
-
-    string GetLinkAction(AvailableSlotDto machine)
-    {
-        if (machine.MachineStatus != "Active" || machine.SlotStatus == "Booked")
-        {
-            return "#";
-        }
-        return Url.Action("Confirm", "Appointment", new { machineId = machine.MachineId, slotStart = machine.SlotStart.ToString("o") });
-    }
 }
 
 <div class="stepper-layout">

@@ -1,7 +1,7 @@
 using YurttaYika.Entity.Enums;
 using YurttaYika.Entity.Models;
 using YurttaYika.Service.Abstract;
-using YurttaYika.Web.Models;
+using YurttaYika.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 
 namespace YurttaYika.Web.Controllers

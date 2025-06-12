@@ -1,5 +1,4 @@
 ﻿using YurttaYika.Repository.Abstract;
-using YurttaYika.Repository.Abstract;
 
 namespace YurttaYika.Repository.Concrete
 {

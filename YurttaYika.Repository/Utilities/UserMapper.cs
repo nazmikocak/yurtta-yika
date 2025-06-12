@@ -44,9 +44,9 @@ namespace YurttaYika.Repository.Utilities
             command.Parameters.AddWithValue("@LastName", entity.LastName);
             command.Parameters.AddWithValue("@Email", entity.Email);
             command.Parameters.AddWithValue("@PasswordHash", entity.PasswordHash);
-            command.Parameters.AddWithValue("@PhoneNumber", (object)entity.PhoneNumber ?? DBNull.Value);
+            command.Parameters.AddWithValue("@PhoneNumber", (object?)entity.PhoneNumber ?? DBNull.Value);
             command.Parameters.AddWithValue("@NationalNumber", entity.NationalNumber);
-            command.Parameters.AddWithValue("@DormitoryId", (object)entity.DormitoryId ?? DBNull.Value);
+            command.Parameters.AddWithValue("@DormitoryId", (object?)entity.DormitoryId ?? DBNull.Value);
             command.Parameters.AddWithValue("@RoleId", entity.RoleId);
         }
     }

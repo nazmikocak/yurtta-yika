@@ -1,6 +1,6 @@
 ﻿using YurttaYika.Entity.Models;
 
-namespace YurttaYika.Web.Models
+namespace YurttaYika.Web.ViewModels
 {
     public class LaundryManagementViewModel
     {

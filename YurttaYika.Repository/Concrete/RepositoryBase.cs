@@ -9,7 +9,8 @@ namespace YurttaYika.Repository.Concrete
 
         protected RepositoryBase(IConfiguration configuration)
         {
-            _connectionString = configuration.GetConnectionString("DefaultConnection");
+            _connectionString = configuration.GetConnectionString("DatabaseConnection")
+                ?? throw new InvalidOperationException("The DatabaseConnection connection string is missing.");
         }
 
         public abstract Task<IEnumerable<T>> GetAllAsync();

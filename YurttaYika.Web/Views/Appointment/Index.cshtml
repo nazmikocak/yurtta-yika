@@ -1,4 +1,4 @@
-﻿@model YurttaYika.Web.Models.HomeViewModel
+﻿@model YurttaYika.Web.ViewModels.HomeViewModel
 
 @{
     ViewData["Title"] = "Randevularım";
@@ -29,8 +29,8 @@
                     @foreach (var app in Model.ActiveAppointments)
                     {
                         <tr>
-                            <td><i class="fa-solid @(app.Machine.MachineType == YurttaYika.Entity.Enums.MachineType.Washing ? "fa-shirt text-primary" : "fa-wind text-danger")"></i> M-@app.Machine.MachineNumber</td>
-                            <td>@app.Machine.Laundry.LocationDescription</td>
+                            <td><i class="fa-solid @(app.Machine?.MachineType == YurttaYika.Entity.Enums.MachineType.Washing ? "fa-shirt text-primary" : "fa-wind text-danger")"></i> M-@app.Machine?.MachineNumber</td>
+                            <td>@app.Machine?.Laundry?.LocationDescription</td>
                             <td>@app.StartTime.ToString("dd MMMM yyyy, dddd")</td>
                             <td>@app.StartTime.ToString("HH:mm") - @app.EndTime.ToString("HH:mm")</td>
                             <td class="text-end">
@@ -68,8 +68,8 @@
                     @foreach (var app in Model.PastAppointments)
                     {
                         <tr style="opacity: 0.8;">
-                            <td><i class="fa-solid @(app.Machine.MachineType == YurttaYika.Entity.Enums.MachineType.Washing ? "fa-shirt" : "fa-wind")"></i> M-@app.Machine.MachineNumber</td>
-                            <td>@app.Machine.Laundry.LocationDescription</td>
+                            <td><i class="fa-solid @(app.Machine?.MachineType == YurttaYika.Entity.Enums.MachineType.Washing ? "fa-shirt" : "fa-wind")"></i> M-@app.Machine?.MachineNumber</td>
+                            <td>@app.Machine?.Laundry?.LocationDescription</td>
                             <td>@app.StartTime.ToString("dd MMMM yyyy, dddd")</td>
                             <td>
                                 @if (app.Status == YurttaYika.Entity.Enums.AppointmentStatus.Completed)

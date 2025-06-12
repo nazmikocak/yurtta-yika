@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="YurttaYika.Entity/YurttaYika.Entity.csproj" />
+  <Project Path="YurttaYika.Infrastructure/YurttaYika.Infrastructure.csproj" />
   <Project Path="YurttaYika.Repository/YurttaYika.Repository.csproj" />
   <Project Path="YurttaYika.Service/YurttaYika.Service.csproj" />
   <Project Path="YurttaYika.Web/YurttaYika.Web.csproj" />

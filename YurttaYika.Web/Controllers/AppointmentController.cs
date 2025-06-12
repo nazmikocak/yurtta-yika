@@ -1,7 +1,7 @@
 ﻿using YurttaYika.Entity.Enums;
 using YurttaYika.Entity.Models;
 using YurttaYika.Service.Abstract;
-using YurttaYika.Web.Models;
+using YurttaYika.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 
 namespace YurttaYika.Web.Controllers
@@ -84,7 +84,9 @@ namespace YurttaYika.Web.Controllers
 
             var laundriesToSearch = laundryId.HasValue
                 ? new List<Laundry> { await _serviceManager.LaundryService.GetLaundryByIdAsync(laundryId.Value) }
-                : (await _serviceManager.LaundryService.GetLaundriesByDormitoryAsync(user.DormitoryId.Value))
+                : (user.DormitoryId.HasValue
+                        ? await _serviceManager.LaundryService.GetLaundriesByDormitoryAsync(user.DormitoryId.Value)
+                        : [])
                     .Where(l => l.Status == LaundryStatus.Active);
 
             var viewModel = new LaundryListViewModel
@@ -119,10 +121,9 @@ namespace YurttaYika.Web.Controllers
 
 
         [HttpGet]
-        public async Task<IActionResult> SelectMachine(int laundryId, DateTime slotStart)
+        public async Task<IActionResult> SelectMachine(int laundryId, DateTime slotStart, MachineType machineType)
         {
             var laundry = await _serviceManager.LaundryService.GetLaundryByIdAsync(laundryId);
-            var machineType = (MachineType)Enum.Parse(typeof(MachineType), HttpContext.Request.Query["machineType"]);
 
             var allSlotsForTime = (await _serviceManager.AppointmentService.GetAvailableSlotsAsync(laundryId, slotStart.Date, machineType))
                                     .Where(s => s.SlotStart == slotStart);

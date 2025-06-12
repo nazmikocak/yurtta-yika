@@ -36,7 +36,7 @@
                     </ul>
                 </nav>
                 <div class="header-right">
-                    @if (User.Identity.IsAuthenticated)
+                    @if (User.Identity?.IsAuthenticated is true)
                     {
                         <div class="user-menu">
                             <button class="user-menu-button">

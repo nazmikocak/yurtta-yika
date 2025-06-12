@@ -42,7 +42,7 @@ namespace YurttaYika.Web.Controllers
                 {
                     new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
                     new Claim(ClaimTypes.Email, user.Email),
-                    new Claim(ClaimTypes.Role, user.Role.RoleName),
+                    new Claim(ClaimTypes.Role, user.Role!.RoleName),
                     new Claim("FullName", $"{user.FirstName} {user.LastName}")
                 };
 
@@ -119,7 +119,7 @@ namespace YurttaYika.Web.Controllers
 
 
         [HttpGet]
-        public async Task<IActionResult> SignOut()
+        public new async Task<IActionResult> SignOut()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction("SignIn");

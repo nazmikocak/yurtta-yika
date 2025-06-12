@@ -1,10 +1,10 @@
 ﻿using YurttaYika.Entity.Models;
 
-namespace YurttaYika.Web.Models
+namespace YurttaYika.Web.ViewModels
 {
     public class LaundryAvailability
     {
-        public Laundry Laundry { get; set; }
+        public required Laundry Laundry { get; set; }
         public IEnumerable<DateTime> AvailableSlots { get; set; } = new List<DateTime>();
     }
 
@@ -12,6 +12,6 @@ namespace YurttaYika.Web.Models
     {
         public IEnumerable<LaundryAvailability> LaundriesWithSlots { get; set; } = new List<LaundryAvailability>();
         public DateTime AppointmentDate { get; set; }
-        public string MachineType { get; set; }
+        public required string MachineType { get; set; }
     }
 }

@@ -1,7 +1,7 @@
 ﻿using YurttaYika.Entity.Enums;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
-namespace YurttaYika.Web.Models
+namespace YurttaYika.Web.ViewModels
 {
     public class AppointmentSearchViewModel
     {

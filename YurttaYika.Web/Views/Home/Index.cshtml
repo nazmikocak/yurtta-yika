@@ -1,4 +1,4 @@
-﻿@model YurttaYika.Web.Models.HomeViewModel
+﻿@model YurttaYika.Web.ViewModels.HomeViewModel
 @using YurttaYika.Entity.Enums
 @using YurttaYika.Web.Extensions
 
@@ -34,11 +34,11 @@
                     {
                         <div class="list-item">
                             <div class="list-item-info">
-                                <i class="fa-solid @(app.Machine.MachineType == MachineType.Washing ? "fa-shirt" : "fa-wind")"></i>
+                                <i class="fa-solid @(app.Machine?.MachineType == MachineType.Washing ? "fa-shirt" : "fa-wind")"></i>
                                 <div>
-                                    <h4>@app.Machine.MachineType.GetDisplayName() Makinesi - No: @app.Machine.MachineNumber</h4>
+                                    <h4>@app.Machine?.MachineType.GetDisplayName() Makinesi - No: @app.Machine?.MachineNumber</h4>
                                     <p>@app.StartTime.ToString("dd MMMM yyyy, HH:mm") - @app.EndTime.ToString("HH:mm")</p>
-                                    <small>@app.Machine.Laundry.LocationDescription</small>
+                                    <small>@app.Machine?.Laundry?.LocationDescription</small>
                                 </div>
                             </div>
                             <button type="button" onclick="confirmCancel(@app.AppointmentId)" class="btn btn-danger btn-sm">İptal Et</button>
@@ -57,9 +57,9 @@
                     {
                         <div class="list-item" style="opacity:0.7">
                             <div class="list-item-info">
-                                <i class="fa-solid @(app.Machine.MachineType == MachineType.Washing ? "fa-shirt" : "fa-wind")"></i>
+                                <i class="fa-solid @(app.Machine?.MachineType == MachineType.Washing ? "fa-shirt" : "fa-wind")"></i>
                                 <div>
-                                    <h4>@app.Machine.MachineType.GetDisplayName() Makinesi - No: @app.Machine.MachineNumber</h4>
+                                    <h4>@app.Machine?.MachineType.GetDisplayName() Makinesi - No: @app.Machine?.MachineNumber</h4>
                                     <p>@app.StartTime.ToString("dd MMMM yyyy, HH:mm")</p>
                                     <span>Durum: @app.Status</span>
                                 </div>

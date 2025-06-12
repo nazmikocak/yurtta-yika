@@ -104,8 +104,8 @@ namespace YurttaYika.Repository.Concrete
             command.Parameters.AddWithValue("@FirstName", entity.FirstName);
             command.Parameters.AddWithValue("@LastName", entity.LastName);
             command.Parameters.AddWithValue("@Email", entity.Email);
-            command.Parameters.AddWithValue("@PhoneNumber", (object)entity.PhoneNumber ?? DBNull.Value);
-            command.Parameters.AddWithValue("@DormitoryId", (object)entity.DormitoryId ?? DBNull.Value);
+            command.Parameters.AddWithValue("@PhoneNumber", (object?)entity.PhoneNumber ?? DBNull.Value);
+            command.Parameters.AddWithValue("@DormitoryId", (object?)entity.DormitoryId ?? DBNull.Value);
             command.Parameters.AddWithValue("@RoleId", entity.RoleId);
 
             await command.ExecuteNonQueryAsync();
