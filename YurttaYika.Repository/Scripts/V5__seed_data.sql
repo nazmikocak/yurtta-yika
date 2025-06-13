@@ -1077,9 +1077,9 @@ GO
 
 -- ==============================================================================
 -- Seed:        users
--- Description: The first super admin, who must change the password.
+-- Description: The first super admin.
 -- ==============================================================================
 
 INSERT INTO users (role, first_name, last_name, email, password_hash, email_verified_at, must_change_password) VALUES
-(N'SuperAdmin', N'Sistem', N'Yöneticisi', N'admin@yurttayika.com', NULL, SYSUTCDATETIME(), 1);
+(N'SuperAdmin', N'Sistem', N'Yöneticisi', N'yurttayika@gmail.com', NULL, SYSUTCDATETIME(), 0);
 GO

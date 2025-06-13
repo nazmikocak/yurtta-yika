@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local and live settings hold passwords; appsettings.json is the empty template.
+**/appsettings.Development.json
+**/appsettings.Production.json
