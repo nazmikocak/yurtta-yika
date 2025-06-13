@@ -11,4 +11,6 @@ public static class ErrorCodes
     public const string Unauthorized = "YIKA-401";
     public const string NotFound = "YIKA-404";
     public const string Unexpected = "YIKA-500";
+
+    public const string InvalidCredentials = "YIKA-1001";
 }

@@ -48,11 +48,11 @@ namespace YurttaYika.Service.Concrete
         public async Task<User> SignInAsync(UserForSignInDto dto)
         {
             var user = await _repositoryManager.User.GetUserByEmailAsync(dto.Email)
-                ?? throw new BadRequestException("Invalid email or password.", ErrorCodes.BadRequest);
+                ?? throw new BadRequestException("E-posta adresi veya şifre hatalı.", ErrorCodes.InvalidCredentials);
 
             if (!_passwordHasher.Verify(dto.Password, user.PasswordHash)) 
             {
-                throw new Exception("Invalid email or password.");
+                throw new BadRequestException("E-posta adresi veya şifre hatalı.", ErrorCodes.InvalidCredentials);
             }
 
             return user;
