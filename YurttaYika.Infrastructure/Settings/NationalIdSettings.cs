@@ -4,7 +4,7 @@ namespace YurttaYika.Infrastructure.Settings;
 
 public sealed class NationalIdSettings
 {
-    public const string SectionName = "NationalId";
+    public const string SectionName = "NationalIdSettings";
 
     /// <summary>
     /// The secret key of the national id hashes: at least 32 random bytes in Base64.
@@ -12,6 +12,6 @@ public sealed class NationalIdSettings
     /// <remarks>Changing the key makes every stored hash useless.</remarks>
     [Required]
     [Base64String]
-    [MinLength(44, ErrorMessage = "NationalId:HashKey must hold at least 32 bytes.")]
+    [MinLength(44, ErrorMessage = "NationalIdSettings:HashKey must hold at least 32 bytes.")]
     public string HashKey { get; init; } = string.Empty;
 }

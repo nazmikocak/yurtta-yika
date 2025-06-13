@@ -4,7 +4,7 @@ namespace YurttaYika.Infrastructure.Settings;
 
 public sealed class GoogleOAuthSettings
 {
-    public const string SectionName = "GoogleOAuth";
+    public const string SectionName = "OAuthSettings:Google";
 
     [Required]
     public string ClientId { get; init; } = string.Empty;

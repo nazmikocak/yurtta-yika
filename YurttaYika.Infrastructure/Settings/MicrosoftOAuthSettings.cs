@@ -4,7 +4,7 @@ namespace YurttaYika.Infrastructure.Settings;
 
 public sealed class MicrosoftOAuthSettings
 {
-    public const string SectionName = "MicrosoftOAuth";
+    public const string SectionName = "OAuthSettings:Microsoft";
 
     [Required]
     public string ClientId { get; init; } = string.Empty;
@@ -16,7 +16,7 @@ public sealed class MicrosoftOAuthSettings
     /// <c>common</c> accepts personal, work and school accounts.
     /// </summary>
     [Required]
-    public string TenantId { get; init; } = "common";
+    public string TenantId { get; init; } = string.Empty;
 
     [Required]
     [Url]
