@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.WebEncoders;
 using YurttaYika.Entity.Exceptions;
 using YurttaYika.Infrastructure.Caching;
+using YurttaYika.Infrastructure.Security;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Repository.Concrete;
 using YurttaYika.Service.Abstract;
@@ -108,6 +109,12 @@ public static class ServiceExtensions
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IRepositoryManager, RepositoryManager>();
+    }
+
+
+    public static void RegisterInfrastructures(this IServiceCollection services)
+    {
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
     }
 
 

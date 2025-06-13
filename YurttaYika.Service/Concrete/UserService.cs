@@ -1,19 +1,21 @@
 ﻿using YurttaYika.Entity.DTOs;
 using YurttaYika.Entity.Models;
+using YurttaYika.Infrastructure.Security;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
-using YurttaYika.Service.Utilities;
 
 namespace YurttaYika.Service.Concrete
 {
     public class UserService : IUserService
     {
         private readonly IRepositoryManager _repositoryManager;
+        private readonly IPasswordHasher _passwordHasher;
 
 
-        public UserService(IRepositoryManager repositoryManager)
+        public UserService(IRepositoryManager repositoryManager, IPasswordHasher passwordHasher)
         {
             _repositoryManager = repositoryManager;
+            _passwordHasher = passwordHasher;
         }
             
 
@@ -59,12 +61,12 @@ namespace YurttaYika.Service.Concrete
             var user = await _repositoryManager.User.GetByIdAsync(userId)
                 ?? throw new Exception($"'{userId}' ID'li kullanıcı bulunamadı.");
 
-            if (!PasswordHelper.VerifyPassword(changePasswordDto.CurrentPassword, user.PasswordHash))
+            if (!_passwordHasher.Verify(changePasswordDto.CurrentPassword, user.PasswordHash))
             {
                 throw new Exception("Mevcut parolanız yanlış.");
             }
 
-            var newPasswordHash = PasswordHelper.HashPassword(changePasswordDto.NewPassword);
+            var newPasswordHash = _passwordHasher.Hash(changePasswordDto.NewPassword);
 
             await _repositoryManager.User.UpdatePasswordAsync(userId, newPasswordHash);
         }

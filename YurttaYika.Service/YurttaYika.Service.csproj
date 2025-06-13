@@ -1,10 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <PackageReference Include="BCrypt.Net-Next" Version="4.2.1" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\YurttaYika.Entity\YurttaYika.Entity.csproj" />
     <ProjectReference Include="..\YurttaYika.Infrastructure\YurttaYika.Infrastructure.csproj" />
     <ProjectReference Include="..\YurttaYika.Repository\YurttaYika.Repository.csproj" />

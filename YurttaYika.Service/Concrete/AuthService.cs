@@ -1,21 +1,23 @@
 ﻿using YurttaYika.Entity.DTOs;
 using YurttaYika.Entity.Exceptions;
 using YurttaYika.Entity.Models;
+using YurttaYika.Infrastructure.Security;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Exceptions;
-using YurttaYika.Service.Utilities;
 
 namespace YurttaYika.Service.Concrete
 {
     public class AuthService : IAuthService
     {
         private readonly IRepositoryManager _repositoryManager;
+        private readonly IPasswordHasher _passwordHasher;
 
 
-        public AuthService(IRepositoryManager repositoryManager)
+        public AuthService(IRepositoryManager repositoryManager, IPasswordHasher passwordHasher)
         {
             _repositoryManager = repositoryManager;
+            _passwordHasher = passwordHasher;
         }
 
 
@@ -36,7 +38,7 @@ namespace YurttaYika.Service.Concrete
                 NationalNumber = dto.NationalNumber,
                 DormitoryId = dto.DormitoryId,
                 RoleId = 4,
-                PasswordHash = PasswordHelper.HashPassword(dto.Password)
+                PasswordHash = _passwordHasher.Hash(dto.Password)
             };
 
             await _repositoryManager.User.CreateAsync(user);
@@ -48,7 +50,7 @@ namespace YurttaYika.Service.Concrete
             var user = await _repositoryManager.User.GetUserByEmailAsync(dto.Email)
                 ?? throw new BadRequestException("Invalid email or password.", ErrorCodes.BadRequest);
 
-            if (!PasswordHelper.VerifyPassword(dto.Password, user.PasswordHash)) 
+            if (!_passwordHasher.Verify(dto.Password, user.PasswordHash)) 
             {
                 throw new Exception("Invalid email or password.");
             }
