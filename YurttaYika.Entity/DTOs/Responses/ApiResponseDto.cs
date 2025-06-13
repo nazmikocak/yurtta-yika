@@ -2,9 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace YurttaYika.Entity.DTOs.Responses;
 
-/// <summary>
-/// The body of every JSON response.
-/// </summary>
 public sealed record ApiResponseDto<T>
 {
     public required bool IsSuccess { get; init; }

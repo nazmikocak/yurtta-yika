@@ -7,9 +7,6 @@ public sealed record OAuthUserInfo
 {
     public required string Provider { get; init; }
 
-    /// <summary>
-    /// The permanent identifier at the provider; accounts are matched by this value, never by e-mail.
-    /// </summary>
     public required string ProviderUserId { get; init; }
 
     public string? Email { get; init; }

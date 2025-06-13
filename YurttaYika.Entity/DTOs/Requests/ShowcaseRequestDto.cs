@@ -2,9 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace YurttaYika.Entity.DTOs.Requests;
 
-/// <summary>
-/// The example form of the component page; its rules show how the messages look.
-/// </summary>
 public sealed record ShowcaseRequestDto
 {
     [Display(Name = "Ad Soyad")]

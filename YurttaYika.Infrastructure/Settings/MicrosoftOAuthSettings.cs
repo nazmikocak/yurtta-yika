@@ -12,9 +12,6 @@ public sealed class MicrosoftOAuthSettings
     [Required]
     public string ClientSecret { get; init; } = string.Empty;
 
-    /// <summary>
-    /// <c>common</c> accepts personal, work and school accounts.
-    /// </summary>
     [Required]
     public string TenantId { get; init; } = string.Empty;
 
