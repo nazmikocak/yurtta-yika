@@ -1,0 +1,64 @@
+@use "../variables" as *;
+
+.stepper {
+    display: flex;
+    counter-reset: step;
+}
+
+.stepper__step {
+    position: relative;
+    display: grid;
+    flex: 1;
+    align-content: start;
+    justify-items: center;
+    gap: 7px;
+    color: $color-muted;
+    counter-increment: step;
+    font-size: $text-sm;
+    font-weight: $weight-semibold;
+    line-height: 1.3;
+    text-align: center;
+
+    + .stepper__step::before {
+        content: "";
+        position: absolute;
+        top: 17px;
+        right: 50%;
+        width: 100%;
+        height: 2px;
+        background: $color-line;
+    }
+}
+
+.stepper__number {
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 2px solid $color-field-line;
+    border-radius: 50%;
+    background: $color-white;
+    font-weight: $weight-bold;
+
+    &::before { content: counter(step); }
+}
+
+.stepper__step--current {
+    color: $color-primary;
+
+    .stepper__number { border-color: $color-primary; background: $color-primary; color: $color-white; }
+}
+
+.stepper__step--done {
+    color: $color-dark;
+
+    .stepper__number { border-color: $color-success; background: $color-success $image-check-white center / 18px no-repeat; }
+    .stepper__number::before { content: none; }
+}
+
+.stepper__step--done + .stepper__step::before { background: $color-success; }
+
+@media (max-width: $screen-phone) {
+    .stepper__step { font-size: $text-xs; }
+}

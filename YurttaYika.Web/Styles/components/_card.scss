@@ -1,0 +1,68 @@
+@use "../variables" as *;
+
+.card {
+    display: grid;
+    align-content: start;
+    gap: $space-4;
+    padding: $space-5;
+    border: 1px solid $color-line;
+    border-radius: $radius-lg;
+    background: $color-white;
+}
+
+.card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+}
+
+.card__title,
+.card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-3;
+}
+
+.card--flush {
+    gap: 0;
+    padding: 0;
+
+    > .card__header { padding: $space-4 $space-5; }
+    > .pagination { padding: 14px $space-5; border-top: 1px solid $color-line-soft; }
+    > .empty { padding: $space-8 $space-5; }
+}
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3 $space-5;
+}
+
+.page-header__text p { color: $color-muted; font-size: $text-md; }
+
+.page-header__parent {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    min-height: 28px;
+    color: $color-muted;
+    font-size: $text-sm;
+
+    .icon { width: 16px; height: 16px; }
+}
+
+.list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    padding: $space-3 0;
+
+    > :last-child:not(:first-child) { flex: none; }
+    + .list-item { border-top: 1px solid $color-line-soft; }
+}

@@ -1,0 +1,84 @@
+@use "../variables" as *;
+
+.menu { position: relative; }
+
+.menu__panel {
+    position: absolute;
+    z-index: $layer-menu;
+    top: calc(100% + #{$space-2});
+    right: 0;
+    width: 220px;
+    overflow: hidden;
+    border: 1px solid $color-line;
+    border-radius: 13px;
+    background: $color-white;
+    box-shadow: $shadow-float;
+    text-align: left;
+}
+
+.menu__panel--wide { width: 380px; }
+
+.menu__header {
+    padding: $space-3 15px;
+    border-bottom: 1px solid $color-line;
+    font-weight: $weight-bold;
+    line-height: 1.35;
+
+    small { display: block; color: $color-muted; font-weight: $weight-regular; }
+}
+
+.menu__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: $size-touch;
+    padding: 0 15px;
+    border: 0;
+    background: none;
+    color: $color-dark;
+    font-size: $text-md;
+    font-weight: $weight-semibold;
+    text-align: left;
+    text-decoration: none;
+
+    &:hover, &:focus-visible { background: $color-surface; }
+    &:focus-visible { outline-offset: -3px; }
+}
+
+.menu__item--danger { color: $color-danger; }
+
+.announcement {
+    position: relative;
+    display: grid;
+    gap: 2px;
+    padding: $space-3 $space-4 $space-3 34px;
+    font-size: $text-md;
+
+    + .announcement { border-top: 1px solid $color-line; }
+    small { color: $color-muted; }
+}
+
+.announcement--unread::before {
+    content: "";
+    position: absolute;
+    top: 19px;
+    left: 15px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: $color-primary;
+}
+
+@media (max-width: $screen-phone) {
+    // Wide panels follow the screen instead of the icon, so they never leave it.
+    .menu__panel--wide {
+        position: fixed;
+        top: 76px;
+        right: $space-3;
+        left: $space-3;
+        width: auto;
+        max-height: calc(100vh - 100px);
+        overflow-y: auto;
+    }
+}

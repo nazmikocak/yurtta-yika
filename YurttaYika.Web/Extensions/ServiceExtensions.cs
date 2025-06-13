@@ -13,6 +13,7 @@ using YurttaYika.Repository.Concrete;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Concrete;
 using YurttaYika.Web.Handlers;
+using YurttaYika.Web.Validation;
 
 namespace YurttaYika.Web.Extensions;
 
@@ -90,6 +91,31 @@ public static class ServiceExtensions
 
         // Razor writes Turkish letters as HTML entities by default.
         services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
+    }
+
+
+    /// <summary>
+    /// Turns the built-in messages into Turkish. Must run after <see cref="ConfigureControllers"/>.
+    /// </summary>
+    public static void ConfigureValidation(this IServiceCollection services)
+    {
+        services.Configure<MvcOptions>(options =>
+        {
+            options.ModelMetadataDetailsProviders.Add(new DefaultMessageProvider());
+
+            var messages = options.ModelBindingMessageProvider;
+            messages.SetAttemptedValueIsInvalidAccessor((_, _) => "Geçerli bir değer girin.");
+            messages.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => "Geçerli bir değer girin.");
+            messages.SetUnknownValueIsInvalidAccessor(_ => "Geçerli bir değer girin.");
+            messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Geçerli bir değer girin.");
+            messages.SetValueIsInvalidAccessor(_ => "Geçerli bir değer girin.");
+            messages.SetValueMustBeANumberAccessor(_ => "Bu alana sayı girin.");
+            messages.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alana sayı girin.");
+            messages.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
+            messages.SetMissingBindRequiredValueAccessor(_ => "Bu alan zorunludur.");
+            messages.SetMissingKeyOrValueAccessor(() => "Bu alan zorunludur.");
+            messages.SetMissingRequestBodyRequiredValueAccessor(() => "İstek boş gönderilemez.");
+        });
     }
 
 

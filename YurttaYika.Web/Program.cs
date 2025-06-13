@@ -7,6 +7,7 @@ builder.Services.ConfigureCaching();
 builder.Services.ConfigureAuthentication();
 builder.Services.ConfigureCulture();
 builder.Services.ConfigureControllers();
+builder.Services.ConfigureValidation();
 builder.Services.ConfigureExceptionHandling();
 builder.Services.ConfigureRepositoryManager();
 builder.Services.ConfigureServiceManager();

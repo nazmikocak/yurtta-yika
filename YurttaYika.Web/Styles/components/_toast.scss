@@ -1,0 +1,70 @@
+@use "../variables" as *;
+
+.toasts {
+    position: fixed;
+    inset: 18px 18px auto auto;
+    z-index: $layer-toast;
+    display: grid;
+    gap: 10px;
+    width: min(370px, calc(100vw - 36px));
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: inherit;
+}
+
+.toast {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: $space-3;
+    padding: 13px $space-3 $space-4 14px;
+    overflow: hidden;
+    border: 1px solid $color-line;
+    border-radius: $radius-lg;
+    background: $color-white;
+    box-shadow: $shadow-float;
+    font-size: $text-sm;
+    line-height: 1.4;
+    animation: toast-in .25s ease-out;
+
+    .icon-tile { width: 38px; height: 38px; border-radius: 11px; }
+
+    .icon-button {
+        width: 32px;
+        height: 32px;
+        background: none;
+        color: $color-muted;
+
+        .icon { width: 16px; height: 16px; }
+        &:hover { background: $color-surface; }
+    }
+
+    &::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background: var(--tone-strong);
+        transform-origin: left;
+        animation: toast-time var(--toast-time) linear forwards;
+    }
+
+    &:hover::after, &:focus-within::after { animation-play-state: paused; }
+}
+
+.toast__title { display: block; font-size: $text-md; font-weight: $weight-bold; }
+.toast__text { color: $color-muted; }
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translateY(-12px); }
+}
+
+@keyframes toast-time {
+    to { transform: scaleX(0); }
+}

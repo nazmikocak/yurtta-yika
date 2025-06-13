@@ -1,0 +1,51 @@
+@use "../variables" as *;
+
+.modal {
+    width: min(540px, calc(100vw - #{$space-6}));
+    max-width: none;
+    max-height: calc(100dvh - #{$space-6});
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: $radius-xl;
+    background: $color-white;
+    box-shadow: $shadow-float;
+    color: $color-dark;
+
+    &::backdrop { background: $color-backdrop; }
+}
+
+.modal__box {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - #{$space-6});
+}
+
+.modal__header {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 17px $space-5;
+    border-bottom: 1px solid $color-line-soft;
+
+    h2 { overflow-wrap: anywhere; }
+    p { color: $color-muted; font-size: $text-sm; }
+    .icon-button { margin-left: auto; }
+}
+
+.modal__body {
+    display: grid;
+    align-content: start;
+    gap: $space-4;
+    padding: $space-5;
+    overflow-y: auto;
+}
+
+.modal__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px $space-5;
+    background: $color-surface-soft;
+}

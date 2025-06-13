@@ -1,0 +1,99 @@
+@use "../variables" as *;
+
+.table-scroll { overflow-x: auto; }
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: $text-md;
+
+    th {
+        padding: 11px 14px;
+        background: $color-surface-soft;
+        color: $color-muted;
+        font-size: $text-xs;
+        font-weight: $weight-bold;
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    td {
+        padding: $space-3 14px;
+        border-bottom: 1px solid $color-line-soft;
+        vertical-align: middle;
+    }
+
+    th:first-child, td:first-child { padding-left: $space-5; }
+    th:last-child, td:last-child { padding-right: $space-5; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: $color-surface-soft; }
+    &[aria-busy="true"] tbody { opacity: .55; }
+}
+
+.table__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: inherit;
+
+    .icon { width: 13px; height: 13px; }
+    [aria-sort="ascending"] &, [aria-sort="descending"] & { color: $color-primary; }
+    [aria-sort="ascending"] & .icon, [aria-sort="descending"] & .icon { stroke-width: 3; }
+    [aria-sort="ascending"] & .icon { transform: rotate(180deg); }
+}
+
+.table__actions {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.table th.table__cell--actions,
+.table td.table__cell--actions { text-align: right; }
+
+@media (max-width: $screen-phone) {
+    .table {
+        display: block;
+
+        thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        tbody { display: block; }
+
+        tr {
+            display: grid;
+            padding: $space-2 0;
+            border-bottom: 1px solid $color-line-soft;
+        }
+
+        tbody tr:last-child { border-bottom: 0; }
+
+        td, td:first-child, td:last-child {
+            padding: 5px $space-4;
+            border: 0;
+        }
+
+        td[data-label] {
+            display: grid;
+            grid-template-columns: 118px minmax(0, 1fr);
+            align-items: center;
+            justify-items: start;
+
+            &::before {
+                content: attr(data-label);
+                color: $color-muted;
+                font-size: $text-sm;
+            }
+        }
+
+        td.table__cell--actions { text-align: left; }
+    }
+}

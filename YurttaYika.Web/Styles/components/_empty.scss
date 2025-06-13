@@ -1,0 +1,11 @@
+@use "../variables" as *;
+
+.empty {
+    display: grid;
+    justify-items: center;
+    gap: $space-3;
+    padding: $space-6 $space-4;
+    text-align: center;
+
+    p { max-width: 46ch; color: $color-muted; }
+}

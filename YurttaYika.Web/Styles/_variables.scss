@@ -1,0 +1,106 @@
+// Colors
+$color-primary: #2563D9;
+$color-primary-ink: #1B4FB8;
+$color-primary-soft: #E3ECFD;
+$color-primary-faint: #F4F8FF;
+$color-dark: #1F2A3A;
+$color-dark-raised: #2C394C;
+$color-teal: #138A8A;
+$color-teal-ink: #0C6464;
+$color-teal-soft: #DAF0EF;
+$color-success: #2E8B4F;
+$color-success-ink: #1F6B3A;
+$color-success-soft: #E0F2E6;
+$color-warning: #F2B134;
+$color-warning-strong: #A66A00;
+$color-warning-ink: #7A5200;
+$color-warning-soft: #FDF0D0;
+$color-dryer: #E8722A;
+$color-dryer-strong: #B94A0C;
+$color-dryer-ink: #A8430A;
+$color-dryer-soft: #FDE9DC;
+$color-danger: #C23440;
+$color-danger-ink: #96222C;
+$color-danger-soft: #FBE5E7;
+$color-white: #FFFFFF;
+$color-surface: #E9EEF6;
+$color-surface-soft: #F5F7FA;
+$color-neutral-soft: #E8ECF1;
+$color-neutral-ink: #46515E;
+$color-muted: #4D5865;
+$color-disabled: #E4E8EC;
+$color-disabled-ink: #68727E;
+$color-placeholder: #6A7683;
+$color-line: #D5DBE3;
+$color-line-soft: #E8ECF1;
+$color-field-line: #C9D0D8;
+$color-control-line: #8693A1;
+$color-on-dark: #CFD7E2;
+$color-on-dark-muted: #A3B0C0;
+$color-backdrop: rgba(31, 42, 58, .62);
+
+// Google and Microsoft prescribe these two.
+$color-provider-line: #747775;
+$color-provider-ink: #1F1F1F;
+
+// Type
+$font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+$text-xs: 13px;
+$text-sm: 14px;
+$text-md: 15px;
+$text-base: 16px;
+$text-lg: 18px;
+$text-xl: 24px;
+$text-2xl: 30px;
+$weight-regular: 400;
+$weight-medium: 500;
+$weight-semibold: 600;
+$weight-bold: 700;
+$weight-extrabold: 800;
+
+// Spacing
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 20px;
+$space-6: 24px;
+$space-8: 32px;
+$space-12: 48px;
+
+// Shape
+$radius-sm: 8px;
+$radius-md: 10px;
+$radius-lg: 14px;
+$radius-xl: 16px;
+$radius-round: 999px;
+$border-field: 1.5px;
+$shadow-card: 0 12px 30px rgba(31, 42, 58, .13);
+$shadow-float: 0 14px 34px rgba(31, 42, 58, .17);
+$focus-ring: 0 0 0 3px rgba(37, 99, 217, .15);
+$focus-ring-danger: 0 0 0 3px rgba(194, 52, 64, .14);
+
+// Sizes
+$size-touch: 44px;
+$size-control-small: 36px;
+$size-icon: 20px;
+$width-page: 1180px;
+$width-form: 640px;
+$width-auth: 420px;
+$width-side-menu: 236px;
+
+// Layers
+$layer-sticky: 10;
+$layer-menu: 20;
+$layer-toast: 40;
+
+// Breakpoints
+$screen-phone: 640px;
+$screen-tablet: 900px;
+
+// Pictures inside CSS cannot read variables, so their colors repeat the values above.
+$image-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234D5865' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+$image-check-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+$image-check-success: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232E8B4F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+$image-dot-white: radial-gradient(circle, white 0 4px, transparent 4.6px);
+$image-knob: radial-gradient(circle, white 0 7.5px, transparent 8px);

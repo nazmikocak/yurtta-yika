@@ -1,0 +1,11 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="__RequestVerificationToken" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken">
+<title>@ViewData["Title"] · Yurtta Yıka</title>
+<link rel="icon" href="~/favicon.ico" sizes="32x32">
+<link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="~/img/apple-touch-icon.png">
+<link rel="preload" href="~/fonts/plus-jakarta-sans/latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="~/css/main.css" asp-append-version="true">
+<script type="module" src="~/js/site.js" asp-append-version="true"></script>

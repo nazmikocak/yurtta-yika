@@ -1,0 +1,16 @@
+@use "variables" as *;
+
+// One set of tone classes colors badges, notices, icon tiles, avatars and toasts.
+@mixin tone($strong, $soft, $ink) {
+    --tone-strong: #{$strong};
+    --tone-soft: #{$soft};
+    --tone-ink: #{$ink};
+}
+
+.tone-primary { @include tone($color-primary, $color-primary-soft, $color-primary-ink); }
+.tone-teal { @include tone($color-teal, $color-teal-soft, $color-teal-ink); }
+.tone-orange { @include tone($color-dryer, $color-dryer-soft, $color-dryer-ink); }
+.tone-success { @include tone($color-success, $color-success-soft, $color-success-ink); }
+.tone-danger { @include tone($color-danger, $color-danger-soft, $color-danger-ink); }
+.tone-warning { @include tone($color-warning, $color-warning-soft, $color-warning-ink); }
+.tone-neutral { @include tone($color-muted, $color-neutral-soft, $color-neutral-ink); }

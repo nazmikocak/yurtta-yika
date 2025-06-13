@@ -1,0 +1,17 @@
+@use "../variables" as *;
+
+.details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid $color-line-soft;
+    border-radius: $space-3;
+    background: $color-line-soft;
+
+    > div { padding: 11px 14px; background: $color-white; }
+    dt { color: $color-muted; font-size: $text-xs; }
+    dd { font-weight: $weight-semibold; overflow-wrap: anywhere; }
+}
+
+.details__wide { grid-column: 1 / -1; }

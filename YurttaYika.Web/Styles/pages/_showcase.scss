@@ -1,0 +1,28 @@
+@use "../variables" as *;
+
+.showcase__logos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: $space-3;
+
+    > div {
+        display: grid;
+        place-items: center;
+        min-height: 110px;
+        border: 1px solid $color-line;
+        border-radius: $radius-lg;
+    }
+
+    img { max-width: 80%; height: 46px; }
+}
+
+.showcase__logo--primary { background: $color-primary; }
+.showcase__logo--dark { background: $color-dark; }
+
+.showcase__icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: $space-3;
+
+    li { display: grid; justify-items: center; gap: $space-1; font-size: $text-xs; }
+}

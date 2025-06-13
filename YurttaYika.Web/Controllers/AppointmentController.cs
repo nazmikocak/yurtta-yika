@@ -1,4 +1,4 @@
-﻿using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Enums;
 using YurttaYika.Entity.Models;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Web.ViewModels;
@@ -171,7 +171,7 @@ namespace YurttaYika.Web.Controllers
             {
                 await _serviceManager.AppointmentService.CreateAppointmentAsync(CurrentUserId, machineId, startTime);
 
-                TempData["SuccessMessage"] = "Randevunuz başarıyla oluşturuldu!";
+                TempData["SuccessMessage"] = "Randevunuz oluşturuldu.";
                 return RedirectToAction("Index", "Home");
             }
             catch (Exception ex)
@@ -190,11 +190,12 @@ namespace YurttaYika.Web.Controllers
             try
             {
                 await _serviceManager.AppointmentService.CancelAppointmentAsync(id, CurrentUserId);
-                TempData["SuccessMessage"] = "Randevunuz başarıyla iptal edildi.";
+                TempData["SuccessMessage"] = "Randevunuz iptal edildi.";
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = $"Randevu iptal edilemedi: {ex.Message}";
+                TempData["ErrorMessage"] = "Randevu İptal Edilemedi";
+                TempData["ErrorDetail"] = ex.Message;
             }
 
             return RedirectToAction("Index", "Home");

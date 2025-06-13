@@ -1,0 +1,63 @@
+@use "../variables" as *;
+
+.choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: $space-1 0;
+    font-size: $text-md;
+    line-height: 1.45;
+    cursor: pointer;
+}
+
+.choice__control {
+    appearance: none;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    border: 2px solid $color-control-line;
+    border-radius: 7px;
+    background: $color-white center / 16px no-repeat;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+
+    .choice:hover &:enabled { border-color: $color-primary; }
+
+    &:checked {
+        border-color: $color-primary;
+        background-color: $color-primary;
+        background-image: $image-check-white;
+    }
+
+    &[type="radio"] {
+        border-radius: 50%;
+
+        &:checked { background-image: $image-dot-white; background-size: auto; }
+    }
+
+    &:disabled {
+        border-color: $color-field-line;
+        background-color: $color-disabled;
+        cursor: default;
+
+        ~ .choice__label { color: $color-disabled-ink; cursor: default; }
+    }
+
+    &[aria-invalid="true"] { border-color: $color-danger; }
+}
+
+.choice__control--switch {
+    width: 42px;
+    height: 24px;
+    border: 0;
+    border-radius: $radius-round;
+    background: $color-control-line $image-knob no-repeat 0 50% / 22px 22px;
+    transition: background-color .15s, background-position .15s;
+
+    &:checked {
+        background-color: $color-success;
+        background-image: $image-knob;
+        background-position: 20px 50%;
+    }
+}

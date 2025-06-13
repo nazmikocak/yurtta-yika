@@ -1,0 +1,14 @@
+@{
+    // Actions leave the result of a page request under these keys; toast.js shows it.
+    var success = TempData["SuccessMessage"] as string;
+    var error = (TempData["ErrorMessage"] ?? ViewData["ErrorMessage"]) as string;
+    var errorDetail = (TempData["ErrorDetail"] ?? ViewData["ErrorDetail"]) as string;
+}
+@if (success is not null)
+{
+    <template data-toast="success" data-title="İşlem Tamamlandı" data-text="@success"></template>
+}
+@if (error is not null)
+{
+    <template data-toast="error" data-title="@error" data-text="@errorDetail"></template>
+}

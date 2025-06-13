@@ -1,0 +1,36 @@
+@use "../variables" as *;
+
+.avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--tone-soft);
+    color: var(--tone-ink);
+    font-size: $text-sm;
+    font-weight: $weight-bold;
+}
+
+// A picture (avatar or icon tile) with a name and a second line beside it.
+.identity {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-align: left;
+}
+
+.identity__name {
+    display: block;
+    font-weight: $weight-semibold;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.identity__detail {
+    display: block;
+    color: $color-muted;
+    font-size: $text-xs;
+    overflow-wrap: anywhere;
+}

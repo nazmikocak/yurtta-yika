@@ -1,16 +1,12 @@
-@model ErrorViewModel
+@model ApiErrorDto
 @{
     Layout = "_LayoutAuth";
-    ViewData["Title"] = Model.Title;
 }
-
-<main>
-    <h1>@Model.Title</h1>
-    <p>@Model.Message</p>
-    <p><a href="/">Ana Sayfaya Dön</a></p>
-    <p><small>@Model.Code · @Model.TraceId</small></p>
-    @if (Model.Debug is not null)
-    {
-        <pre>@Model.Debug</pre>
-    }
-</main>
+<app-empty icon="warning" tone="Warning" title='@ViewData["Title"]' text="@Model.Message">
+    <app-button href="/">Ana Sayfaya Dön</app-button>
+    <small class="muted">@Model.Code<br>@ViewData["TraceId"]</small>
+</app-empty>
+@if (Model.Debug is not null)
+{
+    <pre tabindex="0">@Model.Debug</pre>
+}

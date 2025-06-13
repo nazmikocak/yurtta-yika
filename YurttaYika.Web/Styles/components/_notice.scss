@@ -1,0 +1,13 @@
+@use "../variables" as *;
+
+.notice {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-3;
+    padding: 13px 15px;
+    border-radius: $radius-md;
+    background: var(--tone-soft);
+    font-size: $text-md;
+
+    > .icon { margin-top: 1px; color: var(--tone-ink); }
+}

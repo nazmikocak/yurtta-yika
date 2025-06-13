@@ -1,0 +1,190 @@
+@model ShowcaseRequestDto
+@{
+    Layout = "_LayoutManagement";
+    ViewData["Title"] = "Tasarım";
+    string[] icons = ["mail", "bell", "user", "home", "washer", "dryer", "users", "badge", "clock", "megaphone", "building", "qr", "list", "warning", "eye", "edit", "trash", "print", "close", "plus", "lock", "logout", "search", "sort", "chevron-down", "download", "check", "info", "tool", "calendar", "pin", "door", "window", "table", "copy", "file", "swap", "settings", "arrow-left", "arrow-right"];
+    var dormitories = new SelectList(new Dictionary<int, string> { [1] = "Deniz Kız Yurdu", [2] = "Çınar Erkek Yurdu" }, "Key", "Value");
+    var steps = new[] { "Tarih", "Saat", "Makine", "Onay" };
+}
+@section Menu {
+    <span class="side-menu__group">Bileşenler</span>
+    <app-side-link icon="pin" href="#identity">Logo ve İkonlar</app-side-link>
+    <app-side-link icon="check" href="#buttons">Düğmeler</app-side-link>
+    <app-side-link icon="edit" href="#form">Form</app-side-link>
+    <app-side-link icon="megaphone" href="#messages" count="4">Mesajlar</app-side-link>
+    <app-side-link icon="list" href="#content">İçerik</app-side-link>
+    <app-side-link icon="table" href="#table">Liste</app-side-link>
+}
+<app-page-header title="Ortak Bileşenler" description="Bütün sayfalar yalnızca buradaki parçaları kullanır." parent-title="Ana Sayfa" parent-href="/">
+    <app-button variant="Secondary" icon="print">Yazdır</app-button>
+    <app-button icon="plus" data-modal-open="showcase-modal">Ekle</app-button>
+</app-page-header>
+
+<app-card title="Logo ve İkonlar" id="identity">
+    <div class="showcase__logos">
+        <div><img src="~/img/logo.svg" alt="Yurtta Yıka logosu"></div>
+        <div class="showcase__logo--primary"><img src="~/img/logo-white.svg" alt="Beyaz logo"></div>
+        <div class="showcase__logo--dark"><img src="~/img/logo-on-dark.svg" alt="Koyu zemin logosu"></div>
+        <div><img src="~/img/favicon.svg" alt="Sekme simgesi"></div>
+    </div>
+    <ul class="showcase__icons">
+        @foreach (var name in icons)
+        {
+            <li><app-icon name="@name" />@name</li>
+        }
+    </ul>
+    <div class="row">
+        @foreach (var tone in Enum.GetValues<Tone>())
+        {
+            <app-icon name="washer" tone="@tone" />
+        }
+        <app-icon name="dryer" tone="Orange" large="true" />
+    </div>
+</app-card>
+
+<app-card title="Düğmeler" id="buttons">
+    <div class="row">
+        <app-button>Kaydet</app-button>
+        <app-button variant="Secondary">Vazgeç</app-button>
+        <app-button variant="Danger" icon="trash">Sil</app-button>
+        <app-button disabled="true">Kaydediliyor</app-button>
+        <app-button href="#buttons" variant="Secondary" icon="arrow-right">Bağlantı</app-button>
+        <app-button small="true">Küçük</app-button>
+        <app-button small="true" variant="Secondary" icon="eye">Küçük</app-button>
+    </div>
+    <div class="columns">
+        <app-provider-button provider="Google" href="#buttons" />
+        <app-provider-button provider="Microsoft" href="#buttons" />
+    </div>
+    <div class="row">
+        <app-menu icon="bell" label="Duyurular" count="2" title="Duyurular" wide="true">
+            <div class="announcement announcement--unread"><strong>Su Kesintisi</strong><span>Yarın 10.00 – 12.00 arasında çamaşırhane kapalıdır.</span><small>16 Haziran 2025</small></div>
+            <div class="announcement"><strong>Yeni Makineler</strong><span>B blokta iki yeni kurutma makinesi hizmete girdi.</span><small>12 Haziran 2025</small></div>
+        </app-menu>
+        <app-menu icon="user" label="Hesap Menüsü" title="Ayşe Yılmaz" subtitle="ayse@example.com">
+            <app-menu-item icon="user" href="#buttons">Hesabım</app-menu-item>
+            <app-menu-item icon="logout" danger="true">Çıkış Yap</app-menu-item>
+        </app-menu>
+    </div>
+</app-card>
+
+<app-card title="Form" id="form">
+    <form id="showcase-form" action="/tasarim/kaydet" method="post" class="stack">
+        <div class="columns">
+            <app-input asp-for="FullName" />
+            <app-input asp-for="Email" />
+            <app-input asp-for="PhoneNumber" hint="İsteğe bağlıdır." />
+            <app-input asp-for="RoomNumber" />
+            <app-input name="NationalNumber" label="T.C. Kimlik No" maxlength="11" inputmode="numeric" data-val="true"
+                       data-val-required="T.C. kimlik numarası zorunludur." data-val-nationalid="Geçerli bir T.C. kimlik numarası girin." />
+            <app-select asp-for="DormitoryId" items="dormitories" placeholder="Yurdunuzu Seçin" />
+            <app-input asp-for="Password" password-rules="true" autocomplete="new-password" data-val-password="Şifre aşağıdaki kurallara uymalıdır." />
+            <app-input asp-for="PasswordAgain" autocomplete="new-password" />
+            <app-input asp-for="StartDate" />
+            <app-input name="Disabled" label="Kapalı Alan" value="Değiştirilemez" disabled />
+        </div>
+        <app-input asp-for="Description" rows="3" />
+        <div class="columns">
+            <div>
+                <app-radio asp-for="MachineType" value="@("Washing")">Yıkama</app-radio>
+                <app-radio asp-for="MachineType" value="@("Drying")">Kurutma</app-radio>
+            </div>
+            <div>
+                <app-checkbox asp-for="IsAccepted">Aydınlatma metnini okudum.</app-checkbox>
+                <app-switch asp-for="SendMail" />
+                <app-checkbox name="DisabledBox" checked="true" disabled>Kapalı seçenek</app-checkbox>
+            </div>
+        </div>
+        <div class="row row--end">
+            <app-button type="reset" variant="Secondary">Vazgeç</app-button>
+            <app-button type="submit">Kaydet</app-button>
+        </div>
+    </form>
+    <div class="divider">veya</div>
+</app-card>
+
+<app-card title="Mesajlar" id="messages">
+    <app-notice>QR kod, 13.50 ile 14.15 arasında okutulabilir.</app-notice>
+    <app-notice tone="Success">Başvurunuz onaylandı. Artık randevu alabilirsiniz.</app-notice>
+    <app-notice tone="Warning"><strong>Onay Bekleniyor.</strong> Başvurunuz yurt yönetimi tarafından inceleniyor.</app-notice>
+    <app-notice tone="Danger">22 Haziran 2025 tarihine kadar randevu alamazsınız.</app-notice>
+    <div class="row">
+        <app-button small="true" variant="Secondary" data-toast-kind="success" data-toast-title="Randevunuz Oluşturuldu" data-toast-text="Biletiniz e-posta adresinize gönderildi.">Başarı</app-button>
+        <app-button small="true" variant="Secondary" data-toast-kind="error" data-toast-title="İşlem Tamamlanamadı" data-toast-text="Seçtiğiniz makine az önce doldu.">Hata</app-button>
+        <app-button small="true" variant="Secondary" data-toast-kind="warning" data-toast-title="İnternet Bağlantısı Yok" data-toast-text="Bağlantı gelince tekrar deneyin.">Uyarı</app-button>
+        <app-button small="true" variant="Secondary" data-toast-kind="info" data-toast-title="Yeni Duyuru" data-toast-text="Yurdunuz yeni bir duyuru yayımladı.">Bilgi</app-button>
+        <app-button small="true" data-modal-open="showcase-modal">Pencere</app-button>
+    </div>
+</app-card>
+
+<app-card title="İçerik" id="content">
+    <app-card-actions><app-button small="true" variant="Secondary">Tümünü Gör</app-button></app-card-actions>
+    <div class="stats">
+        <app-stat label="Bugünkü Randevu" value="48" icon="calendar" note="12 tanesi tamamlandı" />
+        <app-stat label="Boş Makine" value="7" icon="washer" tone="Success" />
+        <app-stat label="Bekleyen Öğrenci" value="4" icon="clock" tone="Warning" />
+        <app-stat label="Arızalı Makine" value="1" icon="tool" tone="Danger" />
+    </div>
+    <app-stepper steps="steps" current="3" />
+    <div class="row">
+        <app-badge tone="Success">Onaylı</app-badge>
+        <app-badge tone="Warning">Bekliyor</app-badge>
+        <app-badge tone="Danger">Reddedildi</app-badge>
+        <app-badge tone="Primary">Yıkama</app-badge>
+        <app-badge tone="Orange">Kurutma</app-badge>
+        <app-badge tone="Teal">Çamaşırhane</app-badge>
+        <app-badge>Pasif</app-badge>
+    </div>
+    <div class="row">
+        <app-avatar name="Ayşe Yılmaz" detail="ayse@example.com" />
+        <app-avatar name="Mehmet Kaya" />
+        <app-avatar icon="building" tone="Teal" name="A Blok Çamaşırhanesi" detail="6 makine" />
+    </div>
+    <app-tabs id="showcase-tabs" label="Örnek Sekmeler">
+        <app-tab title="Bilgiler">
+            <dl class="details">
+                <div><dt>Yurt</dt><dd>Deniz Kız Yurdu</dd></div>
+                <div><dt>Oda</dt><dd>A-204</dd></div>
+                <div class="details__wide"><dt>Adres</dt><dd>Örnek Mahallesi, 12. Sokak No: 4</dd></div>
+            </dl>
+        </app-tab>
+        <app-tab title="Boş Liste">
+            <app-empty icon="calendar" title="Randevu Bulunmuyor" text="Yeni bir randevu aldığınızda burada görünür.">
+                <app-button>Randevu Al</app-button>
+            </app-empty>
+        </app-tab>
+    </app-tabs>
+    <app-table label="Örnek Tablo">
+        <thead><tr><th scope="col">Makine</th><th scope="col">Durum</th></tr></thead>
+        <tbody>
+            <tr><td data-label="Makine">Yıkama 1</td><td data-label="Durum"><app-badge tone="Success">Çalışıyor</app-badge></td></tr>
+            <tr><td data-label="Makine">Kurutma 2</td><td data-label="Durum"><app-badge tone="Danger">Arızalı</app-badge></td></tr>
+        </tbody>
+    </app-table>
+    <app-pagination page="4" page-size="10" total-count="94" href-format="?sayfa={0}#content" />
+</app-card>
+
+<app-card title="Filtreler" id="table">
+    <form id="showcase-filters" class="filters">
+        <app-input name="search" label="Ara" type="search" placeholder="Ad veya soyad" />
+        <app-select name="status" label="Durum" placeholder="Hepsi" items="@([new("Onaylı", "Approved"), new("Bekliyor", "Pending"), new("Reddedildi", "Rejected")])" />
+        <app-button type="reset" variant="Secondary">Temizle</app-button>
+    </form>
+</app-card>
+<app-data-table id="showcase-table" title="Öğrenciler">
+    <app-button small="true" icon="plus" data-modal-open="showcase-modal">Ekle</app-button>
+</app-data-table>
+
+<app-modal id="showcase-modal" title="Görevli Ekle" description="Görevliye davet e-postası gönderilir." icon="user">
+    <div class="columns">
+        <app-input name="ModalName" label="Ad Soyad" />
+        <app-input name="ModalEmail" label="E-posta" type="email" />
+    </div>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button data-modal-close data-toast-kind="success" data-toast-title="Davet Gönderildi" data-toast-text="Görevli, e-postadaki bağlantıyla şifresini belirler.">Gönder</app-button>
+    </app-modal-footer>
+</app-modal>
+@section Scripts {
+    <script type="module" src="~/js/pages/showcase.js"></script>
+}

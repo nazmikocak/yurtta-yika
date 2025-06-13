@@ -1,4 +1,4 @@
-﻿using YurttaYika.Entity.DTOs;
+using YurttaYika.Entity.DTOs;
 using YurttaYika.Service.Abstract;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
@@ -57,7 +57,7 @@ namespace YurttaYika.Web.Controllers
                     new ClaimsPrincipal(claimsIdentity),
                     authProperties);
 
-                TempData["SuccessMessage"] = $"Hoş geldin, {user.FirstName}!";
+                TempData["SuccessMessage"] = $"Hoş geldiniz, {user.FirstName}.";
 
                 return RedirectToAction("Index", "Home");
             }
@@ -92,7 +92,7 @@ namespace YurttaYika.Web.Controllers
             {
                 await _serviceManager.AuthService.SignUpAsync(userForSignUpDto);
 
-                TempData["SuccessMessage"] = "Kayıt başarılı! Şimdi giriş yapabilirsiniz.";
+                TempData["SuccessMessage"] = "Kaydınız oluşturuldu. Şimdi giriş yapabilirsiniz.";
                 return RedirectToAction("SignIn");
             }
             catch (Exception ex)

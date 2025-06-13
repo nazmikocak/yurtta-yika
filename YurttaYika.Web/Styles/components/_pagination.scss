@@ -1,0 +1,44 @@
+@use "../variables" as *;
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    color: $color-muted;
+    font-size: $text-sm;
+
+    ul { display: flex; gap: 6px; }
+}
+
+.pagination__page {
+    display: grid;
+    place-items: center;
+    min-width: $size-control-small;
+    height: $size-control-small;
+    padding: 0 $space-1;
+    border: $border-field solid $color-line;
+    border-radius: 9px;
+    background: $color-white;
+    color: $color-dark;
+    font-weight: $weight-semibold;
+    text-decoration: none;
+
+    &:hover:enabled { border-color: $color-primary; }
+
+    &[aria-current="page"] {
+        border-color: $color-primary;
+        background: $color-primary;
+        color: $color-white;
+    }
+
+    &:disabled { background: $color-disabled; color: $color-disabled-ink; cursor: default; }
+    .icon { width: 16px; height: 16px; }
+}
+
+.pagination__gap { display: grid; place-items: center; min-width: $size-icon; }
+
+@media (max-width: $screen-phone) {
+    .pagination__page { min-width: $size-touch; height: $size-touch; }
+}

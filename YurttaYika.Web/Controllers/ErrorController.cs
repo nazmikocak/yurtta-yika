@@ -4,7 +4,6 @@ using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Service.Exceptions;
 using YurttaYika.Web.Extensions;
 using YurttaYika.Web.Handlers;
-using YurttaYika.Web.ViewModels;
 
 namespace YurttaYika.Web.Controllers;
 
@@ -32,13 +31,9 @@ public sealed class ErrorController : Controller
             return new JsonResult(ApiResponseDto<object>.Fail(error, HttpContext.GetTraceId()));
         }
 
-        return View(new ErrorViewModel
-        {
-            Title = ErrorMessages.GetTitle(statusCode),
-            Message = error.Message,
-            Code = error.Code,
-            TraceId = HttpContext.GetTraceId(),
-            Debug = error.Debug
-        });
+        ViewData["Title"] = ErrorMessages.GetTitle(statusCode);
+        ViewData["TraceId"] = HttpContext.GetTraceId();
+
+        return View(error);
     }
 }

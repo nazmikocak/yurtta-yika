@@ -1,0 +1,9 @@
+@using System.Security.Claims
+<app-menu icon="bell" label="Duyurular" title="Duyurular" wide="true">
+    <div class="announcement"><small>Yeni duyuru bulunmuyor.</small></div>
+</app-menu>
+<app-menu icon="user" label="Hesap Menüsü" title="@User.FindFirstValue("FullName")" subtitle="@User.FindFirstValue(ClaimTypes.Email)">
+    <app-menu-item icon="user" href="@Url.Action("Account", "User")">Hesabım</app-menu-item>
+    <app-menu-item icon="lock" href="@Url.Action("Password", "User")">Şifre Değiştir</app-menu-item>
+    <app-menu-item icon="logout" danger="true" href="@Url.Action("SignOut", "Auth")">Çıkış Yap</app-menu-item>
+</app-menu>

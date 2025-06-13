@@ -1,0 +1,109 @@
+@use "../variables" as *;
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $space-2;
+    min-height: $size-touch;
+    padding: 0 18px;
+    border: $border-field solid transparent;
+    border-radius: $radius-md;
+    background: $color-primary;
+    color: $color-white;
+    font-weight: $weight-bold;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover { background: $color-primary-ink; }
+
+    &:disabled {
+        background: $color-disabled;
+        border-color: transparent;
+        color: $color-disabled-ink;
+        cursor: default;
+    }
+}
+
+.button--secondary {
+    border-color: $color-field-line;
+    background: $color-white;
+    color: $color-dark;
+
+    &:hover:not(:disabled) { background: $color-surface-soft; }
+}
+
+.button--danger {
+    background: $color-danger;
+
+    &:hover:not(:disabled) { background: $color-danger-ink; }
+}
+
+.button--small {
+    min-height: $size-control-small;
+    padding: 0 $space-3;
+    font-size: $text-sm;
+}
+
+.button--wide { width: 100%; }
+
+// The look follows the sign-in button guides of Google and Microsoft.
+.button--provider {
+    width: 100%;
+    gap: $space-3;
+    border: 1px solid $color-provider-line;
+    background: $color-white;
+    color: $color-provider-ink;
+    font-weight: $weight-semibold;
+
+    &:hover { background: $color-surface-soft; }
+    svg { width: $size-icon; height: $size-icon; }
+}
+
+.icon-button {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: $size-touch;
+    height: $size-touch;
+    padding: 0;
+    border: 0;
+    border-radius: $radius-md;
+    background: var(--tone-soft, #{$color-surface});
+    color: var(--tone-ink, #{$color-dark});
+
+    &:hover { filter: brightness(.95); }
+}
+
+.icon-button--small {
+    width: $size-control-small;
+    height: $size-control-small;
+
+    .icon { width: 17px; height: 17px; }
+}
+
+.icon-button__count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: $size-icon;
+    padding: 0 $space-1;
+    border-radius: $radius-round;
+    background: $color-danger;
+    color: $color-white;
+    font-size: $text-xs;
+    font-weight: $weight-bold;
+    line-height: $size-icon;
+    text-align: center;
+}
+
+@media (max-width: $screen-phone) {
+    .icon-button--small { width: 40px; height: 40px; }
+}
+
+@media (max-width: $screen-phone) {
+    .button--small { min-height: $size-touch; }
+}

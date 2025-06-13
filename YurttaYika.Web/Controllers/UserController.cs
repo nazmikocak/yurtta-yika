@@ -1,4 +1,4 @@
-﻿using YurttaYika.Entity.DTOs;
+using YurttaYika.Entity.DTOs;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -37,20 +37,27 @@ namespace YurttaYika.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Account(AccountInfoViewModel viewModel)
         {
+            // The page does not send these two, because they cannot be changed there.
+            ModelState.Remove("User.PasswordHash");
+            ModelState.Remove("User.NationalNumber");
+
             if (!ModelState.IsValid)
             {
+                var user = await _serviceManager.UserService.GetUserByIdAsync(CurrentUserId);
+                viewModel.User.NationalNumber = user.NationalNumber;
                 var dormitories = await _serviceManager.DormitoryService.GetAllDormitoriesAsync();
                 viewModel.Dormitories = new SelectList(dormitories, "DormitoryId", "DormitoryName", viewModel.User.DormitoryId);
-                return View("Info", viewModel);
+                return View(viewModel);
             }
             try
             {
                 await _serviceManager.UserService.UpdateUserAsync(CurrentUserId, viewModel.User);
-                TempData["SuccessMessage"] = "Hesap bilgileriniz başarıyla güncellendi.";
+                TempData["SuccessMessage"] = "Hesap bilgileriniz güncellendi.";
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
+                TempData["ErrorMessage"] = "Bilgiler Güncellenemedi";
+                TempData["ErrorDetail"] = ex.Message;
             }
 
             return RedirectToAction("Account");
@@ -70,22 +77,18 @@ namespace YurttaYika.Web.Controllers
         {
             if (!ModelState.IsValid)
             {
-                var firstError = ModelState.Values.SelectMany(v => v.Errors).FirstOrDefault();
-                ViewData["ErrorMessage"] = "Giriş Hatası";
-                ViewData["ErrorDetail"] = firstError?.ErrorMessage ?? "Lütfen girdiğiniz bilgileri kontrol edin.";
-
                 return View(changePasswordDto);
             }
             try
             {
                 await _serviceManager.UserService.ChangePasswordAsync(CurrentUserId, changePasswordDto);
-                TempData["SuccessMessage"] = "Parolanız başarıyla değiştirildi.";
+                TempData["SuccessMessage"] = "Şifreniz değiştirildi.";
 
                 return RedirectToAction("Password");
             }
             catch (Exception ex)
             {
-                ViewData["ErrorMessage"] = "Parola Değiştirilemedi";
+                ViewData["ErrorMessage"] = "Şifre Değiştirilemedi";
                 ViewData["ErrorDetail"] = ex.Message;
 
                 return View(changePasswordDto);

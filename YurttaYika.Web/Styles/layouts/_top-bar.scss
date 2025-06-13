@@ -1,0 +1,86 @@
+@use "../variables" as *;
+
+.top-bar {
+    position: sticky;
+    top: 0;
+    z-index: $layer-sticky;
+    border-bottom: 1px solid $color-line;
+    background: $color-white;
+}
+
+.top-bar__inner {
+    display: flex;
+    align-items: center;
+    gap: $space-6;
+    max-width: $width-page;
+    min-height: 68px;
+    margin: 0 auto;
+    padding: $space-2 $space-5;
+}
+
+.top-bar__logo img { width: auto; height: 30px; }
+
+.top-bar__nav {
+    display: flex;
+    gap: $space-2;
+    margin-left: auto;
+}
+
+.top-bar__link {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 2px;
+    min-height: $size-touch;
+    padding: 0 $space-3;
+    border-radius: $radius-md;
+    color: $color-muted;
+    font-size: $text-md;
+    text-decoration: none;
+
+    .icon { display: none; }
+    &:hover { color: $color-dark; }
+    &[aria-current="page"] { color: $color-primary; }
+}
+
+.top-bar__tools { display: flex; gap: 10px; }
+
+.page {
+    display: grid;
+    align-content: start;
+    gap: $space-5;
+    width: 100%;
+    max-width: $width-page;
+    margin: 0 auto;
+    padding: $space-6 $space-5 $space-12;
+}
+
+.page--narrow { max-width: $width-form; }
+
+@media (max-width: $screen-phone) {
+    .top-bar__tools { margin-left: auto; }
+    .page { padding: $space-4 $space-4 104px; }
+
+    // On phones the same links become a bar at the bottom of the screen.
+    .top-bar__nav {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: $layer-sticky;
+        gap: 0;
+        margin: 0;
+        padding: 6px $space-2 calc(6px + env(safe-area-inset-bottom));
+        border-top: 1px solid $color-line;
+        background: $color-white;
+    }
+
+    .top-bar__link {
+        flex: 1;
+        min-height: 50px;
+        padding: 0 $space-1;
+        font-size: $text-xs;
+
+        .icon { display: block; }
+    }
+}

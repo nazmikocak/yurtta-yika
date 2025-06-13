@@ -364,3 +364,6 @@ FodyWeavers.xsd
 # Local and live settings hold passwords; appsettings.json is the empty template.
 **/appsettings.Development.json
 **/appsettings.Production.json
+
+# Compiled from YurttaYika.Web/Styles by the build
+YurttaYika.Web/wwwroot/css/

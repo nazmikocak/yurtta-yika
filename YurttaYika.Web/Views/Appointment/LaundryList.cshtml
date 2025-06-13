@@ -1,44 +1,33 @@
-﻿@model YurttaYika.Web.ViewModels.LaundryListViewModel
-@using YurttaYika.Web.Extensions
-
-
+@model LaundryListViewModel
 @{
-    ViewData["Title"] = "Çamaşırhane Listesi";
+    ViewData["Title"] = "Saat Seçimi";
+    ViewData["PageClass"] = "page--narrow";
+    var type = Enum.Parse<MachineType>(Model.MachineType);
 }
-
-<div class="stepper-layout">
-    <div class="stepper">
-        <div class="stepper-item completed"><div class="stepper-item-number"><i class="fa-solid fa-check"></i></div><div class="stepper-item-text"><strong>Randevu Ara</strong></div></div>
-        <div class="stepper-item active"><div class="stepper-item-number">2</div><div class="stepper-item-text"><strong>Çamaşırhane Listesi</strong><p>Müsait saatleri seçin</p></div></div>
-        <div class="stepper-item"><div class="stepper-item-number">3</div><div class="stepper-item-text"><strong>Randevu Al</strong></div></div>
-        <div class="stepper-item"><div class="stepper-item-number">4</div><div class="stepper-item-text"><strong>Onay</strong></div></div>
-    </div>
-    <div class="stepper-content content-section">
-        <div class="content-section-header"><h3>Müsait Saatler (@Model.AppointmentDate.ToString("dd MMMM yyyy") - @Model.MachineType)</h3></div>
-        <div class="time-slots">
-            @foreach (var item in Model.LaundriesWithSlots)
-            {
-                <div class="laundry-group" style="margin-bottom: 20px;">
-                    <h4 style="font-size:1.1rem; color: var(--primary-dark); padding-bottom:10px; border-bottom:1px solid var(--border-color); margin-bottom:15px;">@item.Laundry.LocationDescription</h4>
-                    @if (item.AvailableSlots.Any())
-                    {
-                        <div class="time-slot-buttons" style="padding-left:0;">
-                            @foreach (var slot in item.AvailableSlots)
-                            {
-                                <a asp-action="SelectMachine"
-                                   asp-route-laundryId="@item.Laundry.LaundryId"
-                                   asp-route-slotStart="@slot.ToString("o")"
-                                   asp-route-machineType="@Model.MachineType"
-                                   class="btn btn-primary btn-sm">@slot.ToString("HH:mm")</a>
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        <p style="color: var(--text-light);">Bu çamaşırhanede seçilen kriterlere uygun randevu bulunamadı.</p>
-                    }
-                </div>
-            }
-        </div>
-    </div>
-</div>
+<app-page-header title="Saat Seçimi" description="@($"{type.GetDisplayName()} · {Model.AppointmentDate:d MMMM yyyy, dddd}")"
+                 parent-title="Randevu Al" parent-href="@Url.Action("Search")" />
+<app-stepper steps="@(new[] { "Seçim", "Saat", "Makine", "Onay" })" current="2" />
+@if (!Model.LaundriesWithSlots.Any())
+{
+    <app-card>
+        <app-empty icon="building" title="Çamaşırhane Bulunamadı" text="Yurdunuzda açık bir çamaşırhane bulunmuyor." />
+    </app-card>
+}
+@foreach (var item in Model.LaundriesWithSlots)
+{
+    <app-card title="@item.Laundry.LocationDescription">
+        @if (item.AvailableSlots.Any())
+        {
+            <div class="booking__slots">
+                @foreach (var slot in item.AvailableSlots)
+                {
+                    <app-button variant="Secondary" href="@Url.Action("SelectMachine", new { laundryId = item.Laundry.LaundryId, slotStart = slot.ToString("o"), machineType = Model.MachineType })">@slot.ToString("HH.mm")</app-button>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="muted">Seçtiğiniz tarihte boş saat bulunmuyor.</p>
+        }
+    </app-card>
+}

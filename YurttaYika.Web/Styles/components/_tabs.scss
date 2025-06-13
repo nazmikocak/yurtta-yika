@@ -1,0 +1,27 @@
+@use "../variables" as *;
+
+.tabs__list {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding: $space-1;
+    border-radius: 11px;
+    background: $color-surface;
+}
+
+.tabs__tab {
+    min-height: $size-touch;
+    padding: $space-1 $space-2;
+    border: 0;
+    border-radius: $radius-sm;
+    background: none;
+    font-size: $text-sm;
+    font-weight: $weight-bold;
+
+    &[aria-selected="true"] {
+        background: $color-white;
+        box-shadow: 0 1px 4px rgba($color-dark, .17);
+    }
+}
+
+.tabs__panel { padding-top: $space-4; }

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <partial name="_Head" />
+</head>
+<body>
+    <div class="management">
+        <aside class="side-menu" id="side-menu">
+            <a class="side-menu__logo" href="~/"><img src="~/img/logo-on-dark.svg" alt="Yurtta Yıka Ana Sayfa"></a>
+            <nav class="side-menu__nav" aria-label="Yönetim Menüsü">
+                @await RenderSectionAsync("Menu", required: false)
+            </nav>
+        </aside>
+        <div>
+            <header class="management__bar">
+                <button type="button" class="icon-button management__menu-button" data-side-menu-button aria-label="Menü" aria-controls="side-menu" aria-expanded="false"><app-icon name="list" /></button>
+                <div class="management__tools">
+                    @if (User.Identity?.IsAuthenticated is true)
+                    {
+                        <partial name="_UserTools" />
+                    }
+                </div>
+            </header>
+            <main class="management__page">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+    <partial name="_Toasts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

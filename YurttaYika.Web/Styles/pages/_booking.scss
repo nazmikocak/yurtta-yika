@@ -1,0 +1,13 @@
+@use "../variables" as *;
+
+.booking__slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: $space-2;
+}
+
+.booking__machines {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: $space-3;
+}

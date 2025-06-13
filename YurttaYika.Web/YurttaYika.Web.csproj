@@ -1,9 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\YurttaYika.Infrastructure\YurttaYika.Infrastructure.csproj" />
     <ProjectReference Include="..\YurttaYika.Repository\YurttaYika.Repository.csproj" />
     <ProjectReference Include="..\YurttaYika.Service\YurttaYika.Service.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Holds local passwords, so it must never reach the live server. -->
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
 </Project>

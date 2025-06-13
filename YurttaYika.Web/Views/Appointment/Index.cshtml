@@ -1,124 +1,55 @@
-﻿@model YurttaYika.Web.ViewModels.HomeViewModel
-
+@model HomeViewModel
 @{
     ViewData["Title"] = "Randevularım";
 }
-
-<div class="content-section">
-    <div class="content-section-header">
-        <h3>Randevularım</h3>
-        <p class="text-muted">Tüm aktif ve geçmiş randevu bilgileriniz.</p>
-    </div>
-
-    <h4 style="margin-top: 20px; margin-bottom: 15px; color: var(--primary-dark);">Aktif Randevular</h4>
-
-    @if (Model.ActiveAppointments.Any())
+<app-page-header title="Randevularım" description="Yaklaşan ve geçmiş randevularınız.">
+    <app-button icon="plus" href="@Url.Action("Search")">Randevu Al</app-button>
+</app-page-header>
+<app-card title="Yaklaşan Randevular">
+    @if (!Model.ActiveAppointments.Any())
     {
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>Makine Tipi</th>
-                        <th>Çamaşırhane</th>
-                        <th>Tarih</th>
-                        <th>Saat</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var app in Model.ActiveAppointments)
-                    {
-                        <tr>
-                            <td><i class="fa-solid @(app.Machine?.MachineType == YurttaYika.Entity.Enums.MachineType.Washing ? "fa-shirt text-primary" : "fa-wind text-danger")"></i> M-@app.Machine?.MachineNumber</td>
-                            <td>@app.Machine?.Laundry?.LocationDescription</td>
-                            <td>@app.StartTime.ToString("dd MMMM yyyy, dddd")</td>
-                            <td>@app.StartTime.ToString("HH:mm") - @app.EndTime.ToString("HH:mm")</td>
-                            <td class="text-end">
-                                <button type="button" onclick="confirmCancel(@app.AppointmentId)" class="btn btn-danger btn-sm">İptal Et</button>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+        <app-empty icon="calendar" title="Yaklaşan Randevunuz Yok" text="Yeni bir randevu aldığınızda burada görünür." />
     }
     else
     {
-        <div class="empty-state" style="padding: 20px; border: 1px dashed var(--border-color); border-radius: 8px;">
-            <i class="fa-regular fa-calendar-xmark"></i>
-            <p>Gelecek tarihli aktif bir randevunuz bulunmamaktadır.</p>
+        <div>
+            @foreach (var appointment in Model.ActiveAppointments)
+            {
+                <div class="list-item">
+                    <partial name="_AppointmentSummary" model="appointment" />
+                    <partial name="_CancelAppointment" model="appointment.AppointmentId" />
+                </div>
+            }
         </div>
     }
-
-    <h4 style="margin-top: 40px; margin-bottom: 15px; color: var(--primary-dark);">Geçmiş Randevular</h4>
-
-    @if (Model.PastAppointments.Any())
+</app-card>
+<app-card title="Geçmiş Randevular" flush="@Model.PastAppointments.Any()">
+    @if (!Model.PastAppointments.Any())
     {
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>Makine Tipi</th>
-                        <th>Çamaşırhane</th>
-                        <th>Tarih</th>
-                        <th>Durum</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var app in Model.PastAppointments)
-                    {
-                        <tr style="opacity: 0.8;">
-                            <td><i class="fa-solid @(app.Machine?.MachineType == YurttaYika.Entity.Enums.MachineType.Washing ? "fa-shirt" : "fa-wind")"></i> M-@app.Machine?.MachineNumber</td>
-                            <td>@app.Machine?.Laundry?.LocationDescription</td>
-                            <td>@app.StartTime.ToString("dd MMMM yyyy, dddd")</td>
-                            <td>
-                                @if (app.Status == YurttaYika.Entity.Enums.AppointmentStatus.Completed)
-                                {
-                                    <span class="badge bg-success">Tamamlandı</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-danger">İptal Edildi</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+        <app-empty icon="clock" title="Geçmiş Randevunuz Yok" text="Tamamlanan ve iptal edilen randevularınız burada görünür." />
     }
     else
     {
-        <div class="empty-state" style="padding: 20px; border: 1px dashed var(--border-color); border-radius: 8px;">
-            <i class="fa-solid fa-clock-rotate-left"></i>
-            <p>Geçmiş randevu kaydınız bulunmamaktadır.</p>
-        </div>
-    }
-</div>
-
-<form id="cancelForm" asp-action="Cancel" asp-controller="Appointment" method="post" style="display:none;">
-    @Html.AntiForgeryToken()
-    <input type="hidden" id="cancelAppointmentId" name="id" />
-</form>
-
-@section Scripts {
-    <script>
-        function confirmCancel(appointmentId) {
-            Swal.fire({
-                title: 'Emin misiniz?',
-                text: "Randevuyu iptal etmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'İptal Et!',
-                cancelButtonText: 'Vazgeç'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('cancelAppointmentId').value = appointmentId;
-                    document.getElementById('cancelForm').submit();
+        <app-table label="Geçmiş Randevular">
+            <thead>
+                <tr>
+                    <th scope="col">Makine</th>
+                    <th scope="col">Çamaşırhane</th>
+                    <th scope="col">Tarih</th>
+                    <th scope="col">Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var appointment in Model.PastAppointments)
+                {
+                    <tr>
+                        <td data-label="Makine">@appointment.Machine?.MachineType.GetDisplayName() @appointment.Machine?.MachineNumber</td>
+                        <td data-label="Çamaşırhane">@appointment.Machine?.Laundry?.LocationDescription</td>
+                        <td data-label="Tarih">@appointment.StartTime.ToString("d MMMM yyyy, dddd")</td>
+                        <td data-label="Durum"><partial name="_AppointmentStatus" model="appointment.Status" /></td>
+                    </tr>
                 }
-            });
-        }
-    </script>
-}
+            </tbody>
+        </app-table>
+    }
+</app-card>
