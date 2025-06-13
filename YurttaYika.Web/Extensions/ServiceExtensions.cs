@@ -126,7 +126,7 @@ public static class ServiceExtensions
         services.Configure<ExceptionHandlerOptions>(options =>
         {
             // Handled exceptions are not recorded by default; unexpected ones must still reach the server log.
-            options.SuppressDiagnosticsCallback = context => context.Exception is AppException;
+            options.SuppressDiagnosticsCallback = context => context.HttpContext.Response.StatusCode < StatusCodes.Status500InternalServerError;
         });
     }
 

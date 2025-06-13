@@ -1,3 +1,12 @@
 namespace YurttaYika.Entity.Exceptions;
 
-public sealed class NotFoundException(string message, string code) : AppException(message, code);
+public sealed class NotFoundException : Exception
+{
+    public NotFoundException(string message, string code) : base(message)
+    {
+        Code = code;
+    }
+
+
+    public string Code { get; }
+}

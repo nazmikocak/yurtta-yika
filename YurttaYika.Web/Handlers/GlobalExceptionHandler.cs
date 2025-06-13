@@ -23,27 +23,61 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
     /// <inheritdoc />
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
-        var statusCode = exception switch
-        {
-            BadRequestException => StatusCodes.Status400BadRequest,
-            UnauthorizedException => StatusCodes.Status401Unauthorized,
-            ForbiddenException => StatusCodes.Status403Forbidden,
-            NotFoundException => StatusCodes.Status404NotFound,
-            ConflictException => StatusCodes.Status409Conflict,
-            TooManyRequestsException => StatusCodes.Status429TooManyRequests,
-            BadGatewayException => StatusCodes.Status502BadGateway,
-            BadHttpRequestException ex => ex.StatusCode,
-            _ => StatusCodes.Status500InternalServerError
-        };
+        int statusCode;
+        ApiErrorDto error;
 
-        var error = exception is AppException appException
-            ? new ApiErrorDto { Code = appException.Code, Message = appException.Message }
-            : new ApiErrorDto
-            {
-                Code = $"{ErrorCodes.Prefix}-{statusCode}",
-                Message = ErrorMessages.GetMessage(statusCode),
-                Debug = _environment.IsDevelopment() ? exception.ToString() : null
-            };
+        switch (exception)
+        {
+            case NotFoundException ex:
+                statusCode = StatusCodes.Status404NotFound;
+                error = new ApiErrorDto { Code = ex.Code, Message = ex.Message };
+                break;
+
+            case BadRequestException ex:
+                statusCode = StatusCodes.Status400BadRequest;
+                error = new ApiErrorDto { Code = ex.Code, Message = ex.Message };
+                break;
+
+            case UnauthorizedException ex:
+                statusCode = StatusCodes.Status401Unauthorized;
+                error = new ApiErrorDto { Code = ex.Code, Message = ex.Message };
+                break;
+
+            case ForbiddenException ex:
+                statusCode = StatusCodes.Status403Forbidden;
+                error = new ApiErrorDto { Code = ex.Code, Message = ex.Message };
+                break;
+
+            case ConflictException ex:
+                statusCode = StatusCodes.Status409Conflict;
+                error = new ApiErrorDto { Code = ex.Code, Message = ex.Message };
+                break;
+
+            case TooManyRequestsException ex:
+                statusCode = StatusCodes.Status429TooManyRequests;
+                error = new ApiErrorDto { Code = ex.Code, Message = ex.Message };
+                break;
+
+            case BadGatewayException ex:
+                statusCode = StatusCodes.Status502BadGateway;
+                error = new ApiErrorDto { Code = ex.Code, Message = ex.Message };
+                break;
+
+            case BadHttpRequestException ex:
+                statusCode = ex.StatusCode;
+                error = new ApiErrorDto { Code = $"{ErrorCodes.Prefix}-{statusCode}", Message = ErrorMessages.GetMessage(statusCode) };
+                break;
+
+            default:
+                statusCode = StatusCodes.Status500InternalServerError;
+                error = new ApiErrorDto
+                {
+                    Code = ErrorCodes.Unexpected,
+                    Message = ErrorMessages.GetMessage(statusCode),
+                    Debug = _environment.IsDevelopment() ? exception.ToString() : null
+                };
+                break;
+        }
 
         context.Response.StatusCode = statusCode;
 
