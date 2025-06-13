@@ -1,4 +1,4 @@
-namespace YurttaYika.Infrastructure.Abstract;
+namespace YurttaYika.Infrastructure.Caching;
 
 /// <summary>
 /// Keeps copies of database data in the memory of the application.

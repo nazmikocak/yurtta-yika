@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Caching.Memory;
-using YurttaYika.Infrastructure.Abstract;
 
-namespace YurttaYika.Infrastructure.Concrete;
+namespace YurttaYika.Infrastructure.Caching;
 
 public sealed class CacheProvider : ICacheProvider
 {
