@@ -6,11 +6,11 @@ namespace YurttaYika.Repository.Mappers;
 
 internal static class VerificationTokenMapper
 {
-    public static async Task<VerificationToken?> ToVerificationTokenAsync(SqlDataReader reader, CancellationToken ct)
-        => await reader.ReadAsync(ct) ? Read(reader) : null;
+    internal static async Task<VerificationToken?> MapSingleAsync(SqlDataReader reader, CancellationToken ct)
+        => await reader.ReadAsync(ct) ? Map(reader) : null;
 
 
-    private static VerificationToken Read(SqlDataReader reader)
+    private static VerificationToken Map(SqlDataReader reader)
     {
         return new VerificationToken
         {

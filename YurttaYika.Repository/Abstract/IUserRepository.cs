@@ -62,4 +62,14 @@ public interface IUserRepository
     /// Soft deletes a user with the logins, links and memberships.
     /// </summary>
     Task DeleteAsync(Guid id, IUnitOfWork unitOfWork, CancellationToken ct = default);
+
+    /// <summary>
+    /// Returns a filtered page of all accounts.
+    /// </summary>
+    Task<(List<User> Items, int TotalCount)?> GetAllAsync(string? search, UserRole? role, Guid? dormitoryId, bool? isActive, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default);
+
+    /// <summary>
+    /// Opens or closes an account.
+    /// </summary>
+    Task<User> UpdateActiveAsync(Guid id, bool isActive, IUnitOfWork unitOfWork, CancellationToken ct = default);
 }

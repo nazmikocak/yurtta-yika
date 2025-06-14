@@ -5,23 +5,23 @@ namespace YurttaYika.Repository.Mappers;
 
 internal static class DistrictMapper
 {
-    public static async Task<District?> ToDistrictAsync(SqlDataReader reader, CancellationToken ct)
-        => await reader.ReadAsync(ct) ? Read(reader) : null;
+    internal static async Task<District?> MapSingleAsync(SqlDataReader reader, CancellationToken ct)
+        => await reader.ReadAsync(ct) ? Map(reader) : null;
 
 
-    public static async Task<List<District>?> ToDistrictsAsync(SqlDataReader reader, CancellationToken ct)
+    internal static async Task<List<District>?> MapListAsync(SqlDataReader reader, CancellationToken ct)
     {
         var items = new List<District>();
         while (await reader.ReadAsync(ct))
         {
-            items.Add(Read(reader));
+            items.Add(Map(reader));
         }
 
         return items.Count > 0 ? items : null;
     }
 
 
-    private static District Read(SqlDataReader reader)
+    private static District Map(SqlDataReader reader)
     {
         return new District
         {

@@ -6,11 +6,11 @@ namespace YurttaYika.Repository.Mappers;
 
 internal static class ExternalLoginMapper
 {
-    public static async Task<ExternalLogin?> ToExternalLoginAsync(SqlDataReader reader, CancellationToken ct)
-        => await reader.ReadAsync(ct) ? Read(reader) : null;
+    internal static async Task<ExternalLogin?> MapSingleAsync(SqlDataReader reader, CancellationToken ct)
+        => await reader.ReadAsync(ct) ? Map(reader) : null;
 
 
-    private static ExternalLogin Read(SqlDataReader reader)
+    private static ExternalLogin Map(SqlDataReader reader)
     {
         return new ExternalLogin
         {

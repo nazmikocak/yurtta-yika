@@ -5,23 +5,23 @@ namespace YurttaYika.Repository.Mappers;
 
 internal static class CityMapper
 {
-    public static async Task<City?> ToCityAsync(SqlDataReader reader, CancellationToken ct)
-        => await reader.ReadAsync(ct) ? Read(reader) : null;
+    internal static async Task<City?> MapSingleAsync(SqlDataReader reader, CancellationToken ct)
+        => await reader.ReadAsync(ct) ? Map(reader) : null;
 
 
-    public static async Task<List<City>?> ToCitiesAsync(SqlDataReader reader, CancellationToken ct)
+    internal static async Task<List<City>?> MapListAsync(SqlDataReader reader, CancellationToken ct)
     {
         var items = new List<City>();
         while (await reader.ReadAsync(ct))
         {
-            items.Add(Read(reader));
+            items.Add(Map(reader));
         }
 
         return items.Count > 0 ? items : null;
     }
 
 
-    private static City Read(SqlDataReader reader)
+    private static City Map(SqlDataReader reader)
     {
         return new City
         {

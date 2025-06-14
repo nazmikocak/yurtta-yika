@@ -27,6 +27,6 @@ public sealed class CityRepository : ICityRepository
         };
 
         await using var reader = await command.ExecuteReaderAsync(ct);
-        return await CityMapper.ToCitiesAsync(reader, ct);
+        return await CityMapper.MapListAsync(reader, ct);
     }
 }

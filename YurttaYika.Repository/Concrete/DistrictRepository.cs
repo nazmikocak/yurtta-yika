@@ -28,6 +28,6 @@ public sealed class DistrictRepository : IDistrictRepository
         command.Parameters.Add("@p_city_id", SqlDbType.UniqueIdentifier).Value = cityId;
 
         await using var reader = await command.ExecuteReaderAsync(ct);
-        return await DistrictMapper.ToDistrictsAsync(reader, ct);
+        return await DistrictMapper.MapListAsync(reader, ct);
     }
 }

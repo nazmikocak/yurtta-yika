@@ -20,7 +20,7 @@ public sealed class ExternalLoginRepository : IExternalLoginRepository
         command.Parameters.Add("@p_provider_user_id", SqlDbType.NVarChar, 200).Value = login.ProviderUserId;
 
         await using var reader = await command.ExecuteReaderAsync(ct);
-        return await ExternalLoginMapper.ToExternalLoginAsync(reader, ct)
+        return await ExternalLoginMapper.MapSingleAsync(reader, ct)
             ?? throw new InvalidOperationException("usp_insert_external_login returned no row.");
     }
 }

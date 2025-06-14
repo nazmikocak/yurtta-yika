@@ -108,6 +108,25 @@ END;
 GO
 
 -- ==============================================================================
+-- Method:      DormitoryRepository.GetStatsAsync
+-- Description: Returns the dormitory counts by status and the number of provinces.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_dormitory_stats
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*) AS total_count, COUNT(IIF(d.status = N'Active', 1, NULL)) AS active_count,
+           COUNT(IIF(d.status = N'Setup', 1, NULL)) AS setup_count, COUNT(DISTINCT di.city_id) AS city_count
+    FROM dormitories d
+    JOIN districts di ON di.id = d.district_id
+    WHERE d.deleted_at IS NULL;
+END;
+GO
+
+
+-- ==============================================================================
 -- Method:      DormitoryRepository.GetByIdAsync
 -- Description: Returns a dormitory with its manager and counts.
 -- ==============================================================================

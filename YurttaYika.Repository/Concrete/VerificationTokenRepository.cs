@@ -22,7 +22,7 @@ public sealed class VerificationTokenRepository : IVerificationTokenRepository
         command.Parameters.Add("@p_expires_at", SqlDbType.DateTime2).Value = token.ExpiresAt;
 
         await using var reader = await command.ExecuteReaderAsync(ct);
-        return await VerificationTokenMapper.ToVerificationTokenAsync(reader, ct)
+        return await VerificationTokenMapper.MapSingleAsync(reader, ct)
             ?? throw new InvalidOperationException("usp_insert_verification_token returned no row.");
     }
 
@@ -39,6 +39,6 @@ public sealed class VerificationTokenRepository : IVerificationTokenRepository
         command.Parameters.Add("@p_now", SqlDbType.DateTime2).Value = now;
 
         await using var reader = await command.ExecuteReaderAsync(ct);
-        return await VerificationTokenMapper.ToVerificationTokenAsync(reader, ct);
+        return await VerificationTokenMapper.MapSingleAsync(reader, ct);
     }
 }
