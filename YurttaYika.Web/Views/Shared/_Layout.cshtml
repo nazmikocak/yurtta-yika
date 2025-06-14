@@ -11,9 +11,6 @@
             {
                 <nav class="top-bar__nav" aria-label="Ana Menü">
                     <app-top-link icon="home" href="/">Ana Sayfa</app-top-link>
-                    <app-top-link icon="calendar" href="@Url.Action("Search", "Appointment")">Randevu Al</app-top-link>
-                    <app-top-link icon="list" href="@Url.Action("Index", "Appointment")">Randevularım</app-top-link>
-                    <app-top-link icon="info" href="@Url.Action("Help", "Home")">Yardım</app-top-link>
                 </nav>
                 <div class="top-bar__tools">
                     <partial name="_UserTools" />
@@ -21,10 +18,9 @@
             }
         </div>
     </header>
-    <main class="page @ViewData["PageClass"]">
+    <main class="page">
         @RenderBody()
     </main>
-    <partial name="_Toasts" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

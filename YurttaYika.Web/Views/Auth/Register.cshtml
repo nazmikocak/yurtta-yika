@@ -1,0 +1,42 @@
+@model RegisterRequestDto
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Kayıt Ol";
+    var steps = new[] { "Hesap Bilgileri", "Yurt Bilgileri" };
+}
+<div id="auth-form" class="stack">
+    <form id="register-form" action="/kayit" method="post">
+        <fieldset class="stack" data-step="1">
+            <legend class="visually-hidden">Hesap Bilgileri</legend>
+            <app-stepper steps="steps" current="1" />
+            <div class="columns columns--keep">
+                <app-input asp-for="FirstName" autocomplete="given-name" />
+                <app-input asp-for="LastName" autocomplete="family-name" />
+            </div>
+            <app-input asp-for="Email" autocomplete="username" />
+            <app-input asp-for="Password" password-rules="true" autocomplete="new-password" />
+            <app-input asp-for="PasswordConfirmation" autocomplete="new-password" />
+            <app-checkbox asp-for="IsPrivacyNoticeRead"><a href="/aydinlatma-metni" target="_blank">Aydınlatma Metni</a>'ni okudum.</app-checkbox>
+            <app-button type="submit" wide="true">Devam Et</app-button>
+        </fieldset>
+        <fieldset class="stack" data-step="2" hidden disabled>
+            <legend class="visually-hidden">Yurt Bilgileri</legend>
+            <app-stepper steps="steps" current="2" />
+            <partial name="_DormitoryFields" />
+            <app-select asp-for="DormitoryId" placeholder="Seçiniz" disabled />
+            <app-input asp-for="RoomNumber" autocomplete="off" />
+            <app-input asp-for="NationalId" inputmode="numeric" maxlength="11" autocomplete="off" data-val-nationalid="Geçerli bir T.C. kimlik numarası girin."
+                       hint="Numaranız saklanmaz; yalnızca geri çevrilemeyen özeti ve son iki hanesi tutulur." />
+            <app-notice>Başvurunuz yurt yönetimi tarafından incelenir. Onaylandığında e-posta ile bilgilendirilirsiniz.</app-notice>
+            <div class="columns columns--keep">
+                <app-button variant="Secondary" data-back>Geri</app-button>
+                <app-button type="submit">Kaydı Tamamla</app-button>
+            </div>
+        </fieldset>
+    </form>
+    <p class="stack stack--center">Hesabınız var mı? <a href="/giris">Giriş Yap</a></p>
+</div>
+<partial name="_EmailSent" />
+@section Scripts {
+    <script type="module" src="~/js/pages/auth.js" asp-append-version="true"></script>
+}

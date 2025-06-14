@@ -84,12 +84,8 @@ export function showToast(kind, title, text) {
 }
 
 
-/** Shows the messages the server left on the page and binds buttons with data-toast-kind. */
+/** Binds buttons with data-toast-kind. */
 export function initToasts() {
-    for (const template of document.querySelectorAll('template[data-toast]')) {
-        showToast(template.dataset.toast, template.dataset.title, template.dataset.text);
-    }
-
     document.addEventListener('click', event => {
         const button = event.target.closest('button[data-toast-kind]');
         if (button) {

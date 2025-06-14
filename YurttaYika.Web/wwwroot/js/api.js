@@ -100,9 +100,9 @@ function readForm(form) {
 
 /**
  * Sends a form as JSON: closes its button, writes field errors under the fields and shows the result as a toast.
- * onSuccess gets the whole response.
+ * onSuccess gets the whole response; onError runs after the failure has been shown.
  */
-export function bindForm(form, { method = 'POST', url = () => form.action, read = readForm, onSuccess }) {
+export function bindForm(form, { method = 'POST', url = () => form.action, read = readForm, onSuccess, onError }) {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const open = setLoading(event.submitter ?? form.querySelector('button[type="submit"]'));
@@ -116,6 +116,7 @@ export function bindForm(form, { method = 'POST', url = () => form.action, read 
         } catch (error) {
             if (!(error instanceof ApiError) || !error.details) {
                 showError(error);
+                onError?.(error);
                 return;
             }
 
@@ -123,6 +124,8 @@ export function bindForm(form, { method = 'POST', url = () => form.action, read 
             if (rest.length) {
                 showToast('error', 'Bilgileri Kontrol Edin', rest.join(' '));
             }
+
+            onError?.(error);
         } finally {
             open();
         }

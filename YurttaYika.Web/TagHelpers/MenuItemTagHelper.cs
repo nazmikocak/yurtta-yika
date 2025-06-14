@@ -13,6 +13,7 @@ public sealed class MenuItemTagHelper : TagHelper
     public string Icon { get; set; } = string.Empty;
     public string? Href { get; set; }
     public bool Danger { get; set; }
+    public bool Submit { get; set; }
 
 
     /// <inheritdoc />
@@ -21,7 +22,7 @@ public sealed class MenuItemTagHelper : TagHelper
         var content = await output.GetChildContentAsync();
 
         output.TagName = Href is null ? "button" : "a";
-        output.Attributes.SetAttribute(Href is null ? "type" : "href", Href ?? "button");
+        output.Attributes.SetAttribute(Href is null ? "type" : "href", Href ?? (Submit ? "submit" : "button"));
         output.AddClass("menu__item", HtmlEncoder.Default);
         if (Danger)
         {

@@ -19,14 +19,13 @@ const RULES = {
     length: (value, control) => isBetween(value.length, control.dataset.valLengthMin, control.dataset.valLengthMax),
     minlength: (value, control) => value.length >= Number(control.dataset.valMinlengthMin),
     maxlength: (value, control) => value.length <= Number(control.dataset.valMaxlengthMax),
-    regex: (value, control) => new RegExp(`^(?:${control.dataset.valRegexPattern})$`).test(value),
+    regex: (value, control) => new RegExp(`^(?:${control.dataset.valRegexPattern})$`, 'u').test(value),
     equalto: (value, control) => value === getOther(control).value,
     number: value => !Number.isNaN(toNumber(value)),
     // [Range(typeof(bool), "true", "true")] on the model means that the box has to be checked.
     range: (value, control) => control.type === 'checkbox' ? control.checked : isBetween(toNumber(value), control.dataset.valRangeMin, control.dataset.valRangeMax),
     phone: value => /^[\d\s()+.-]{7,20}$/.test(value),
-    nationalid: isNationalId,
-    password: value => Object.values(PASSWORD_RULES).every(rule => rule(value))
+    nationalid: isNationalId
 };
 
 
@@ -100,7 +99,7 @@ function validate(control) {
 
 
 function getControls(form) {
-    return [...form.elements].filter(control => control.dataset.val === 'true' && !control.disabled);
+    return [...form.elements].filter(control => control.dataset.val === 'true' && !control.matches(':disabled'));
 }
 
 

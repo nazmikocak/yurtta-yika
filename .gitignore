@@ -367,3 +367,6 @@ FodyWeavers.xsd
 
 # Compiled from YurttaYika.Web/Styles by the build
 YurttaYika.Web/wwwroot/css/
+
+# Keys that protect the session cookies.
+**/App_Data/

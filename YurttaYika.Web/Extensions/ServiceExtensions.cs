@@ -1,12 +1,24 @@
 using System.Globalization;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using YurttaYika.Entity.Enums;
 using YurttaYika.Infrastructure.Caching;
+using YurttaYika.Infrastructure.Clients;
+using YurttaYika.Infrastructure.Providers;
 using YurttaYika.Infrastructure.Security;
+using YurttaYika.Infrastructure.Settings;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Repository.Concrete;
+using YurttaYika.Service.Abstract;
+using YurttaYika.Service.Concrete;
 using YurttaYika.Service.Exceptions;
+using YurttaYika.Service.Mappings;
 using YurttaYika.Web.Handlers;
 using YurttaYika.Web.Utilities;
 
@@ -14,6 +26,16 @@ namespace YurttaYika.Web.Extensions;
 
 public static class ServiceExtensions
 {
+    public static void ConfigureSettings(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AppSettings>(configuration.GetSection(AppSettings.SectionName));
+        services.Configure<MailSettings>(configuration.GetSection(MailSettings.SectionName));
+        services.Configure<NationalIdSettings>(configuration.GetSection(NationalIdSettings.SectionName));
+        services.Configure<GoogleOAuthSettings>(configuration.GetSection(GoogleOAuthSettings.SectionName));
+        services.Configure<MicrosoftOAuthSettings>(configuration.GetSection(MicrosoftOAuthSettings.SectionName));
+    }
+
+
     public static void ConfigureDatabase(this IServiceCollection services)
     {
         services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
@@ -36,7 +58,8 @@ public static class ServiceExtensions
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                 options.Cookie.SameSite = SameSiteMode.Lax;
-                options.LoginPath = "/Auth/SignIn";
+                options.LoginPath = "/giris";
+                options.LogoutPath = "/cikis";
                 options.ExpireTimeSpan = TimeSpan.FromDays(7);
                 options.SlidingExpiration = true;
 
@@ -52,6 +75,23 @@ public static class ServiceExtensions
                     context.Response.Redirect(context.RedirectUri);
                     return Task.CompletedTask;
                 };
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    // Files are asked for with the same cookie; only the pages need the check.
+                    if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>() is null)
+                    {
+                        return;
+                    }
+
+                    var service = context.HttpContext.RequestServices.GetRequiredService<IServiceManager>();
+                    var userId = Guid.Parse(context.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!);
+                    var session = await service.Auth.GetSessionAsync(userId, context.HttpContext.RequestAborted);
+                    if (session is null || !context.Principal!.IsInRole(session.Role.ToString()))
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    }
+                };
                 options.Events.OnRedirectToAccessDenied = context =>
                 {
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -60,6 +100,29 @@ public static class ServiceExtensions
             });
 
         services.AddAuthorization();
+    }
+
+
+    public static void ConfigureDataProtection(this IServiceCollection services, IWebHostEnvironment environment)
+    {
+        // Without lasting keys every restart signs all users out.
+        services.AddDataProtection()
+            .SetApplicationName("YurttaYika")
+            .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(environment.ContentRootPath, "App_Data", "keys")));
+    }
+
+
+    public static void ConfigureRateLimiting(this IServiceCollection services)
+    {
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            // A whole dormitory may share one address, so the limit is not for a single person.
+            options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+        });
     }
 
 
@@ -105,11 +168,55 @@ public static class ServiceExtensions
     public static void ConfigureRepositoryManager(this IServiceCollection services)
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IRepositoryManager, RepositoryManager>();
     }
 
 
     public static void RegisterInfrastructures(this IServiceCollection services)
     {
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<INationalIdHasher, NationalIdHasher>();
+        services.AddTransient<IMailClient, MailClient>();
+        services.AddHttpClient<GoogleOAuthProvider>();
+        services.AddHttpClient<MicrosoftOAuthProvider>();
+        services.AddTransient<Func<ExternalProvider, IOAuthProvider>>(provider => key => key switch
+        {
+            ExternalProvider.Google => provider.GetRequiredService<GoogleOAuthProvider>(),
+            ExternalProvider.Microsoft => provider.GetRequiredService<MicrosoftOAuthProvider>(),
+            _ => throw new ArgumentOutOfRangeException(nameof(key))
+        });
+    }
+
+
+    public static void ConfigureMapping(this IServiceCollection services)
+    {
+        services.AddAutoMapper(options => options.AddMaps(typeof(MappingProfile).Assembly));
+    }
+
+
+    public static void ConfigureServiceManager(this IServiceCollection services)
+    {
+        services.AddScoped<IServiceManager, ServiceManager>();
+    }
+
+
+    public static void RegisterRepositories(this IServiceCollection services)
+    {
+        services.AddScoped<ICityRepository, CityRepository>();
+        services.AddScoped<IDistrictRepository, DistrictRepository>();
+        services.AddScoped<IDormitoryMembershipRepository, DormitoryMembershipRepository>();
+        services.AddScoped<IDormitoryRepository, DormitoryRepository>();
+        services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IVerificationTokenRepository, VerificationTokenRepository>();
+    }
+
+
+    public static void RegisterServices(this IServiceCollection services)
+    {
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IApplicationService, ApplicationService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<ILocationService, LocationService>();
     }
 }

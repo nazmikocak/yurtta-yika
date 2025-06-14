@@ -1,0 +1,39 @@
+@model AccountResponseDto
+@{
+    ViewData["Title"] = "Hesabım";
+    var isNameLocked = Model.Role is UserRole.Student && Model.Membership?.Status is MembershipStatus.Approved;
+}
+<div class="page__narrow">
+    <app-page-header title="Hesabım" description="@Model.Email" />
+    <app-card>
+        <form action="/hesabim" method="post" class="stack" data-method="PUT" data-next="/hesabim">
+            <div class="columns">
+                @if (isNameLocked)
+                {
+                    <app-input asp-for="FirstName" readonly />
+                    <app-input asp-for="LastName" readonly hint="Adınızı değiştirmek için yurt yönetiminizle görüşün." />
+                }
+                else
+                {
+                    <app-input asp-for="FirstName" autocomplete="given-name" />
+                    <app-input asp-for="LastName" autocomplete="family-name" />
+                }
+            </div>
+            @if (Model.Membership is not null)
+            {
+                <dl class="details">
+                    <div><dt>Yurt</dt><dd>@Model.Membership.DormitoryName</dd></div>
+                    <div><dt>Oda</dt><dd>@(Model.Membership.RoomNumber ?? "-")</dd></div>
+                </dl>
+            }
+            <app-switch asp-for="ReceivesAnnouncementEmails" />
+            <div class="row row--end">
+                <app-button href="/hesabim/sifre" variant="Secondary" icon="lock">Şifre Değiştir</app-button>
+                <app-button type="submit">Kaydet</app-button>
+            </div>
+        </form>
+    </app-card>
+</div>
+@section Scripts {
+    <script type="module" src="~/js/pages/form.js" asp-append-version="true"></script>
+}

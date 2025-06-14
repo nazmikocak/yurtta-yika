@@ -1,13 +1,7 @@
 using Microsoft.AspNetCore.Razor.TagHelpers;
+using YurttaYika.Entity.Enums;
 
 namespace YurttaYika.Web.TagHelpers;
-
-public enum SignInProvider
-{
-    Google,
-    Microsoft
-}
-
 
 /// <summary>
 /// Sign-in button of Google or Microsoft with the look the provider asks for.
@@ -15,7 +9,7 @@ public enum SignInProvider
 [HtmlTargetElement("app-provider-button", Attributes = "provider,href", TagStructure = TagStructure.WithoutEndTag)]
 public sealed class ProviderButtonTagHelper : TagHelper
 {
-    public SignInProvider Provider { get; set; }
+    public ExternalProvider Provider { get; set; }
     public string Href { get; set; } = string.Empty;
 
 

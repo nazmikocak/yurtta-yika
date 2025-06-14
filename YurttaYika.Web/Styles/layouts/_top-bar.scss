@@ -55,7 +55,13 @@
     padding: $space-6 $space-5 $space-12;
 }
 
-.page--narrow { max-width: $width-form; }
+.page__narrow {
+    display: grid;
+    gap: $space-5;
+    width: 100%;
+    max-width: calc(#{$width-form} - 2 * #{$space-5});
+    margin: 0 auto;
+}
 
 @media (max-width: $screen-phone) {
     .top-bar__tools { margin-left: auto; }

@@ -78,7 +78,7 @@
             <app-input name="NationalNumber" label="T.C. Kimlik No" maxlength="11" inputmode="numeric" data-val="true"
                        data-val-required="T.C. kimlik numarası zorunludur." data-val-nationalid="Geçerli bir T.C. kimlik numarası girin." />
             <app-select asp-for="DormitoryId" items="dormitories" placeholder="Yurdunuzu Seçin" />
-            <app-input asp-for="Password" password-rules="true" autocomplete="new-password" data-val-password="Şifre aşağıdaki kurallara uymalıdır." />
+            <app-input asp-for="Password" password-rules="true" autocomplete="new-password" />
             <app-input asp-for="PasswordAgain" autocomplete="new-password" />
             <app-input asp-for="StartDate" />
             <app-input name="Disabled" label="Kapalı Alan" value="Değiştirilemez" disabled />

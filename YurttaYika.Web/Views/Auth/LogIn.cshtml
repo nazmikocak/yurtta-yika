@@ -1,0 +1,29 @@
+@model SignInPageResponseDto
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Giriş Yap";
+}
+<div id="auth-form" class="stack">
+    @if (Model.Providers.Count > 0)
+    {
+        @foreach (var provider in Model.Providers)
+        {
+            <app-provider-button provider="@provider" href="@($"/giris/{provider.ToString().ToLowerInvariant()}")" />
+        }
+        <div class="divider">veya e-posta ile</div>
+    }
+    <form id="log-in-form" action="/giris" method="post" class="stack" data-next="@Model.ReturnUrl">
+        <app-input asp-for="Email" autocomplete="username" />
+        <app-input asp-for="Password" autocomplete="current-password" />
+        <div class="row row--between">
+            <app-checkbox asp-for="RememberMe">Beni hatırla</app-checkbox>
+            <a href="/sifremi-unuttum">Şifremi Unuttum</a>
+        </div>
+        <app-button type="submit" wide="true" loading-text="Giriş Yapılıyor">Giriş Yap</app-button>
+    </form>
+    <p class="stack--center stack">Hesabınız yok mu? <a href="/kayit">Kayıt Ol</a></p>
+</div>
+<partial name="_EmailSent" />
+@section Scripts {
+    <script type="module" src="~/js/pages/auth.js" asp-append-version="true"></script>
+}

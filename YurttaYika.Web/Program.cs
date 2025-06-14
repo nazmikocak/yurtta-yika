@@ -2,14 +2,21 @@ using YurttaYika.Web.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.ConfigureSettings(builder.Configuration);
 builder.Services.ConfigureDatabase();
 builder.Services.ConfigureCaching();
 builder.Services.ConfigureAuthentication();
+builder.Services.ConfigureDataProtection(builder.Environment);
+builder.Services.ConfigureRateLimiting();
 builder.Services.ConfigureCulture();
 builder.Services.ConfigureControllers();
 builder.Services.ConfigureValidation();
 builder.Services.ConfigureExceptionHandling();
 builder.Services.ConfigureRepositoryManager();
+builder.Services.ConfigureMapping();
+builder.Services.ConfigureServiceManager();
+builder.Services.RegisterRepositories();
+builder.Services.RegisterServices();
 builder.Services.RegisterInfrastructures();
 
 var app = builder.Build();
@@ -25,11 +32,11 @@ app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseRequestLocalization();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapControllers();
-app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

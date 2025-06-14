@@ -1,0 +1,16 @@
+@model VerifyEmailRequestDto
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "E-posta Doğrulama";
+}
+<form action="/e-posta-dogrula" method="post" class="stack stack--center" data-next="/giris">
+    <app-icon name="mail" tone="Primary" large="true" />
+    <h1>E-posta Adresinizi Doğrulayın</h1>
+    <p class="muted">Hesabınızı kullanmaya başlamak için aşağıdaki düğmeye basın.</p>
+    <input type="hidden" name="Token" value="@Model.Token">
+    <app-button type="submit" wide="true" loading-text="Doğrulanıyor">Doğrula</app-button>
+    <a href="/giris">Giriş Sayfasına Dön</a>
+</form>
+@section Scripts {
+    <script type="module" src="~/js/pages/form.js" asp-append-version="true"></script>
+}

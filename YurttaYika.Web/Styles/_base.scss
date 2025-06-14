@@ -63,6 +63,12 @@ button, input, select, textarea {
     font: inherit;
 }
 
+fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 
