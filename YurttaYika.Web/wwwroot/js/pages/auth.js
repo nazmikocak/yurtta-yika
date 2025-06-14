@@ -5,7 +5,7 @@ import { initDormitoryPicker } from '../dormitory-picker.js';
 import { setLoading } from '../elements.js';
 import { showToast } from '../toast.js';
 
-const EMAIL_NOT_VERIFIED = 'YIKA-1002';
+const EMAIL_NOT_VERIFIED = 'YY-1002';
 
 const logInForm = document.getElementById('log-in-form');
 const registerForm = document.getElementById('register-form');
