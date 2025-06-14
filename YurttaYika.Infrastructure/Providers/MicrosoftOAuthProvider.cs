@@ -1,61 +1,85 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Enums;
 using YurttaYika.Infrastructure.Settings;
 
 namespace YurttaYika.Infrastructure.Providers;
 
-public sealed class MicrosoftOAuthProvider : OAuthProviderBase
+public sealed class MicrosoftOAuthProvider : IOAuthProvider
 {
-    private const string Authority = "https://login.microsoftonline.com";
-
     private readonly MicrosoftOAuthSettings _settings;
+    private readonly HttpClient _httpClient;
 
 
-    public MicrosoftOAuthProvider(HttpClient httpClient, TimeProvider timeProvider, IOptions<MicrosoftOAuthSettings> settings)
-        : base(httpClient, timeProvider)
+    public MicrosoftOAuthProvider(IOptions<MicrosoftOAuthSettings> settings, HttpClient httpClient)
     {
         _settings = settings.Value;
+        _httpClient = httpClient;
     }
 
 
     /// <inheritdoc />
-    public override string Name => "microsoft";
-
-
-    /// <inheritdoc />
-    protected override string AuthorizationEndpoint => $"{Authority}/{_settings.TenantId}/oauth2/v2.0/authorize";
-
-
-    /// <inheritdoc />
-    protected override string TokenEndpoint => $"{Authority}/{_settings.TenantId}/oauth2/v2.0/token";
-
-
-    /// <inheritdoc />
-    protected override string ClientId => _settings.ClientId;
-
-
-    /// <inheritdoc />
-    protected override string ClientSecret => _settings.ClientSecret;
-
-
-    /// <inheritdoc />
-    protected override string RedirectUri => _settings.RedirectUri;
-
-
-    /// <inheritdoc />
-    protected override bool IsValidIssuer(JsonElement claims)
+    public string GetAuthorizationUrl(string state)
     {
-        // The issuer names the tenant of the user, not the "common" address the sign-in started from.
-        return GetText(claims, "tid") is { } tenantId
-            && string.Equals(GetText(claims, "iss"), $"{Authority}/{tenantId}/v2.0", StringComparison.OrdinalIgnoreCase);
+        var query = new Dictionary<string, string>
+        {
+            ["client_id"] = _settings.ClientId,
+            ["redirect_uri"] = _settings.RedirectUri,
+            ["response_type"] = "code",
+            ["scope"] = "openid profile email User.Read",
+            ["state"] = state,
+            ["response_mode"] = "query"
+        };
+        var queryString = string.Join('&', query.Select(pair => $"{pair.Key}={Uri.EscapeDataString(pair.Value)}"));
+
+        return $"https://login.microsoftonline.com/{_settings.TenantId}/oauth2/v2.0/authorize?{queryString}";
     }
 
 
     /// <inheritdoc />
-    protected override bool IsEmailVerified(JsonElement claims)
+    public async Task<OAuthUserInfo> GetUserInfoAsync(string code, CancellationToken ct = default)
     {
-        // An administrator can write any address on a work account. Only this optional claim says that the domain was
-        // verified; it must be added to the id token in the app registration.
-        return GetFlag(claims, "xms_edov");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://graph.microsoft.com/v1.0/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await ExchangeCodeForTokenAsync(code, ct));
+
+        using var response = await _httpClient.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+
+        var email = json.TryGetProperty("mail", out var mail) && mail.ValueKind is JsonValueKind.String
+            ? mail.GetString()!
+            : json.GetProperty("userPrincipalName").GetString()!;
+
+        return new OAuthUserInfo
+        {
+            Provider = ExternalProvider.Microsoft,
+            ProviderUserId = json.GetProperty("id").GetString()!,
+            Email = email,
+            // The administrator of a work account can write any address here, so it proves nothing.
+            IsEmailVerified = false,
+            FullName = json.TryGetProperty("displayName", out var name) ? name.GetString() : null
+        };
+    }
+
+
+    private async Task<string> ExchangeCodeForTokenAsync(string code, CancellationToken ct)
+    {
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["client_id"] = _settings.ClientId,
+            ["client_secret"] = _settings.ClientSecret,
+            ["code"] = code,
+            ["redirect_uri"] = _settings.RedirectUri,
+            ["grant_type"] = "authorization_code"
+        });
+
+        using var response = await _httpClient.PostAsync($"https://login.microsoftonline.com/{_settings.TenantId}/oauth2/v2.0/token", content, ct);
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+
+        return json.GetProperty("access_token").GetString()!;
     }
 }

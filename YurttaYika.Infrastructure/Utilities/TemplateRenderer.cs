@@ -3,61 +3,52 @@ using System.Text.RegularExpressions;
 
 namespace YurttaYika.Infrastructure.Utilities;
 
-public sealed partial class TemplateRenderer : ITemplateRenderer
+/// <summary>
+/// Fills the e-mail templates and places them in the common layout.
+/// </summary>
+public static partial class TemplateRenderer
 {
-    private const string LayoutName = "_layout";
     private const string SubjectPrefix = "Subject:";
 
-    private readonly TimeProvider _timeProvider;
 
-
-    public TemplateRenderer(TimeProvider timeProvider)
-    {
-        _timeProvider = timeProvider;
-    }
-
-
-    /// <inheritdoc />
-    public RenderedTemplate Render(string templateName, IReadOnlyDictionary<string, string> values)
+    /// <summary>
+    /// Returns the subject and the complete HTML document; the values are plain text and are encoded here.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The template does not exist or a value is missing.</exception>
+    public static (string Subject, string Body) Render(string templateName, Dictionary<string, string> variables)
     {
         // The first line of a template is its subject, the rest is its content.
-        var template = TemplateResources.GetTemplate(templateName);
+        var template = ReadTemplate(templateName);
         var lineEnd = template.IndexOf('\n');
-        if (!template.StartsWith(SubjectPrefix, StringComparison.Ordinal) || lineEnd < 0)
-        {
-            throw new InvalidOperationException($"The template '{templateName}' has no subject line.");
-        }
-
-        var subjectLine = template[SubjectPrefix.Length..lineEnd].Trim();
-        var subject = Fill(subjectLine, values, templateName, value => LineBreak().Replace(value, " "));
-        var content = Fill(template[(lineEnd + 1)..], values, templateName, Encode);
+        var subject = Fill(template[SubjectPrefix.Length..lineEnd].Trim(), variables, value => LineBreak().Replace(value, " "));
+        var content = Fill(template[(lineEnd + 1)..], variables, Encode);
 
         // The content is already HTML, so the layout takes its values as they are.
-        var layoutValues = new Dictionary<string, string>
+        var body = Fill(ReadTemplate("_layout"), new Dictionary<string, string>
         {
             ["subject"] = Encode(subject),
             ["content"] = content,
-            ["year"] = _timeProvider.GetUtcNow().Year.ToString()
-        };
-        var body = Fill(TemplateResources.GetTemplate(LayoutName), layoutValues, LayoutName, value => value);
+            ["year"] = DateTimeOffset.UtcNow.Year.ToString()
+        }, value => value);
 
-        return new RenderedTemplate(subject, body);
+        return (subject, body);
     }
 
 
-    private static string Fill(
-        string template,
-        IReadOnlyDictionary<string, string> values,
-        string templateName,
-        Func<string, string> convert)
+    private static string ReadTemplate(string templateName)
     {
-        return Placeholder().Replace(template, match =>
-        {
-            var name = match.Groups[1].Value;
-            return values.TryGetValue(name, out var value) && value is not null
-                ? convert(value)
-                : throw new InvalidOperationException($"The template '{templateName}' needs a value for '{name}'.");
-        });
+        using var stream = typeof(TemplateRenderer).Assembly.GetManifestResourceStream($"{templateName}.html")
+            ?? throw new InvalidOperationException($"Template not found: {templateName}");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+
+    private static string Fill(string template, Dictionary<string, string> variables, Func<string, string> convert)
+    {
+        return Placeholder().Replace(template, match => variables.TryGetValue(match.Groups[1].Value, out var value)
+            ? convert(value)
+            : throw new InvalidOperationException($"The template needs a value for '{match.Groups[1].Value}'."));
     }
 
 

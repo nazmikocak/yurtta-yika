@@ -9,12 +9,12 @@ public sealed class PasswordHasher : IPasswordHasher
 
 
     /// <inheritdoc />
-    public string Hash(string password)
+    public string HashPassword(string password)
         => BCrypt.Net.BCrypt.HashPassword(password, WorkFactor);
 
 
     /// <inheritdoc />
-    public bool Verify(string password, string? hash)
+    public bool VerifyPassword(string password, string? hash)
     {
         var isMatch = BCrypt.Net.BCrypt.Verify(password, hash ?? UnknownAccountHash.Value);
         return isMatch && hash is not null;

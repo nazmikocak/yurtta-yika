@@ -1,47 +1,65 @@
+using System.Text.RegularExpressions;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
+using MimeKit;
+using MimeKit.Utils;
 using YurttaYika.Infrastructure.Settings;
+using YurttaYika.Infrastructure.Utilities;
 
 namespace YurttaYika.Infrastructure.Clients;
 
-public sealed class MailClient : IMailClient
+public sealed partial class MailClient : IMailClient
 {
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(30);
 
     private readonly MailSettings _settings;
+    private readonly string _baseUrl;
 
 
-    public MailClient(IOptions<MailSettings> settings)
+    public MailClient(IOptions<MailSettings> settings, IOptions<AppSettings> appSettings)
     {
         _settings = settings.Value;
+        _baseUrl = appSettings.Value.BaseUrl;
     }
 
 
     /// <inheritdoc />
-    public async Task SendAsync(
-        string to,
-        string subject,
-        string body,
-        IReadOnlyList<InlineImage>? inlineImages = null,
-        CancellationToken ct = default)
+    public async Task SendMailVerificationAsync(string toEmail, string toName, string token)
     {
-        using var message = MailMessageFactory.Create(_settings, to, subject, body, inlineImages);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(SendTimeout);
+        var (subject, body) = TemplateRenderer.Render("email-verification", new Dictionary<string, string>
+        {
+            ["displayName"] = toName,
+            ["verificationUrl"] = $"{_baseUrl}/e-posta-dogrula?token={token}"
+        });
 
+        await SendAsync(toEmail, subject, body);
+    }
+
+
+    /// <inheritdoc />
+    public async Task SendPasswordResetAsync(string toEmail, string toName, string token)
+    {
+        var (subject, body) = TemplateRenderer.Render("password-reset", new Dictionary<string, string>
+        {
+            ["displayName"] = toName,
+            ["resetUrl"] = $"{_baseUrl}/sifre-yenile?token={token}"
+        });
+
+        await SendAsync(toEmail, subject, body);
+    }
+
+
+    private async Task SendAsync(string toEmail, string subject, string body)
+    {
+        using var message = CreateMessage(toEmail, subject, body);
+        using var timeout = new CancellationTokenSource(SendTimeout);
         using var client = new SmtpClient();
-        try
-        {
-            await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls, timeout.Token);
-            await client.AuthenticateAsync(_settings.SenderEmail, _settings.AppPassword, timeout.Token);
-            await client.SendAsync(message, timeout.Token);
-        }
-        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
-        {
-            throw new TimeoutException("The mail server did not answer in time.", ex);
-        }
+
+        await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls, timeout.Token);
+        await client.AuthenticateAsync(_settings.SenderEmail, _settings.AppPassword, timeout.Token);
+        await client.SendAsync(message, timeout.Token);
 
         try
         {
@@ -49,7 +67,52 @@ public sealed class MailClient : IMailClient
         }
         catch
         {
-            // The server has accepted the message; failing here would make the queue send it a second time.
+            // The server has accepted the message; failing here would report a sent e-mail as not sent.
         }
     }
+
+
+    private MimeMessage CreateMessage(string toEmail, string subject, string body)
+    {
+        var contentIds = new Dictionary<string, string>();
+        var builder = new BodyBuilder();
+
+        // Only the images the body refers to are attached, each one once.
+        builder.HtmlBody = ImageAddress().Replace(body, match =>
+        {
+            var name = match.Groups[1].Value;
+            if (!contentIds.TryGetValue(name, out var contentId))
+            {
+                var content = ReadTemplateImage(name);
+                var part = builder.LinkedResources.Add(name, content, new ContentType("image", "png"));
+                part.ContentDisposition = new ContentDisposition(ContentDisposition.Inline) { FileName = name };
+                contentId = part.ContentId = MimeUtils.GenerateMessageId();
+                contentIds.Add(name, contentId);
+            }
+
+            return $"src=\"cid:{contentId}\"";
+        });
+
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress(_settings.SenderName, _settings.SenderEmail));
+        message.To.Add(new MailboxAddress(string.Empty, toEmail));
+        message.Subject = subject;
+        message.Body = builder.ToMessageBody();
+
+        return message;
+    }
+
+
+    private static byte[] ReadTemplateImage(string name)
+    {
+        using var stream = typeof(MailClient).Assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidOperationException($"The e-mail body refers to the image '{name}', which does not exist.");
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
+
+
+    [GeneratedRegex("src=\"cid:([^\"]+)\"")]
+    private static partial Regex ImageAddress();
 }

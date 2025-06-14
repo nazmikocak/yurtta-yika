@@ -1,51 +1,80 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Enums;
 using YurttaYika.Infrastructure.Settings;
 
 namespace YurttaYika.Infrastructure.Providers;
 
-public sealed class GoogleOAuthProvider : OAuthProviderBase
+public sealed class GoogleOAuthProvider : IOAuthProvider
 {
     private readonly GoogleOAuthSettings _settings;
+    private readonly HttpClient _httpClient;
 
 
-    public GoogleOAuthProvider(HttpClient httpClient, TimeProvider timeProvider, IOptions<GoogleOAuthSettings> settings)
-        : base(httpClient, timeProvider)
+    public GoogleOAuthProvider(IOptions<GoogleOAuthSettings> settings, HttpClient httpClient)
     {
         _settings = settings.Value;
+        _httpClient = httpClient;
     }
 
 
     /// <inheritdoc />
-    public override string Name => "google";
+    public string GetAuthorizationUrl(string state)
+    {
+        var query = new Dictionary<string, string>
+        {
+            ["client_id"] = _settings.ClientId,
+            ["redirect_uri"] = _settings.RedirectUri,
+            ["response_type"] = "code",
+            ["scope"] = "openid profile email",
+            ["state"] = state,
+            ["prompt"] = "select_account"
+        };
+        var queryString = string.Join('&', query.Select(pair => $"{pair.Key}={Uri.EscapeDataString(pair.Value)}"));
+
+        return $"https://accounts.google.com/o/oauth2/v2/auth?{queryString}";
+    }
 
 
     /// <inheritdoc />
-    protected override string AuthorizationEndpoint => "https://accounts.google.com/o/oauth2/v2/auth";
+    public async Task<OAuthUserInfo> GetUserInfoAsync(string code, CancellationToken ct = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://www.googleapis.com/oauth2/v3/userinfo");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await ExchangeCodeForTokenAsync(code, ct));
+
+        using var response = await _httpClient.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+
+        return new OAuthUserInfo
+        {
+            Provider = ExternalProvider.Google,
+            ProviderUserId = json.GetProperty("sub").GetString()!,
+            Email = json.GetProperty("email").GetString()!,
+            IsEmailVerified = json.TryGetProperty("email_verified", out var verified) && verified.ValueKind is JsonValueKind.True,
+            FullName = json.TryGetProperty("name", out var name) ? name.GetString() : null
+        };
+    }
 
 
-    /// <inheritdoc />
-    protected override string TokenEndpoint => "https://oauth2.googleapis.com/token";
+    private async Task<string> ExchangeCodeForTokenAsync(string code, CancellationToken ct)
+    {
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["client_id"] = _settings.ClientId,
+            ["client_secret"] = _settings.ClientSecret,
+            ["code"] = code,
+            ["redirect_uri"] = _settings.RedirectUri,
+            ["grant_type"] = "authorization_code"
+        });
 
+        using var response = await _httpClient.PostAsync("https://oauth2.googleapis.com/token", content, ct);
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
 
-    /// <inheritdoc />
-    protected override string ClientId => _settings.ClientId;
-
-
-    /// <inheritdoc />
-    protected override string ClientSecret => _settings.ClientSecret;
-
-
-    /// <inheritdoc />
-    protected override string RedirectUri => _settings.RedirectUri;
-
-
-    /// <inheritdoc />
-    protected override bool IsValidIssuer(JsonElement claims)
-        => GetText(claims, "iss") is "https://accounts.google.com" or "accounts.google.com";
-
-
-    /// <inheritdoc />
-    protected override bool IsEmailVerified(JsonElement claims)
-        => GetFlag(claims, "email_verified");
+        return json.GetProperty("access_token").GetString()!;
+    }
 }

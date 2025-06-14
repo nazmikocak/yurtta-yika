@@ -9,7 +9,7 @@ public interface IPasswordHasher
     /// <summary>
     /// Returns the salted hash to store.
     /// </summary>
-    string Hash(string password);
+    string HashPassword(string password);
 
     /// <summary>
     /// Checks a password against a stored hash.
@@ -18,5 +18,5 @@ public interface IPasswordHasher
     /// With a <c>null</c> hash (unknown e-mail, or an account without a password) it does the same amount of work and
     /// returns <c>false</c>, so the response time does not reveal whether the account exists.
     /// </remarks>
-    bool Verify(string password, string? hash);
+    bool VerifyPassword(string password, string? hash);
 }
