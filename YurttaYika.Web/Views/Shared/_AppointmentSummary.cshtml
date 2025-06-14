@@ -1,7 +1,0 @@
-@model YurttaYika.Entity.Models.Appointment
-@{
-    var isWashing = Model.Machine?.MachineType is MachineType.Washing;
-    var time = $"{Model.StartTime:d MMMM yyyy, dddd} · {Model.StartTime:HH.mm}\u00A0–\u00A0{Model.EndTime:HH.mm}";
-}
-<app-avatar icon="@(isWashing ? "washer" : "dryer")" tone="@(isWashing ? Tone.Primary : Tone.Orange)"
-            name="@($"{Model.Machine?.MachineType.GetDisplayName()} Makinesi {Model.Machine?.MachineNumber} · {Model.Machine?.Laundry?.LocationDescription}")" detail="@time" />

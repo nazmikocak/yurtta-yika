@@ -1,6 +1,0 @@
-@model int
-<form asp-controller="Appointment" asp-action="Cancel" method="post" data-confirm-title="Randevu İptal Edilsin mi?"
-      data-confirm-text="Makine başka öğrencilere açılır. Bu işlem geri alınamaz." data-confirm-action="İptal Et">
-    <input type="hidden" name="id" value="@Model">
-    <app-button type="submit" variant="Danger" small="true" loading-text="İptal Ediliyor">İptal Et</app-button>
-</form>

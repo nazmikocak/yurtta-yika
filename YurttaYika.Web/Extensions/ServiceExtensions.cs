@@ -10,8 +10,6 @@ using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Security;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Repository.Concrete;
-using YurttaYika.Service.Abstract;
-using YurttaYika.Service.Concrete;
 using YurttaYika.Web.Handlers;
 using YurttaYika.Web.Validation;
 
@@ -134,41 +132,11 @@ public static class ServiceExtensions
     public static void ConfigureRepositoryManager(this IServiceCollection services)
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IRepositoryManager, RepositoryManager>();
     }
 
 
     public static void RegisterInfrastructures(this IServiceCollection services)
     {
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
-    }
-
-
-    public static void ConfigureServiceManager(this IServiceCollection services)
-    {
-        services.AddScoped<IServiceManager, ServiceManager>();
-    }
-
-
-    public static void RegisterRepositories(this IServiceCollection services)
-    {
-        services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-        services.AddScoped<IDormitoryRepository, DormitoryRepository>();
-        services.AddScoped<ILaundryRepository, LaundryRepository>();
-        services.AddScoped<IMachineRepository, MachineRepository>();
-        services.AddScoped<IRoleRepository, RoleRepository>();
-        services.AddScoped<IUserRepository, UserRepository>();
-    }
-
-
-    public static void RegisterServices(this IServiceCollection services)
-    {
-        services.AddScoped<IAppointmentService, AppointmentService>();
-        services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<IDormitoryService, DormitoryService>();
-        services.AddScoped<ILaundryService, LaundryService>();
-        services.AddScoped<IMachineService, MachineService>();
-        services.AddScoped<IRoleService, RoleService>();
-        services.AddScoped<IUserService, UserService>();
     }
 }
