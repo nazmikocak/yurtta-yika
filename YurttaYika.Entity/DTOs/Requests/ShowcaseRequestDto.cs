@@ -27,6 +27,7 @@ public sealed record ShowcaseRequestDto
     [Display(Name = "Şifre")]
     [DataType(DataType.Password)]
     [Required(ErrorMessage = "Şifre zorunludur.")]
+    [RegularExpression(@"(?=.*\p{Lu})(?=.*\p{Ll})(?=.*\d).{8,64}", ErrorMessage = "Şifre aşağıdaki kurallara uymalıdır.")]
     public string Password { get; init; } = string.Empty;
 
     [Display(Name = "Şifre Tekrar")]
@@ -41,7 +42,8 @@ public sealed record ShowcaseRequestDto
 
     [Display(Name = "Başlangıç Tarihi")]
     [DataType(DataType.Date)]
-    public DateTime StartDate { get; init; }
+    [Required(ErrorMessage = "Başlangıç tarihini seçin.")]
+    public DateTime? StartDate { get; init; }
 
     [Display(Name = "Açıklama")]
     [StringLength(200, ErrorMessage = "Açıklama en fazla 200 karakter olabilir.")]

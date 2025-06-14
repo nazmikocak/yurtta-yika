@@ -16,7 +16,7 @@ public sealed record ApiMetaDto
         return new ApiMetaDto
         {
             Message = message,
-            Timestamp = TimeProvider.System.GetUtcNow().UtcDateTime,
+            Timestamp = DateTime.UtcNow,
             TraceId = traceId
         };
     }

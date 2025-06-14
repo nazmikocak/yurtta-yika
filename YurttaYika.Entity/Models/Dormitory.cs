@@ -1,0 +1,14 @@
+using YurttaYika.Entity.Enums;
+
+namespace YurttaYika.Entity.Models;
+
+public sealed class Dormitory : BaseEntity
+{
+    public Guid DistrictId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public string CardPrefix { get; set; } = string.Empty;
+    public DormitoryStatus Status { get; set; }
+    public byte NoShowLimit { get; set; }
+    public byte BlockDays { get; set; }
+}
