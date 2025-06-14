@@ -157,4 +157,18 @@ public sealed class AuthController : BaseController
         await _service.Auth.ResetPasswordAsync(request, ct);
         return OkResponse("Şifreniz değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.");
     }
+
+
+    [HttpGet("davet")]
+    public IActionResult AcceptInvitation([FromQuery] string? token)
+        => View(new ResetPasswordRequestDto { Token = token ?? string.Empty });
+
+
+    [HttpPost("davet")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> AcceptInvitation([FromBody] ResetPasswordRequestDto request, CancellationToken ct)
+    {
+        await _service.Auth.AcceptInvitationAsync(request, ct);
+        return OkResponse("Şifreniz belirlendi. Giriş yapabilirsiniz.");
+    }
 }

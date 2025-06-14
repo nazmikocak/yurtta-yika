@@ -1,0 +1,15 @@
+@model InviteManagerRequestDto
+<app-modal id="manager-invite" title="Yönetici Davet Et" icon="user">
+    <form id="manager-invite-form" class="stack">
+        <div class="columns">
+            <app-input asp-for="FirstName" id="manager-FirstName" autocomplete="off" />
+            <app-input asp-for="LastName" id="manager-LastName" autocomplete="off" />
+        </div>
+        <app-input asp-for="Email" id="manager-Email" autocomplete="off" />
+        <app-notice>Yönetici, e-postadaki bağlantıyla şifresini kendisi belirler. Davet 7 gün geçerlidir. Yurdun şimdiki yöneticisi varsa hesabı silinir.</app-notice>
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="manager-invite-form" loading-text="Gönderiliyor">Davet Et</app-button>
+    </app-modal-footer>
+</app-modal>

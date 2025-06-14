@@ -1,0 +1,23 @@
+@model CreateDormitoryRequestDto
+<app-modal id="dormitory-create" title="Yurt Ekle" icon="building" description="Yönetici daha sonra da atanabilir.">
+    <form id="dormitory-create-form" class="stack">
+        <app-input asp-for="Name" id="create-Name" autocomplete="off" />
+        <div class="columns columns--keep">
+            <app-select name="cityId" id="create-cityId" label="İl" placeholder="Seçiniz" />
+            <app-select asp-for="DistrictId" id="create-DistrictId" placeholder="Seçiniz" disabled />
+        </div>
+        <app-input asp-for="Address" id="create-Address" rows="2" />
+        <app-input asp-for="CardPrefix" id="create-CardPrefix" maxlength="3" autocomplete="off" hint="Görevli kartlarının numarası bu üç harfle başlar. Örnek: CNR" />
+        <h3>Yurt Yöneticisi</h3>
+        <div class="columns">
+            <app-input asp-for="ManagerFirstName" autocomplete="off" />
+            <app-input asp-for="ManagerLastName" autocomplete="off" />
+        </div>
+        <app-input asp-for="ManagerEmail" autocomplete="off" />
+        <app-notice>Kayıt tamamlandığında yöneticiye davet e-postası gönderilir.</app-notice>
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="dormitory-create-form" loading-text="Kaydediliyor">Kaydet</app-button>
+    </app-modal-footer>
+</app-modal>

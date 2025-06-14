@@ -8,7 +8,14 @@
         <aside class="side-menu" id="side-menu">
             <a class="side-menu__logo" href="~/"><img src="~/img/logo-on-dark.svg" alt="Yurtta Yıka Ana Sayfa"></a>
             <nav class="side-menu__nav" aria-label="Yönetim Menüsü">
-                @await RenderSectionAsync("Menu", required: false)
+                @if (IsSectionDefined("Menu"))
+                {
+                    @await RenderSectionAsync("Menu")
+                }
+                else
+                {
+                    <partial name="_ManagementMenu" />
+                }
             </nav>
         </aside>
         <div>

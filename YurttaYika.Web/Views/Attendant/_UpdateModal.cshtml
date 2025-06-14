@@ -1,0 +1,13 @@
+@model UpdateAttendantRequestDto
+<app-modal id="attendant-update" title="Görevliyi Düzenle" icon="edit">
+    <form id="attendant-update-form" class="stack">
+        <div class="columns">
+            <app-input asp-for="FirstName" id="update-FirstName" autocomplete="off" />
+            <app-input asp-for="LastName" id="update-LastName" autocomplete="off" />
+        </div>
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="attendant-update-form" loading-text="Kaydediliyor">Kaydet</app-button>
+    </app-modal-footer>
+</app-modal>

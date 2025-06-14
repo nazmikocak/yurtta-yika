@@ -1,0 +1,80 @@
+@use "../variables" as *;
+
+.id-cards { display: flex; flex-wrap: wrap; gap: $space-6; }
+
+// The card is drawn in millimeters, so the paper gets the same size as the screen shows.
+.id-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 54mm;
+    height: 86mm;
+    overflow: hidden;
+    border: 1px solid $color-line;
+    border-radius: 3mm;
+    background: $color-white;
+    font-size: 2.6mm;
+    line-height: 1.35;
+    text-align: center;
+    print-color-adjust: exact;
+
+    > * { position: relative; }
+}
+
+.id-card__top,
+.id-card__bottom { position: absolute; left: 0; width: 100%; }
+
+.id-card__top { top: 0; height: 40mm; }
+.id-card__bottom { bottom: 0; height: 6mm; }
+.id-card__wave { fill: $color-warning; }
+.id-card__fill { fill: $color-primary; }
+.id-card__hole { width: 10mm; height: 2mm; margin: 2.5mm 0; border-radius: 1mm; background: $color-white; }
+.id-card__logo { width: auto; height: 6mm; }
+
+.id-card__photo {
+    width: 25mm;
+    height: 29mm;
+    margin-top: 3.5mm;
+    border: .9mm solid $color-white;
+    border-radius: 3mm;
+    background: $color-primary-soft;
+}
+
+.id-card__name { margin-top: 2mm; padding: 0 3mm; font-size: 4.4mm; font-weight: $weight-extrabold; line-height: 1.15; overflow-wrap: anywhere; }
+.id-card__role { margin-top: 1.3mm; padding: .6mm 3.2mm; border-radius: 1.6mm; background: $color-primary; color: $color-white; font-weight: $weight-bold; }
+.id-card__dormitory { margin-top: 1.8mm; padding: 0 3mm; font-weight: $weight-bold; }
+
+.id-card--back {
+    justify-content: space-between;
+    padding: 0 4mm 5mm;
+    color: $color-muted;
+
+    .id-card__hole { background: $color-surface; }
+    strong { color: $color-dark; }
+}
+
+.id-card__code {
+    display: grid;
+    justify-items: center;
+
+    img { width: 28mm; height: 28mm; }
+    strong { font-size: 3.4mm; letter-spacing: .1em; }
+}
+
+@media print {
+    @page { margin: 10mm; }
+
+    body:has(.id-cards) {
+        background: $color-white;
+
+        .side-menu,
+        .management__bar,
+        .page-header,
+        .notice { display: none; }
+
+        .management { display: block; }
+        .management__page { padding: 0; }
+        .id-card { break-inside: avoid; }
+    }
+}

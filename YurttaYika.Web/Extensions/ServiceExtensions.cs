@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using YurttaYika.Entity.Enums;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
+using YurttaYika.Infrastructure.Generators;
 using YurttaYika.Infrastructure.Providers;
 using YurttaYika.Infrastructure.Security;
 using YurttaYika.Infrastructure.Settings;
@@ -144,6 +146,10 @@ public static class ServiceExtensions
         services.AddControllersWithViews(options =>
         {
             options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>();
+        })
+        .AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         });
     }
 
@@ -176,6 +182,7 @@ public static class ServiceExtensions
     {
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<INationalIdHasher, NationalIdHasher>();
+        services.AddSingleton<IQrCodeGenerator, QrCodeGenerator>();
         services.AddTransient<IMailClient, MailClient>();
         services.AddHttpClient<GoogleOAuthProvider>();
         services.AddHttpClient<MicrosoftOAuthProvider>();
@@ -202,11 +209,13 @@ public static class ServiceExtensions
 
     public static void RegisterRepositories(this IServiceCollection services)
     {
+        services.AddScoped<IAttendantRepository, AttendantRepository>();
         services.AddScoped<ICityRepository, CityRepository>();
         services.AddScoped<IDistrictRepository, DistrictRepository>();
         services.AddScoped<IDormitoryMembershipRepository, DormitoryMembershipRepository>();
         services.AddScoped<IDormitoryRepository, DormitoryRepository>();
         services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();
+        services.AddScoped<IStudentRepository, StudentRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IVerificationTokenRepository, VerificationTokenRepository>();
     }
@@ -216,7 +225,11 @@ public static class ServiceExtensions
     {
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IApplicationService, ApplicationService>();
+        services.AddScoped<IAttendantService, AttendantService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IDormitoryService, DormitoryService>();
         services.AddScoped<ILocationService, LocationService>();
+        services.AddScoped<IStudentService, StudentService>();
+        services.AddScoped<IUserService, UserService>();
     }
 }

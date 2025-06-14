@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Kullanıcılar";
+}
+<app-page-header title="Kullanıcılar" description="Sistemdeki tüm hesapları görüntüleyin." parent-title="Genel Bakış" parent-href="/" />
+<app-card>
+    <form id="user-filters" class="filters">
+        <app-input name="search" label="Ara" type="search" placeholder="Ad veya e-posta" />
+        <app-select name="role" label="Rol" placeholder="Tümü" items="@([new("Süper Admin", "SuperAdmin"), new("Yurt Yöneticisi", "DormitoryManager"), new("Görevli", "LaundryAttendant"), new("Öğrenci", "Student")])" />
+        <app-select name="dormitoryId" label="Yurt" placeholder="Tümü" />
+        <app-select name="isActive" label="Durum" placeholder="Tümü" items="@([new("Aktif", "true"), new("Kapalı", "false")])" />
+        <app-button type="reset" variant="Secondary">Temizle</app-button>
+    </form>
+</app-card>
+<app-data-table id="user-table" title="Kullanıcı Listesi" />
+@section Scripts {
+    <script type="module" src="~/js/pages/users.js" asp-append-version="true"></script>
+}

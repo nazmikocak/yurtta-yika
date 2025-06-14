@@ -43,6 +43,14 @@ public sealed class AccountController : BaseController
     }
 
 
+    [HttpPut("oda")]
+    public async Task<IActionResult> RequestRoomChange([FromBody] RequestRoomChangeRequestDto request, CancellationToken ct)
+    {
+        await _service.Account.RequestRoomChangeAsync(UserId, request, ct);
+        return OkResponse("Oda değişikliği talebiniz yurt yönetimine iletildi.");
+    }
+
+
     [HttpGet("sifre")]
     public async Task<IActionResult> Password(CancellationToken ct)
     {

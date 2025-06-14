@@ -64,7 +64,7 @@ export function createTable(selector, { url, columns, filters, sort = null, dire
                 return el('td', { class: 'table__cell--actions' }, el('div', { class: 'table__actions' }, ...column.actions(row)));
             }
 
-            return el('td', { 'data-label': column.title }, column.render?.(row) ?? String(column.value(row) ?? '—'));
+            return el('td', { 'data-label': column.title }, column.render?.(row) ?? String(column.value(row) ?? '–'));
         }));
     }
 
@@ -131,9 +131,9 @@ export function createTable(selector, { url, columns, filters, sort = null, dire
                 return;
             }
 
-            // The last row of the last page may have been deleted.
-            if (result.data.length === 0 && result.pagination.totalCount > 0 && state.page > 1) {
-                state.page = Math.ceil(result.pagination.totalCount / result.pagination.pageSize);
+            // The last row of the last page may have been deleted; an empty page does not tell the total count.
+            if (result.data.length === 0 && state.page > 1) {
+                state.page--;
                 await load();
                 return;
             }

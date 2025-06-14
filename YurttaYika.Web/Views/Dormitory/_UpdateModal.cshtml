@@ -1,0 +1,18 @@
+@model UpdateDormitoryRequestDto
+<app-modal id="dormitory-update" title="Yurdu Düzenle" icon="edit">
+    <form id="dormitory-update-form" class="stack">
+        <app-input asp-for="Name" id="update-Name" autocomplete="off" />
+        <div class="columns columns--keep">
+            <app-select name="cityId" id="update-cityId" label="İl" placeholder="Seçiniz" />
+            <app-select asp-for="DistrictId" id="update-DistrictId" placeholder="Seçiniz" disabled />
+        </div>
+        <app-input asp-for="Address" id="update-Address" rows="2" />
+        <app-input asp-for="CardPrefix" id="update-CardPrefix" maxlength="3" autocomplete="off" hint="Görevli kartlarının numarası bu üç harfle başlar. Örnek: CNR" />
+        <app-select asp-for="Status" id="update-Status" items="@([new("Kurulumda", "Setup"), new("Aktif", "Active"), new("Pasif", "Passive")])" />
+        <app-notice>Öğrenciler kayıt olurken yalnızca aktif yurtları görür.</app-notice>
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="dormitory-update-form" loading-text="Kaydediliyor">Kaydet</app-button>
+    </app-modal-footer>
+</app-modal>

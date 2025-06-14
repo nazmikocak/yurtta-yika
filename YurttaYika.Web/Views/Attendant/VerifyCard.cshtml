@@ -1,0 +1,18 @@
+@model CardVerificationResponseDto
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Kart Doğrulama";
+}
+@if (Model.IsValid)
+{
+    <app-empty icon="check" tone="Success" title="Kart Geçerli" text="@Model.CardCode" />
+    <dl class="details">
+        <div class="details__wide"><dt>Ad Soyad</dt><dd>@Model.FullName</dd></div>
+        <div><dt>Görev</dt><dd>Görevli</dd></div>
+        <div><dt>Yurt</dt><dd>@Model.DormitoryName</dd></div>
+    </dl>
+}
+else
+{
+    <app-empty icon="close" tone="Danger" title="Kart Geçersiz" text="Bu kart artık kullanılmıyor." />
+}

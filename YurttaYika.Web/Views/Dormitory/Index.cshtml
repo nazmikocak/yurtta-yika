@@ -1,0 +1,34 @@
+@model DormitoryStatsResponseDto
+@{
+    ViewData["Title"] = "Yurtlar";
+}
+<app-page-header title="Yurtlar" description="Yurtları kaydedin ve yöneticilerini tanımlayın." parent-title="Genel Bakış" parent-href="/" />
+<div class="stats">
+    <app-stat data-stat="totalCount" label="Toplam Yurt" value="@Model.TotalCount.ToString()" icon="building" />
+    <app-stat data-stat="activeCount" label="Aktif" value="@Model.ActiveCount.ToString()" icon="check" tone="Success" />
+    <app-stat data-stat="setupCount" label="Kurulumda" value="@Model.SetupCount.ToString()" icon="settings" tone="Warning" />
+    <app-stat data-stat="cityCount" label="İl" value="@Model.CityCount.ToString()" icon="pin" tone="Teal" />
+</div>
+<app-card>
+    <form id="dormitory-filters" class="filters">
+        <app-input name="search" label="Ara" type="search" placeholder="Yurt adı veya yönetici" />
+        <app-select name="cityId" label="İl" placeholder="Tümü" />
+        <app-select name="districtId" label="İlçe" placeholder="Tümü" disabled />
+        <app-select name="status" label="Durum" placeholder="Tümü" items="@([new("Aktif", "Active"), new("Kurulumda", "Setup"), new("Pasif", "Passive")])" />
+        <app-button type="reset" variant="Secondary">Temizle</app-button>
+    </form>
+</app-card>
+<app-data-table id="dormitory-table" title="Yurt Listesi">
+    <app-button small="true" icon="plus" data-modal-open="dormitory-create">Yurt Ekle</app-button>
+</app-data-table>
+
+<partial name="_CreateModal" model="new CreateDormitoryRequestDto()" />
+<partial name="_UpdateModal" model="new UpdateDormitoryRequestDto()" />
+<partial name="_ManagerModal" model="new InviteManagerRequestDto()" />
+<app-modal id="dormitory-detail" title="Yurt Detayı" icon="building">
+    <div class="stack" data-detail></div>
+    <app-modal-footer><div class="row" data-detail-actions></div></app-modal-footer>
+</app-modal>
+@section Scripts {
+    <script type="module" src="~/js/pages/dormitories.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,39 @@
+@model AttendantCardResponseDto
+@{
+    ViewData["Title"] = "Kimlik Kartı";
+}
+<app-page-header title="Kimlik Kartı" description="@Model.FullName" parent-title="Görevliler" parent-href="/gorevliler">
+    <app-button icon="print" data-print>Yazdır</app-button>
+</app-page-header>
+<app-notice>Kart 54 × 86 mm basılır. Yazdırma ekranında ölçeği %100 yapın ve arka plan grafiklerini açın. Fotoğrafı karttaki alana yapıştırın.</app-notice>
+<div class="id-cards">
+    <section class="id-card" aria-label="Ön Yüz">
+        <svg class="id-card__top" viewBox="0 0 300 220" preserveAspectRatio="none" aria-hidden="true">
+            <path class="id-card__wave" d="M0 0h300v188c-50 26-100 26-150 4S50 170 0 196Z" />
+            <path class="id-card__fill" d="M0 0h300v176c-50 26-100 26-150 4S50 158 0 184Z" />
+        </svg>
+        <span class="id-card__hole"></span>
+        <img class="id-card__logo" src="~/img/logo-white.svg" alt="Yurtta Yıka">
+        <span class="id-card__photo"></span>
+        <strong class="id-card__name">@Model.FullName</strong>
+        <span class="id-card__role">Görevli</span>
+        <span class="id-card__dormitory">@Model.DormitoryName</span>
+        <svg class="id-card__bottom" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true">
+            <path class="id-card__wave" d="M0 12c50-16 100-16 150-3s100 13 150-3v28H0Z" />
+            <path class="id-card__fill" d="M0 20c50-16 100-16 150-3s100 13 150-3v20H0Z" />
+        </svg>
+    </section>
+    <section class="id-card id-card--back" aria-label="Arka Yüz">
+        <span class="id-card__hole"></span>
+        <img class="id-card__logo" src="~/img/logo.svg" alt="Yurtta Yıka">
+        <div class="id-card__code">
+            <img src="data:image/png;base64,@Model.QrCode" alt="Kart doğrulama QR kodu">
+            <strong>@Model.CardCode</strong>
+        </div>
+        <p><strong>Kart Doğrulama</strong><br>Kartın geçerliliğini QR kodu okutarak kontrol edebilirsiniz.</p>
+        <p>Bu kartı bulduysanız lütfen <strong>@Model.DormitoryName</strong> yönetimine teslim ediniz.</p>
+    </section>
+</div>
+@section Scripts {
+    <script type="module" src="~/js/pages/attendant-card.js" asp-append-version="true"></script>
+}

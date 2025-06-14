@@ -62,6 +62,21 @@ export function iconButton(name, label, onClick) {
 }
 
 
+/** The rows of a detail window: [title, value, isWide]; empty values are shown as a dash. */
+export function details(...rows) {
+    return el('dl', { class: 'details' }, ...rows.map(([title, value, isWide]) =>
+        el('div', { class: isWide ? 'details__wide' : null }, el('dt', {}, title), el('dd', {}, String(value ?? '–')))));
+}
+
+
+// The server sends the local time of Turkey without a zone, and the browser shows it unchanged.
+export function formatDate(value, withTime = false) {
+    return value ? new Date(value).toLocaleString('tr-TR', {
+        day: 'numeric', month: 'long', year: 'numeric', ...withTime && { hour: '2-digit', minute: '2-digit' }
+    }) : '–';
+}
+
+
 /** Closes a button while its request runs and shows the waiting text; the returned function opens it again. */
 export function setLoading(button) {
     const content = [...button.childNodes];

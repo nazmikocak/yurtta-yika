@@ -33,6 +33,16 @@
             </div>
         </form>
     </app-card>
+    @if (isNameLocked)
+    {
+        <app-card title="Oda Değişikliği">
+            @if (Model.Membership!.RequestedRoomNumber is not null)
+            {
+                <app-notice tone="Warning"><strong>@Model.Membership.RequestedRoomNumber</strong> numaralı oda için talebiniz yurt yönetiminin onayını bekliyor.</app-notice>
+            }
+            <partial name="_RoomChangeForm" model="new RequestRoomChangeRequestDto()" />
+        </app-card>
+    }
 </div>
 @section Scripts {
     <script type="module" src="~/js/pages/form.js" asp-append-version="true"></script>

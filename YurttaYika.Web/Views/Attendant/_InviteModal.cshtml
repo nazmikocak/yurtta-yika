@@ -1,0 +1,15 @@
+@model InviteAttendantRequestDto
+<app-modal id="attendant-invite" title="Görevli Ekle" icon="badge">
+    <form id="attendant-invite-form" class="stack">
+        <div class="columns">
+            <app-input asp-for="FirstName" id="invite-FirstName" autocomplete="off" />
+            <app-input asp-for="LastName" id="invite-LastName" autocomplete="off" />
+        </div>
+        <app-input asp-for="Email" id="invite-Email" autocomplete="off" />
+        <app-notice>Görevliye bir davet e-postası gönderilir ve şifresini kendisi belirler. Davet 7 gün geçerlidir.</app-notice>
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="attendant-invite-form" loading-text="Gönderiliyor">Davet Et</app-button>
+    </app-modal-footer>
+</app-modal>
