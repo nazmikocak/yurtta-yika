@@ -1,17 +1,14 @@
 using System.Globalization;
-using System.Text.Encodings.Web;
-using System.Text.Unicode;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.WebEncoders;
-using YurttaYika.Entity.Exceptions;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Security;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Repository.Concrete;
+using YurttaYika.Service.Exceptions;
 using YurttaYika.Web.Handlers;
-using YurttaYika.Web.Validation;
+using YurttaYika.Web.Utilities;
 
 namespace YurttaYika.Web.Extensions;
 
@@ -46,7 +43,7 @@ public static class ServiceExtensions
                 // A redirect would give JavaScript the HTML of the sign-in page instead of an error.
                 options.Events.OnRedirectToLogin = context =>
                 {
-                    if (context.Request.ExpectsJson())
+                    if (context.Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase))
                     {
                         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                         return Task.CompletedTask;
@@ -84,35 +81,16 @@ public static class ServiceExtensions
         services.AddControllersWithViews(options =>
         {
             options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>();
-            options.Filters.Add<ValidationFilter>();
         });
-
-        // Razor writes Turkish letters as HTML entities by default.
-        services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
     }
 
 
-    /// <summary>
-    /// Turns the built-in messages into Turkish. Must run after <see cref="ConfigureControllers"/>.
-    /// </summary>
     public static void ConfigureValidation(this IServiceCollection services)
     {
-        services.Configure<MvcOptions>(options =>
+        services.Configure<ApiBehaviorOptions>(options =>
         {
-            options.ModelMetadataDetailsProviders.Add(new DefaultMessageProvider());
-
-            var messages = options.ModelBindingMessageProvider;
-            messages.SetAttemptedValueIsInvalidAccessor((_, _) => "Geçerli bir değer girin.");
-            messages.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => "Geçerli bir değer girin.");
-            messages.SetUnknownValueIsInvalidAccessor(_ => "Geçerli bir değer girin.");
-            messages.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Geçerli bir değer girin.");
-            messages.SetValueIsInvalidAccessor(_ => "Geçerli bir değer girin.");
-            messages.SetValueMustBeANumberAccessor(_ => "Bu alana sayı girin.");
-            messages.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alana sayı girin.");
-            messages.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
-            messages.SetMissingBindRequiredValueAccessor(_ => "Bu alan zorunludur.");
-            messages.SetMissingKeyOrValueAccessor(() => "Bu alan zorunludur.");
-            messages.SetMissingRequestBodyRequiredValueAccessor(() => "İstek boş gönderilemez.");
+            options.SuppressMapClientErrors = true;
+            options.InvalidModelStateResponseFactory = context => context.ToValidationResponse(ErrorCodes.BadRequest);
         });
     }
 
@@ -121,11 +99,6 @@ public static class ServiceExtensions
     {
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
-        services.Configure<ExceptionHandlerOptions>(options =>
-        {
-            // Handled exceptions are not recorded by default; unexpected ones must still reach the server log.
-            options.SuppressDiagnosticsCallback = context => context.HttpContext.Response.StatusCode < StatusCodes.Status500InternalServerError;
-        });
     }
 
 

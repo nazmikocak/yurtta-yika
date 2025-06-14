@@ -1,4 +1,4 @@
-namespace YurttaYika.Entity.Exceptions;
+namespace YurttaYika.Service.Exceptions.Types;
 
 public sealed class NotFoundException : Exception
 {

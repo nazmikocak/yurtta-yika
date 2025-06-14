@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Diagnostics;
 using YurttaYika.Entity.DTOs.Responses;
-using YurttaYika.Entity.Exceptions;
 using YurttaYika.Service.Exceptions;
-using YurttaYika.Web.Extensions;
+using YurttaYika.Service.Exceptions.Types;
+using YurttaYika.Web.Utilities;
 
 namespace YurttaYika.Web.Handlers;
 
@@ -65,7 +65,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
             case BadHttpRequestException ex:
                 statusCode = ex.StatusCode;
-                error = new ApiErrorDto { Code = $"{ErrorCodes.Prefix}-{statusCode}", Message = ErrorMessages.GetMessage(statusCode) };
+                error = new ApiErrorDto { Code = $"{ErrorCodes.Prefix}-{statusCode}", Message = "Lütfen sayfayı yenileyip yeniden deneyin." };
                 break;
 
             default:
@@ -73,7 +73,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 error = new ApiErrorDto
                 {
                     Code = ErrorCodes.Unexpected,
-                    Message = ErrorMessages.GetMessage(statusCode),
+                    Message = "Beklenmeyen bir sorun oluştu. Lütfen biraz sonra yeniden deneyin.",
                     Debug = _environment.IsDevelopment() ? exception.ToString() : null
                 };
                 break;
@@ -81,7 +81,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         context.Response.StatusCode = statusCode;
 
-        if (context.Request.ExpectsJson())
+        if (context.Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase))
         {
             await context.Response.WriteAsJsonAsync(ApiResponseDto<object>.Fail(error, context.GetTraceId()), cancellationToken);
             return true;

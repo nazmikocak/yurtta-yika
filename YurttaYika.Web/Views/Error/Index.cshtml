@@ -1,12 +1,14 @@
-@model ApiErrorDto
+@model ApiResponseDto<object>
 @{
     Layout = "_LayoutAuth";
+    ViewData["Title"] = Context.Response.StatusCode is StatusCodes.Status404NotFound ? "Sayfa Bulunamadı" : "İşlem Tamamlanamadı";
+    var error = Model.Error!;
 }
-<app-empty icon="warning" tone="Warning" title='@ViewData["Title"]' text="@Model.Message">
+<app-empty icon="warning" tone="Warning" title='@ViewData["Title"]' text="@error.Message">
     <app-button href="/">Ana Sayfaya Dön</app-button>
-    <small class="muted">@Model.Code<br>@ViewData["TraceId"]</small>
+    <small class="muted">@error.Code<br>@Model.Meta.TraceId</small>
 </app-empty>
-@if (Model.Debug is not null)
+@if (error.Debug is not null)
 {
-    <pre tabindex="0">@Model.Debug</pre>
+    <pre tabindex="0">@error.Debug</pre>
 }
