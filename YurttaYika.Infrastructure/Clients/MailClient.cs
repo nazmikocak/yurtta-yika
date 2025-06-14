@@ -51,6 +51,63 @@ public sealed partial class MailClient : IMailClient
     }
 
 
+    /// <inheritdoc />
+    public async Task SendManagerInvitationAsync(string toEmail, string toName, string dormitoryName, string token)
+    {
+        var (subject, body) = TemplateRenderer.Render("manager-invitation", new Dictionary<string, string>
+        {
+            ["displayName"] = toName,
+            ["dormitoryName"] = dormitoryName,
+            ["invitationUrl"] = $"{_baseUrl}/davet?token={token}"
+        });
+
+        await SendAsync(toEmail, subject, body);
+    }
+
+
+    /// <inheritdoc />
+    public async Task SendAttendantInvitationAsync(string toEmail, string toName, string dormitoryName, string token)
+    {
+        var (subject, body) = TemplateRenderer.Render("attendant-invitation", new Dictionary<string, string>
+        {
+            ["displayName"] = toName,
+            ["dormitoryName"] = dormitoryName,
+            ["invitationUrl"] = $"{_baseUrl}/davet?token={token}"
+        });
+
+        await SendAsync(toEmail, subject, body);
+    }
+
+
+    /// <inheritdoc />
+    public async Task SendApplicationApprovedAsync(string toEmail, string toName, string dormitoryName)
+    {
+        var (subject, body) = TemplateRenderer.Render("application-approved", new Dictionary<string, string>
+        {
+            ["displayName"] = toName,
+            ["dormitoryName"] = dormitoryName,
+            ["bookingUrl"] = $"{_baseUrl}/randevu-al"
+        });
+
+        await SendAsync(toEmail, subject, body);
+    }
+
+
+    /// <inheritdoc />
+    public async Task SendApplicationRejectedAsync(string toEmail, string toName, string dormitoryName, string reason)
+    {
+        var (subject, body) = TemplateRenderer.Render("application-rejected", new Dictionary<string, string>
+        {
+            ["displayName"] = toName,
+            ["dormitoryName"] = dormitoryName,
+            ["reason"] = reason,
+            ["profileUrl"] = $"{_baseUrl}/basvuru"
+        });
+
+        await SendAsync(toEmail, subject, body);
+    }
+
+
     private async Task SendAsync(string toEmail, string subject, string body)
     {
         using var message = CreateMessage(toEmail, subject, body);
