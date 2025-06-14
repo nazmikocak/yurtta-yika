@@ -87,7 +87,7 @@ public sealed class AuthService : IAuthService
     public async Task<SessionResponseDto> LogInEmailAsync(LogInRequestDto request, CancellationToken ct = default)
     {
         var address = request.Email.Trim().ToLowerInvariant();
-        var failuresKey = CacheKeys.SignInFailures(address);
+        var failuresKey = $"auth:failures:{address}";
         var failures = int.Parse(_cache.Get<string>(failuresKey) ?? "0");
         if (failures >= SignInFailureLimit)
         {
@@ -148,7 +148,7 @@ public sealed class AuthService : IAuthService
         }
 
         var address = request.Email.Trim().ToLowerInvariant();
-        var sentKey = CacheKeys.SentEmail(nameof(VerificationPurpose.EmailVerification), address);
+        var sentKey = $"auth:sent:{VerificationPurpose.EmailVerification}:{address}";
         if (_cache.Get<string>(sentKey) is not null)
         {
             throw new TooManyRequestsException("Yeni bir e-posta istemek için lütfen bir dakika bekleyin.", ErrorCodes.TooManyRequests);
@@ -248,7 +248,7 @@ public sealed class AuthService : IAuthService
     public async Task ResendVerificationEmailAsync(ResendVerificationRequestDto request, CancellationToken ct = default)
     {
         var address = request.Email.Trim().ToLowerInvariant();
-        var sentKey = CacheKeys.SentEmail(nameof(VerificationPurpose.EmailVerification), address);
+        var sentKey = $"auth:sent:{VerificationPurpose.EmailVerification}:{address}";
         if (_cache.Get<string>(sentKey) is not null)
         {
             throw new TooManyRequestsException("Yeni bir e-posta istemek için lütfen bir dakika bekleyin.", ErrorCodes.TooManyRequests);
@@ -319,7 +319,7 @@ public sealed class AuthService : IAuthService
     public async Task ForgotPasswordAsync(ForgotPasswordRequestDto request, CancellationToken ct = default)
     {
         var address = request.Email.Trim().ToLowerInvariant();
-        var sentKey = CacheKeys.SentEmail(nameof(VerificationPurpose.PasswordReset), address);
+        var sentKey = $"auth:sent:{VerificationPurpose.PasswordReset}:{address}";
         if (_cache.Get<string>(sentKey) is not null)
         {
             throw new TooManyRequestsException("Yeni bir e-posta istemek için lütfen bir dakika bekleyin.", ErrorCodes.TooManyRequests);
@@ -389,7 +389,7 @@ public sealed class AuthService : IAuthService
             throw;
         }
 
-        _cache.Remove(CacheKeys.SignInFailures(user.Email));
+        _cache.Remove($"auth:failures:{user.Email}");
     }
 
 

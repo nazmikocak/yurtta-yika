@@ -2,10 +2,10 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace YurttaYika.Infrastructure.Utilities;
+namespace YurttaYika.Infrastructure.Security;
 
 /// <summary>
-/// Creates the secret values in links and tickets, and the hashes stored in their place.
+/// Creates the random values in links and cards, and their SHA-256 hashes, which are stored in their place.
 /// </summary>
 public static class TokenHasher
 {

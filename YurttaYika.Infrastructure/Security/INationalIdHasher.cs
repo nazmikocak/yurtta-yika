@@ -1,7 +1,7 @@
 namespace YurttaYika.Infrastructure.Security;
 
 /// <summary>
-/// Turns a national id number into the two values that may be stored; the number itself is never stored.
+/// Turns a national id number, with HMAC-SHA256 and a secret key, into the two values that may be stored; the number itself is never stored.
 /// </summary>
 public interface INationalIdHasher
 {
