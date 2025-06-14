@@ -7,6 +7,7 @@ public sealed record MembershipResponseDto
     public required MembershipStatus Status { get; init; }
     public required string DormitoryName { get; init; }
     public string? RoomNumber { get; init; }
+    public string? RequestedRoomNumber { get; init; }
     public string? RejectionReason { get; init; }
     public required DateTime AppliedAt { get; init; }
 }

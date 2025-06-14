@@ -10,5 +10,7 @@ public sealed class DormitoryMembership : BaseEntity
     public string? RoomNumber { get; set; }
     public string? RequestedRoomNumber { get; set; }
     public string? RejectionReason { get; set; }
+    public int? CardNumber { get; set; }
+    public string? CardKey { get; set; }
     public Dormitory? Dormitory { get; set; }
 }

@@ -15,5 +15,6 @@ public sealed class User : BaseEntity
     public bool IsActive { get; set; }
     public bool ReceivesAnnouncementEmails { get; set; }
     public DateTime? LastLoginAt { get; set; }
+    public bool HasJoined { get; set; }
     public DormitoryMembership? Membership { get; set; }
 }

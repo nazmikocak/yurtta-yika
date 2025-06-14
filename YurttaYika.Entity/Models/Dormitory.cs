@@ -11,4 +11,9 @@ public sealed class Dormitory : BaseEntity
     public DormitoryStatus Status { get; set; }
     public byte NoShowLimit { get; set; }
     public byte BlockDays { get; set; }
+    public int StudentCount { get; set; }
+    public int LaundryRoomCount { get; set; }
+    public int MachineCount { get; set; }
+    public District? District { get; set; }
+    public User? Manager { get; set; }
 }
