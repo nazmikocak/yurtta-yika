@@ -67,4 +67,23 @@ public sealed class AccountService : IAccountService
             throw;
         }
     }
+
+
+    /// <inheritdoc />
+    public async Task RequestRoomChangeAsync(Guid userId, RequestRoomChangeRequestDto request, CancellationToken ct = default)
+    {
+        await _unitOfWork.BeginAsync(ct);
+        try
+        {
+            _ = await _repository.DormitoryMembership.RequestRoomAsync(userId, request.RoomNumber.Trim(), _unitOfWork, ct)
+                ?? throw new NotFoundException("Onaylanmış yurt kaydınız bulunamadı.", ErrorCodes.StudentNotFound);
+
+            await _unitOfWork.CommitAsync(ct);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackAsync(ct);
+            throw;
+        }
+    }
 }

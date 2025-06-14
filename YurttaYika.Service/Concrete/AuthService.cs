@@ -155,7 +155,8 @@ public sealed class AuthService : IAuthService
         }
 
         var existing = await _repository.User.GetByEmailAsync(address, ct);
-        var replaced = existing is { IsEmailVerified: false } ? existing : null;
+        // An invited manager or attendant is not verified either; a stranger must not remove that account.
+        var replaced = existing is { IsEmailVerified: false, Role: UserRole.Student } ? existing : null;
 
         // These run before the address is looked at, so neither the answer nor its time tells whether it is registered.
         var passwordHash = _passwordHasher.HashPassword(request.Password);
@@ -394,6 +395,29 @@ public sealed class AuthService : IAuthService
 
 
     /// <inheritdoc />
+    public async Task AcceptInvitationAsync(ResetPasswordRequestDto request, CancellationToken ct = default)
+    {
+        var now = DateTime.UtcNow;
+        var passwordHash = _passwordHasher.HashPassword(request.Password);
+        await _unitOfWork.BeginAsync(ct);
+        try
+        {
+            var token = await _repository.VerificationToken.UseAsync(TokenHasher.Hash(request.Token), VerificationPurpose.Invitation, now, _unitOfWork, ct)
+                ?? throw new BadRequestException("Davetin süresi dolmuş veya davet daha önce kullanılmış.", ErrorCodes.InvalidLink);
+            await _repository.User.UpdatePasswordAsync(token.UserId, passwordHash, _unitOfWork, ct);
+            await _repository.User.VerifyEmailAsync(token.UserId, _unitOfWork, ct);
+
+            await _unitOfWork.CommitAsync(ct);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+
+    /// <inheritdoc />
     public OAuthUrlResponseDto GetOAuthUrl(ExternalProvider provider)
     {
         var state = OAuthStateGenerator.Generate();
@@ -433,6 +457,11 @@ public sealed class AuthService : IAuthService
         if (user is { IsActive: false })
         {
             throw new ForbiddenException("Hesabınız kapatılmış. Lütfen yurt yönetiminizle görüşün.", ErrorCodes.AccountPassive);
+        }
+
+        if (!isLinked && user is { IsEmailVerified: false } && user.Role is not UserRole.Student)
+        {
+            throw new ConflictException("Önce davet e-postanızdaki bağlantıyı açıp şifrenizi belirleyin.", ErrorCodes.EmailNotVerified);
         }
 
         var now = DateTime.UtcNow;

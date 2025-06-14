@@ -55,6 +55,11 @@ public interface IAuthService
     Task ResetPasswordAsync(ResetPasswordRequestDto request, CancellationToken ct = default);
 
     /// <summary>
+    /// Sets the first password of an invited manager or attendant and verifies the address.
+    /// </summary>
+    Task AcceptInvitationAsync(ResetPasswordRequestDto request, CancellationToken ct = default);
+
+    /// <summary>
     /// Starts a sign-in with Google or Microsoft.
     /// </summary>
     /// <remarks>The caller keeps the state in a cookie, so only the same browser can finish the sign-in.</remarks>

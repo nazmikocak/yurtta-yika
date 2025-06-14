@@ -25,4 +25,15 @@ public static class ErrorCodes
 
     public const string DormitoryNotFound = "YY-2001";
     public const string AlreadyMember = "YY-2002";
+    public const string EmailInUse = "YY-2003";
+    public const string DormitoryNameInUse = "YY-2004";
+    public const string DormitoryHasMembers = "YY-2005";
+    public const string DistrictNotFound = "YY-2006";
+    public const string ManagerDetailsMissing = "YY-2007";
+    public const string UserNotFound = "YY-2008";
+    public const string ProtectedAccount = "YY-2009";
+    public const string StudentNotFound = "YY-2010";
+    public const string ApplicationNotPending = "YY-2011";
+    public const string AttendantNotFound = "YY-2012";
+    public const string InvitationAlreadyAccepted = "YY-2013";
 }

@@ -10,4 +10,8 @@ public static class TurkeyTimeConverter
 
     public static DateTime FromUtc(DateTime utc)
         => TimeZoneInfo.ConvertTimeFromUtc(utc, Zone);
+
+
+    public static DateTime? FromUtc(DateTime? utc)
+        => utc is null ? null : FromUtc(utc.Value);
 }

@@ -25,4 +25,9 @@ public interface IAccountService
     /// The name of an approved student stays as it is, because the dormitory has approved the student under that name.
     /// </remarks>
     Task UpdateAsync(Guid userId, UpdateAccountRequestDto request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Asks the dormitory to change the room of an approved student; a new request replaces the open one.
+    /// </summary>
+    Task RequestRoomChangeAsync(Guid userId, RequestRoomChangeRequestDto request, CancellationToken ct = default);
 }
