@@ -1080,6 +1080,6 @@ GO
 -- Description: The first super admin.
 -- ==============================================================================
 
-INSERT INTO users (role, first_name, last_name, email, password_hash, email_verified_at, must_change_password) VALUES
-(N'SuperAdmin', N'Sistem', N'Yöneticisi', N'yurttayika@gmail.com', NULL, SYSUTCDATETIME(), 0);
+INSERT INTO users (role, first_name, last_name, email, password_hash, is_email_verified) VALUES
+(N'SuperAdmin', N'Sistem', N'Yöneticisi', N'yurttayika@gmail.com', NULL, 1);
 GO

@@ -284,14 +284,15 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.password_hash, u.national_id_hash,
-           u.national_id_last_two, u.email_verified_at, u.is_active, u.security_stamp, u.must_change_password,
+           u.national_id_last_two, u.is_email_verified, u.is_active,
            u.receives_announcement_emails, u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
            m.id AS membership_id, m.dormitory_id, m.status AS membership_status, m.room_number, m.requested_room_number,
-           m.rejection_reason, d.name AS dormitory_name, d.status AS dormitory_status
+           m.rejection_reason, m.created_at AS membership_created_at, d.name AS dormitory_name, d.status AS dormitory_status
     FROM users u
     OUTER APPLY
     (
-        SELECT TOP (1) dm.id, dm.dormitory_id, dm.status, dm.room_number, dm.requested_room_number, dm.rejection_reason
+        SELECT TOP (1) dm.id, dm.dormitory_id, dm.status, dm.room_number, dm.requested_room_number, dm.rejection_reason,
+                       dm.created_at
         FROM dormitory_memberships dm
         WHERE dm.user_id = u.id AND dm.deleted_at IS NULL
         ORDER BY IIF(dm.status = N'Rejected', 1, 0), dm.created_at DESC
@@ -313,14 +314,15 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.password_hash, u.national_id_hash,
-           u.national_id_last_two, u.email_verified_at, u.is_active, u.security_stamp, u.must_change_password,
+           u.national_id_last_two, u.is_email_verified, u.is_active,
            u.receives_announcement_emails, u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
            m.id AS membership_id, m.dormitory_id, m.status AS membership_status, m.room_number, m.requested_room_number,
-           m.rejection_reason, d.name AS dormitory_name, d.status AS dormitory_status
+           m.rejection_reason, m.created_at AS membership_created_at, d.name AS dormitory_name, d.status AS dormitory_status
     FROM users u
     OUTER APPLY
     (
-        SELECT TOP (1) dm.id, dm.dormitory_id, dm.status, dm.room_number, dm.requested_room_number, dm.rejection_reason
+        SELECT TOP (1) dm.id, dm.dormitory_id, dm.status, dm.room_number, dm.requested_room_number, dm.rejection_reason,
+                       dm.created_at
         FROM dormitory_memberships dm
         WHERE dm.user_id = u.id AND dm.deleted_at IS NULL
         ORDER BY IIF(dm.status = N'Rejected', 1, 0), dm.created_at DESC
@@ -343,14 +345,15 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.password_hash, u.national_id_hash,
-           u.national_id_last_two, u.email_verified_at, u.is_active, u.security_stamp, u.must_change_password,
+           u.national_id_last_two, u.is_email_verified, u.is_active,
            u.receives_announcement_emails, u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
            m.id AS membership_id, m.dormitory_id, m.status AS membership_status, m.room_number, m.requested_room_number,
-           m.rejection_reason, d.name AS dormitory_name, d.status AS dormitory_status
+           m.rejection_reason, m.created_at AS membership_created_at, d.name AS dormitory_name, d.status AS dormitory_status
     FROM users u
     OUTER APPLY
     (
-        SELECT TOP (1) dm.id, dm.dormitory_id, dm.status, dm.room_number, dm.requested_room_number, dm.rejection_reason
+        SELECT TOP (1) dm.id, dm.dormitory_id, dm.status, dm.room_number, dm.requested_room_number, dm.rejection_reason,
+                       dm.created_at
         FROM dormitory_memberships dm
         WHERE dm.user_id = u.id AND dm.deleted_at IS NULL
         ORDER BY IIF(dm.status = N'Rejected', 1, 0), dm.created_at DESC
@@ -359,6 +362,25 @@ BEGIN
     WHERE u.deleted_at IS NULL
       AND EXISTS (SELECT 1 FROM external_logins e
                   WHERE e.user_id = u.id AND e.provider = @p_provider AND e.provider_user_id = @p_provider_user_id AND e.deleted_at IS NULL);
+END;
+GO
+
+-- ==============================================================================
+-- Method:      UserRepository.ExistsByNationalIdHashAsync
+-- Description: Tells whether another account uses a national ID.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_exists_user_by_national_id_hash
+    @p_national_id_hash NVARCHAR(64),
+    @p_except_user_id   UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT CAST(IIF(EXISTS (SELECT 1 FROM users
+                            WHERE national_id_hash = @p_national_id_hash
+                              AND (@p_except_user_id IS NULL OR id <> @p_except_user_id)
+                              AND deleted_at IS NULL), 1, 0) AS BIT) AS is_found;
 END;
 GO
 
@@ -380,7 +402,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.email_verified_at, u.is_active, u.last_login_at, u.created_at,
+    SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.is_email_verified, u.is_active, u.last_login_at, u.created_at,
            CAST(IIF(u.password_hash IS NULL AND e.user_id IS NULL, 0, 1) AS BIT) AS has_joined,
            d.id AS dormitory_id, d.name AS dormitory_name, COUNT(*) OVER() AS total_count
     FROM users u
@@ -421,20 +443,19 @@ CREATE OR ALTER PROCEDURE usp_insert_user
     @p_password_hash        NVARCHAR(100),
     @p_national_id_hash     NVARCHAR(64),
     @p_national_id_last_two NVARCHAR(2),
-    @p_email_verified_at    DATETIME2(3),
-    @p_must_change_password BIT
+    @p_is_email_verified    BIT
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO users (role, first_name, last_name, email, password_hash, national_id_hash, national_id_last_two, email_verified_at, must_change_password)
+    INSERT INTO users (role, first_name, last_name, email, password_hash, national_id_hash, national_id_last_two, is_email_verified)
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
-           inserted.email_verified_at, inserted.is_active, inserted.security_stamp, inserted.must_change_password,
+           inserted.is_email_verified, inserted.is_active,
            inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     VALUES (@p_role, @p_first_name, @p_last_name, @p_email, @p_password_hash, @p_national_id_hash,
-            @p_national_id_last_two, @p_email_verified_at, @p_must_change_password);
+            @p_national_id_last_two, @p_is_email_verified);
 END;
 GO
 
@@ -459,7 +480,7 @@ BEGIN
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
-           inserted.email_verified_at, inserted.is_active, inserted.security_stamp, inserted.must_change_password,
+           inserted.is_email_verified, inserted.is_active,
            inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
@@ -485,7 +506,7 @@ BEGIN
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
-           inserted.email_verified_at, inserted.is_active, inserted.security_stamp, inserted.must_change_password,
+           inserted.is_email_verified, inserted.is_active,
            inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND national_id_hash IS NULL AND deleted_at IS NULL;
@@ -494,7 +515,7 @@ GO
 
 -- ==============================================================================
 -- Method:      UserRepository.UpdatePasswordAsync
--- Description: Sets a new password and ends the open sessions.
+-- Description: Sets a new password.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_user_password
@@ -506,12 +527,10 @@ BEGIN
 
     UPDATE users
     SET password_hash = @p_password_hash,
-        must_change_password = 0,
-        security_stamp = NEWID(),
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
-           inserted.email_verified_at, inserted.is_active, inserted.security_stamp, inserted.must_change_password,
+           inserted.is_email_verified, inserted.is_active,
            inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
@@ -524,18 +543,17 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_verify_user_email
-    @p_id  UNIQUEIDENTIFIER,
-    @p_now DATETIME2(3)
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE users
-    SET email_verified_at = COALESCE(email_verified_at, @p_now),
+    SET is_email_verified = 1,
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
-           inserted.email_verified_at, inserted.is_active, inserted.security_stamp, inserted.must_change_password,
+           inserted.is_email_verified, inserted.is_active,
            inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
@@ -544,7 +562,7 @@ GO
 
 -- ==============================================================================
 -- Method:      UserRepository.UpdateActiveAsync
--- Description: Opens or closes an account and ends its sessions.
+-- Description: Opens or closes an account.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_user_active
@@ -556,11 +574,10 @@ BEGIN
 
     UPDATE users
     SET is_active = @p_is_active,
-        security_stamp = NEWID(),
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
-           inserted.email_verified_at, inserted.is_active, inserted.security_stamp, inserted.must_change_password,
+           inserted.is_email_verified, inserted.is_active,
            inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
@@ -584,7 +601,7 @@ BEGIN
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
-           inserted.email_verified_at, inserted.is_active, inserted.security_stamp, inserted.must_change_password,
+           inserted.is_email_verified, inserted.is_active,
            inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
@@ -605,7 +622,7 @@ BEGIN
     DECLARE @now DATETIME2(3) = SYSUTCDATETIME();
 
     UPDATE users
-    SET deleted_at = @now, updated_at = @now, security_stamp = NEWID()
+    SET deleted_at = @now, updated_at = @now
     WHERE id = @p_id AND deleted_at IS NULL;
 
     UPDATE external_logins
@@ -630,16 +647,15 @@ GO
 CREATE OR ALTER PROCEDURE usp_insert_external_login
     @p_user_id          UNIQUEIDENTIFIER,
     @p_provider         NVARCHAR(20),
-    @p_provider_user_id NVARCHAR(200),
-    @p_email            NVARCHAR(254)
+    @p_provider_user_id NVARCHAR(200)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO external_logins (user_id, provider, provider_user_id, email)
-    OUTPUT inserted.id, inserted.user_id, inserted.provider, inserted.provider_user_id, inserted.email,
+    INSERT INTO external_logins (user_id, provider, provider_user_id)
+    OUTPUT inserted.id, inserted.user_id, inserted.provider, inserted.provider_user_id,
            inserted.created_at, inserted.updated_at, inserted.deleted_at
-    VALUES (@p_user_id, @p_provider, @p_provider_user_id, @p_email);
+    VALUES (@p_user_id, @p_provider, @p_provider_user_id);
 END;
 GO
 
@@ -898,7 +914,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT u.id, u.first_name, u.last_name, u.email, u.email_verified_at, u.is_active, u.national_id_last_two,
+    SELECT u.id, u.first_name, u.last_name, u.email, u.is_email_verified, u.is_active, u.national_id_last_two,
            m.status AS membership_status, m.room_number, m.requested_room_number, m.created_at, block.blocked_until,
            counts.monthly_appointment_count, COUNT(*) OVER() AS total_count
     FROM dormitory_memberships m
@@ -950,7 +966,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT u.id, u.first_name, u.last_name, u.email, u.email_verified_at, u.is_active, u.national_id_last_two,
+    SELECT u.id, u.first_name, u.last_name, u.email, u.is_email_verified, u.is_active, u.national_id_last_two,
            m.status AS membership_status, m.room_number, m.requested_room_number, m.created_at, block.blocked_until,
            reviewer.first_name AS reviewer_first_name, reviewer.last_name AS reviewer_last_name,
            counts.total_count, counts.completed_count, counts.no_show_count
@@ -2748,126 +2764,7 @@ BEGIN
     LEFT JOIN dormitory_memberships m ON m.user_id = u.id AND m.status = N'Approved' AND m.deleted_at IS NULL
     WHERE u.is_active = 1 AND u.deleted_at IS NULL AND u.role <> N'SuperAdmin'
       AND (@p_dormitory_id IS NULL OR (m.dormitory_id = @p_dormitory_id AND u.role = N'Student'))
-      AND u.receives_announcement_emails = 1 AND u.email_verified_at IS NOT NULL
+      AND u.receives_announcement_emails = 1 AND u.is_email_verified = 1
     ORDER BY u.id;
-END;
-GO
-
--- ==============================================================================
--- Method:      EmailMessageRepository.CreateAsync
--- Description: Adds a message to the queue and returns it.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_insert_email_message
-    @p_recipient       NVARCHAR(254),
-    @p_subject         NVARCHAR(200),
-    @p_body            NVARCHAR(MAX),
-    @p_qr_codes        NVARCHAR(MAX),
-    @p_next_attempt_at DATETIME2(3)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    INSERT INTO email_messages (recipient, subject, body, qr_codes, next_attempt_at)
-    OUTPUT inserted.id, inserted.recipient, inserted.subject, inserted.body, inserted.qr_codes, inserted.status,
-           inserted.attempt_count, inserted.next_attempt_at, inserted.last_error, inserted.sent_at,
-           inserted.created_at, inserted.updated_at, inserted.deleted_at
-    VALUES (@p_recipient, @p_subject, @p_body, @p_qr_codes, @p_next_attempt_at);
-END;
-GO
-
--- ==============================================================================
--- Method:      EmailMessageRepository.CreateAllAsync
--- Description: Adds many messages; JSON of recipient, subject and body.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_insert_all_email_messages
-    @p_messages        NVARCHAR(MAX),
-    @p_next_attempt_at DATETIME2(3)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    INSERT INTO email_messages (recipient, subject, body, next_attempt_at)
-    SELECT j.recipient, j.subject, j.body, @p_next_attempt_at
-    FROM OPENJSON(@p_messages)
-    WITH (recipient NVARCHAR(254) '$.recipient', subject NVARCHAR(200) '$.subject', body NVARCHAR(MAX) '$.body') j;
-END;
-GO
-
--- ==============================================================================
--- Method:      EmailMessageRepository.ClaimAllAsync
--- Description: Takes due messages; unfinished ones are due again at retry.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_claim_all_email_messages
-    @p_count    INT,
-    @p_now      DATETIME2(3),
-    @p_retry_at DATETIME2(3)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    WITH due AS
-    (
-        SELECT TOP (@p_count) id, recipient, subject, body, qr_codes, status, attempt_count, next_attempt_at, last_error, sent_at,
-            created_at, updated_at, deleted_at
-        FROM email_messages WITH (UPDLOCK, READPAST, ROWLOCK)
-        WHERE status IN (N'Pending', N'Sending') AND next_attempt_at <= @p_now AND deleted_at IS NULL
-        ORDER BY next_attempt_at
-    )
-    UPDATE due
-    SET status = N'Sending',
-        attempt_count = attempt_count + 1,
-        next_attempt_at = @p_retry_at,
-        updated_at = SYSUTCDATETIME()
-    OUTPUT inserted.id, inserted.recipient, inserted.subject, inserted.body, inserted.qr_codes, inserted.status,
-           inserted.attempt_count, inserted.next_attempt_at, inserted.last_error, inserted.sent_at,
-           inserted.created_at, inserted.updated_at, inserted.deleted_at;
-END;
-GO
-
--- ==============================================================================
--- Method:      EmailMessageRepository.MarkSentAsync
--- Description: Marks a message as sent and clears its private content.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_mark_email_message_sent
-    @p_id  UNIQUEIDENTIFIER,
-    @p_now DATETIME2(3)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    UPDATE email_messages
-    SET status = N'Sent',
-        sent_at = @p_now,
-        body = N'',
-        qr_codes = NULL,
-        last_error = NULL,
-        updated_at = SYSUTCDATETIME()
-    WHERE id = @p_id AND status = N'Sending' AND deleted_at IS NULL;
-END;
-GO
-
--- ==============================================================================
--- Method:      EmailMessageRepository.MarkFailedAsync
--- Description: Plans the next attempt; without a time it gives up.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_mark_email_message_failed
-    @p_id              UNIQUEIDENTIFIER,
-    @p_last_error      NVARCHAR(500),
-    @p_next_attempt_at DATETIME2(3)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    UPDATE email_messages
-    SET status = IIF(@p_next_attempt_at IS NULL, N'Failed', N'Pending'),
-        next_attempt_at = COALESCE(@p_next_attempt_at, next_attempt_at),
-        last_error = @p_last_error,
-        updated_at = SYSUTCDATETIME()
-    WHERE id = @p_id AND status = N'Sending' AND deleted_at IS NULL;
 END;
 GO

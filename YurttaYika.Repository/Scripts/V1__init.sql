@@ -80,10 +80,8 @@ CREATE TABLE users
     password_hash                NVARCHAR(100) NULL,
     national_id_hash             NVARCHAR(64) NULL,
     national_id_last_two         NVARCHAR(2) NULL,
-    email_verified_at            DATETIME2(3) NULL,
+    is_email_verified            BIT NOT NULL CONSTRAINT df_users_is_email_verified DEFAULT (0),
     is_active                    BIT NOT NULL CONSTRAINT df_users_is_active DEFAULT (1),
-    security_stamp               UNIQUEIDENTIFIER NOT NULL CONSTRAINT df_users_security_stamp DEFAULT (NEWID()),
-    must_change_password         BIT NOT NULL CONSTRAINT df_users_must_change_password DEFAULT (0),
     receives_announcement_emails BIT NOT NULL CONSTRAINT df_users_receives_announcement_emails DEFAULT (1),
     last_login_at                DATETIME2(3) NULL,
     created_at                   DATETIME2(3) NOT NULL CONSTRAINT df_users_created_at DEFAULT SYSUTCDATETIME(),
@@ -107,7 +105,6 @@ CREATE TABLE external_logins
     user_id          UNIQUEIDENTIFIER NOT NULL,
     provider         NVARCHAR(20) NOT NULL,
     provider_user_id NVARCHAR(200) NOT NULL,
-    email            NVARCHAR(254) NOT NULL,
     created_at       DATETIME2(3) NOT NULL CONSTRAINT df_external_logins_created_at DEFAULT SYSUTCDATETIME(),
     updated_at       DATETIME2(3) NULL,
     deleted_at       DATETIME2(3) NULL,
@@ -444,33 +441,6 @@ CREATE TABLE announcement_reads
 GO
 
 -- ==============================================================================
--- Table:       email_messages
--- Description: Outgoing e-mail queue.
--- ==============================================================================
-
-CREATE TABLE email_messages
-(
-    id              UNIQUEIDENTIFIER NOT NULL CONSTRAINT df_email_messages_id DEFAULT NEWSEQUENTIALID(),
-    recipient       NVARCHAR(254) NOT NULL,
-    subject         NVARCHAR(200) NOT NULL,
-    body            NVARCHAR(MAX) NOT NULL,
-    qr_codes        NVARCHAR(MAX) NULL,
-    status          NVARCHAR(20) NOT NULL CONSTRAINT df_email_messages_status DEFAULT (N'Pending'),
-    attempt_count   TINYINT NOT NULL CONSTRAINT df_email_messages_attempt_count DEFAULT (0),
-    next_attempt_at DATETIME2(3) NOT NULL,
-    last_error      NVARCHAR(500) NULL,
-    sent_at         DATETIME2(3) NULL,
-    created_at      DATETIME2(3) NOT NULL CONSTRAINT df_email_messages_created_at DEFAULT SYSUTCDATETIME(),
-    updated_at      DATETIME2(3) NULL,
-    deleted_at      DATETIME2(3) NULL,
-
-    CONSTRAINT pk_email_messages PRIMARY KEY (id),
-    CONSTRAINT chk_email_messages_status CHECK (status IN (N'Pending', N'Sending', N'Sent', N'Failed')),
-    CONSTRAINT chk_email_messages_qr_codes CHECK (qr_codes IS NULL OR ISJSON(qr_codes) = 1)
-);
-GO
-
--- ==============================================================================
 -- Index:       uq_cities_name
 -- Description: A province is listed once.
 -- ==============================================================================
@@ -771,14 +741,4 @@ GO
 CREATE UNIQUE INDEX uq_announcement_reads_announcement_id_user_id
     ON announcement_reads (announcement_id, user_id)
     WHERE deleted_at IS NULL;
-GO
-
--- ==============================================================================
--- Index:       ix_email_messages_status_next_attempt_at
--- Description: Finds the messages that are due.
--- ==============================================================================
-
-CREATE INDEX ix_email_messages_status_next_attempt_at
-    ON email_messages (status, next_attempt_at)
-    WHERE status IN (N'Pending', N'Sending') AND deleted_at IS NULL;
 GO
