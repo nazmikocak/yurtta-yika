@@ -21,6 +21,7 @@ namespace YurttaYika.Repository.Mappers
             }
 
             var user = Map(reader);
+            user.HasJoined = reader.GetBoolean(reader.GetOrdinal("has_joined"));
             user.Membership = MapMembership(reader, user.Id);
             return user;
         }
@@ -29,17 +30,15 @@ namespace YurttaYika.Repository.Mappers
         /// <summary>
         /// Reads the accounts of the user list; the passwords and national ids are not in it.
         /// </summary>
-        internal static async Task<(List<User> Items, int TotalCount)?> MapPageAsync(SqlDataReader reader, CancellationToken ct)
+        internal static async Task<List<User>?> MapListWithDormitoryAsync(SqlDataReader reader, CancellationToken ct)
         {
             var items = new List<User>();
-            var totalCount = 0;
             while (await reader.ReadAsync(ct))
             {
                 items.Add(MapListed(reader));
-                totalCount = reader.GetInt32(reader.GetOrdinal("total_count"));
             }
 
-            return items.Count > 0 ? (items, totalCount) : null;
+            return items.Count > 0 ? items : null;
         }
 
 

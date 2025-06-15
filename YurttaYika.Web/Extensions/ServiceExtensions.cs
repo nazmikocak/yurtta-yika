@@ -210,7 +210,6 @@ namespace YurttaYika.Web.Extensions
         public static void RegisterRepositories(this IServiceCollection services)
         {
             services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-            services.AddScoped<IAttendantRepository, AttendantRepository>();
             services.AddScoped<ICityRepository, CityRepository>();
             services.AddScoped<IDistrictRepository, DistrictRepository>();
             services.AddScoped<IDormitoryRepository, DormitoryRepository>();
@@ -221,7 +220,6 @@ namespace YurttaYika.Web.Extensions
             services.AddScoped<ILaundryRoomHourRepository, LaundryRoomHourRepository>();
             services.AddScoped<ILayoutItemRepository, LayoutItemRepository>();
             services.AddScoped<IMachineRepository, MachineRepository>();
-            services.AddScoped<IStudentRepository, StudentRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IVerificationTokenRepository, VerificationTokenRepository>();
         }
@@ -229,16 +227,16 @@ namespace YurttaYika.Web.Extensions
 
         public static void RegisterServices(this IServiceCollection services)
         {
-            services.AddScoped<IAccountService, AccountService>();
-            services.AddScoped<IApplicationService, ApplicationService>();
             services.AddScoped<IAppointmentService, AppointmentService>();
-            services.AddScoped<IAttendantService, AttendantService>();
             services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<ICityService, CityService>();
+            services.AddScoped<IDashboardService, DashboardService>();
+            services.AddScoped<IDistrictService, DistrictService>();
             services.AddScoped<IDormitoryService, DormitoryService>();
+            services.AddScoped<IDormitoryMembershipService, DormitoryMembershipService>();
             services.AddScoped<ILaundryRoomService, LaundryRoomService>();
-            services.AddScoped<ILocationService, LocationService>();
+            services.AddScoped<ILaundryRoomClosureService, LaundryRoomClosureService>();
             services.AddScoped<IMachineService, MachineService>();
-            services.AddScoped<IStudentService, StudentService>();
             services.AddScoped<IUserService, UserService>();
         }
     }

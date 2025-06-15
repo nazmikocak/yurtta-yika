@@ -18,10 +18,10 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<List<City>?> GetAllAsync(CancellationToken ct = default)
+        public async Task<List<City>?> GetLookupsAsync(CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
-            await using var command = new SqlCommand("usp_get_all_cities", connection)
+            await using var command = new SqlCommand("usp_get_city_lookups", connection)
             {
                 CommandType = CommandType.StoredProcedure
             };

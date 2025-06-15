@@ -3,11 +3,11 @@ SET QUOTED_IDENTIFIER ON;
 GO
 
 -- ==============================================================================
--- Method:      CityRepository.GetAllAsync
+-- Method:      CityRepository.GetLookupsAsync
 -- Description: Returns the provinces by name.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_get_all_cities
+CREATE OR ALTER PROCEDURE usp_get_city_lookups
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -20,11 +20,11 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      DistrictRepository.GetAllByCityIdAsync
--- Description: Returns the districts of a province by name.
+-- Method:      DistrictRepository.GetLookupsAsync
+-- Description: Returns the districts, or those of one province, by name.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_get_all_districts_by_city_id
+CREATE OR ALTER PROCEDURE usp_get_district_lookups
     @p_city_id UNIQUEIDENTIFIER
 AS
 BEGIN
@@ -32,7 +32,7 @@ BEGIN
 
     SELECT id, city_id, name, created_at, updated_at, deleted_at
     FROM districts
-    WHERE city_id = @p_city_id AND deleted_at IS NULL
+    WHERE (@p_city_id IS NULL OR city_id = @p_city_id) AND deleted_at IS NULL
     ORDER BY name;
 END;
 GO
@@ -60,8 +60,7 @@ BEGIN
            di.name AS district_name, c.id AS city_id, c.name AS city_name,
            manager.id AS manager_id, manager.first_name AS manager_first_name, manager.last_name AS manager_last_name,
            manager.email AS manager_email, CAST(IIF(manager.password_hash IS NULL, 0, 1) AS BIT) AS manager_has_joined,
-           students.student_count, rooms.laundry_room_count, rooms.machine_count,
-           COUNT(*) OVER() AS total_count
+           students.student_count, rooms.laundry_room_count, rooms.machine_count
     FROM dormitories d
     JOIN districts di ON di.id = d.district_id
     JOIN cities c ON c.id = di.city_id
@@ -108,23 +107,55 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      DormitoryRepository.GetStatsAsync
--- Description: Returns the dormitory counts by status and the number of provinces.
+-- Method:      DormitoryRepository.GetCountAsync
+-- Description: Returns the number of dormitories, or of those with one status.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_get_dormitory_stats
+CREATE OR ALTER PROCEDURE usp_get_dormitory_count
+    @p_search      NVARCHAR(100),
+    @p_city_id     UNIQUEIDENTIFIER,
+    @p_district_id UNIQUEIDENTIFIER,
+    @p_status      NVARCHAR(20)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT COUNT(*) AS total_count, COUNT(IIF(d.status = N'Active', 1, NULL)) AS active_count,
-           COUNT(IIF(d.status = N'Setup', 1, NULL)) AS setup_count, COUNT(DISTINCT di.city_id) AS city_count
+    SELECT COUNT(*)
+    FROM dormitories d
+    JOIN districts di ON di.id = d.district_id
+    OUTER APPLY
+    (
+        SELECT TOP (1) u.first_name, u.last_name
+        FROM dormitory_memberships m
+        JOIN users u ON u.id = m.user_id AND u.role = N'DormitoryManager' AND u.deleted_at IS NULL
+        WHERE m.dormitory_id = d.id AND m.status = N'Approved' AND m.deleted_at IS NULL
+        ORDER BY m.created_at DESC
+    ) manager
+    WHERE d.deleted_at IS NULL
+      AND (@p_city_id IS NULL OR di.city_id = @p_city_id)
+      AND (@p_district_id IS NULL OR d.district_id = @p_district_id)
+      AND (@p_status IS NULL OR d.status = @p_status)
+      AND (@p_search IS NULL OR CHARINDEX(@p_search, d.name) > 0
+           OR CHARINDEX(@p_search, CONCAT(manager.first_name, N' ', manager.last_name)) > 0);
+END;
+GO
+
+-- ==============================================================================
+-- Method:      DormitoryRepository.GetCityCountAsync
+-- Description: Returns the number of provinces that have a dormitory.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_dormitory_city_count
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(DISTINCT di.city_id)
     FROM dormitories d
     JOIN districts di ON di.id = d.district_id
     WHERE d.deleted_at IS NULL;
 END;
 GO
-
 
 -- ==============================================================================
 -- Method:      DormitoryRepository.GetByIdAsync
@@ -173,11 +204,11 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      DormitoryRepository.GetAllByDistrictIdAsync
+-- Method:      DormitoryRepository.GetLookupsAsync
 -- Description: Returns the active dormitories a student can apply to.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_get_all_dormitories_by_district_id
+CREATE OR ALTER PROCEDURE usp_get_dormitory_lookups
     @p_district_id UNIQUEIDENTIFIER
 AS
 BEGIN
@@ -197,6 +228,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_dormitory
+    @p_id          UNIQUEIDENTIFIER,
     @p_district_id UNIQUEIDENTIFIER,
     @p_name        NVARCHAR(150),
     @p_address     NVARCHAR(500),
@@ -206,11 +238,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dormitories (district_id, name, address, card_prefix, status)
+    INSERT INTO dormitories (id, district_id, name, address, card_prefix, status)
     OUTPUT inserted.id, inserted.district_id, inserted.name, inserted.address, inserted.card_prefix,
            inserted.status, inserted.no_show_limit, inserted.block_days, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
-    VALUES (@p_district_id, @p_name, @p_address, @p_card_prefix, @p_status);
+    VALUES (@p_id, @p_district_id, @p_name, @p_address, @p_card_prefix, @p_status);
 END;
 GO
 
@@ -305,6 +337,7 @@ BEGIN
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.password_hash, u.national_id_hash,
            u.national_id_last_two, u.is_email_verified, u.is_active,
            u.receives_announcement_emails, u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
+           CAST(IIF(u.password_hash IS NULL AND NOT EXISTS (SELECT 1 FROM external_logins el WHERE el.user_id = u.id AND el.deleted_at IS NULL), 0, 1) AS BIT) AS has_joined,
            m.id AS membership_id, m.dormitory_id, m.status AS membership_status, m.room_number, m.requested_room_number,
            m.rejection_reason, m.created_at AS membership_created_at, d.name AS dormitory_name, d.status AS dormitory_status
     FROM users u
@@ -335,6 +368,7 @@ BEGIN
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.password_hash, u.national_id_hash,
            u.national_id_last_two, u.is_email_verified, u.is_active,
            u.receives_announcement_emails, u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
+           CAST(IIF(u.password_hash IS NULL AND NOT EXISTS (SELECT 1 FROM external_logins el WHERE el.user_id = u.id AND el.deleted_at IS NULL), 0, 1) AS BIT) AS has_joined,
            m.id AS membership_id, m.dormitory_id, m.status AS membership_status, m.room_number, m.requested_room_number,
            m.rejection_reason, m.created_at AS membership_created_at, d.name AS dormitory_name, d.status AS dormitory_status
     FROM users u
@@ -366,6 +400,7 @@ BEGIN
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.password_hash, u.national_id_hash,
            u.national_id_last_two, u.is_email_verified, u.is_active,
            u.receives_announcement_emails, u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
+           CAST(IIF(u.password_hash IS NULL AND NOT EXISTS (SELECT 1 FROM external_logins el WHERE el.user_id = u.id AND el.deleted_at IS NULL), 0, 1) AS BIT) AS has_joined,
            m.id AS membership_id, m.dormitory_id, m.status AS membership_status, m.room_number, m.requested_room_number,
            m.rejection_reason, m.created_at AS membership_created_at, d.name AS dormitory_name, d.status AS dormitory_status
     FROM users u
@@ -423,7 +458,7 @@ BEGIN
 
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.is_email_verified, u.is_active, u.last_login_at, u.created_at,
            CAST(IIF(u.password_hash IS NULL AND e.user_id IS NULL, 0, 1) AS BIT) AS has_joined,
-           d.id AS dormitory_id, d.name AS dormitory_name, COUNT(*) OVER() AS total_count
+           d.id AS dormitory_id, d.name AS dormitory_name
     FROM users u
     LEFT JOIN dormitory_memberships m ON m.user_id = u.id AND m.status IN (N'Pending', N'Approved') AND m.deleted_at IS NULL
     LEFT JOIN dormitories d ON d.id = m.dormitory_id AND d.deleted_at IS NULL
@@ -450,11 +485,37 @@ END;
 GO
 
 -- ==============================================================================
+-- Method:      UserRepository.GetCountAsync
+-- Description: Returns the number of accounts that match the filters.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_user_count
+    @p_search       NVARCHAR(100),
+    @p_role         NVARCHAR(20),
+    @p_dormitory_id UNIQUEIDENTIFIER,
+    @p_is_active    BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*)
+    FROM users u
+    LEFT JOIN dormitory_memberships m ON m.user_id = u.id AND m.status IN (N'Pending', N'Approved') AND m.deleted_at IS NULL
+    WHERE u.deleted_at IS NULL
+      AND (@p_role IS NULL OR u.role = @p_role)
+      AND (@p_dormitory_id IS NULL OR m.dormitory_id = @p_dormitory_id)
+      AND (@p_is_active IS NULL OR u.is_active = @p_is_active)
+      AND (@p_search IS NULL OR CHARINDEX(@p_search, CONCAT(u.first_name, N' ', u.last_name)) > 0 OR CHARINDEX(@p_search, u.email) > 0);
+END;
+GO
+
+-- ==============================================================================
 -- Method:      UserRepository.CreateAsync
 -- Description: Inserts a user and returns it.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_user
+    @p_id                   UNIQUEIDENTIFIER,
     @p_role                 NVARCHAR(20),
     @p_first_name           NVARCHAR(50),
     @p_last_name            NVARCHAR(50),
@@ -467,13 +528,13 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO users (role, first_name, last_name, email, password_hash, national_id_hash, national_id_last_two, is_email_verified)
+    INSERT INTO users (id, role, first_name, last_name, email, password_hash, national_id_hash, national_id_last_two, is_email_verified)
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
            inserted.is_email_verified, inserted.is_active,
            inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
-    VALUES (@p_role, @p_first_name, @p_last_name, @p_email, @p_password_hash, @p_national_id_hash,
+    VALUES (@p_id, @p_role, @p_first_name, @p_last_name, @p_email, @p_password_hash, @p_national_id_hash,
             @p_national_id_last_two, @p_is_email_verified);
 END;
 GO
@@ -609,14 +670,13 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_user_last_login
-    @p_id  UNIQUEIDENTIFIER,
-    @p_now DATETIME2(3)
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE users
-    SET last_login_at = @p_now,
+    SET last_login_at = SYSUTCDATETIME(),
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
@@ -664,6 +724,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_external_login
+    @p_id               UNIQUEIDENTIFIER,
     @p_user_id          UNIQUEIDENTIFIER,
     @p_provider         NVARCHAR(20),
     @p_provider_user_id NVARCHAR(200)
@@ -671,10 +732,10 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO external_logins (user_id, provider, provider_user_id)
+    INSERT INTO external_logins (id, user_id, provider, provider_user_id)
     OUTPUT inserted.id, inserted.user_id, inserted.provider, inserted.provider_user_id,
            inserted.created_at, inserted.updated_at, inserted.deleted_at
-    VALUES (@p_user_id, @p_provider, @p_provider_user_id);
+    VALUES (@p_id, @p_user_id, @p_provider, @p_provider_user_id);
 END;
 GO
 
@@ -684,6 +745,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_verification_token
+    @p_id         UNIQUEIDENTIFIER,
     @p_user_id    UNIQUEIDENTIFIER,
     @p_purpose    NVARCHAR(20),
     @p_token_hash NVARCHAR(64),
@@ -696,10 +758,10 @@ BEGIN
     SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
     WHERE user_id = @p_user_id AND purpose = @p_purpose AND used_at IS NULL AND deleted_at IS NULL;
 
-    INSERT INTO verification_tokens (user_id, purpose, token_hash, expires_at)
+    INSERT INTO verification_tokens (id, user_id, purpose, token_hash, expires_at)
     OUTPUT inserted.id, inserted.user_id, inserted.purpose, inserted.token_hash, inserted.expires_at,
            inserted.used_at, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    VALUES (@p_user_id, @p_purpose, @p_token_hash, @p_expires_at);
+    VALUES (@p_id, @p_user_id, @p_purpose, @p_token_hash, @p_expires_at);
 END;
 GO
 
@@ -710,8 +772,7 @@ GO
 
 CREATE OR ALTER PROCEDURE usp_get_verification_token_by_hash
     @p_token_hash NVARCHAR(64),
-    @p_purpose    NVARCHAR(20),
-    @p_now        DATETIME2(3)
+    @p_purpose    NVARCHAR(20)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -719,7 +780,7 @@ BEGIN
     SELECT t.id, t.user_id, t.purpose, t.token_hash, t.expires_at, t.used_at, t.created_at, t.updated_at,
            t.deleted_at
     FROM verification_tokens t
-    WHERE t.token_hash = @p_token_hash AND t.purpose = @p_purpose AND t.used_at IS NULL AND t.expires_at > @p_now AND t.deleted_at IS NULL;
+    WHERE t.token_hash = @p_token_hash AND t.purpose = @p_purpose AND t.used_at IS NULL AND t.expires_at > SYSUTCDATETIME() AND t.deleted_at IS NULL;
 END;
 GO
 
@@ -730,18 +791,17 @@ GO
 
 CREATE OR ALTER PROCEDURE usp_use_verification_token
     @p_token_hash NVARCHAR(64),
-    @p_purpose    NVARCHAR(20),
-    @p_now        DATETIME2(3)
+    @p_purpose    NVARCHAR(20)
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE verification_tokens
-    SET used_at = @p_now,
+    SET used_at = SYSUTCDATETIME(),
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.user_id, inserted.purpose, inserted.token_hash, inserted.expires_at,
            inserted.used_at, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    WHERE token_hash = @p_token_hash AND purpose = @p_purpose AND used_at IS NULL AND expires_at > @p_now AND deleted_at IS NULL;
+    WHERE token_hash = @p_token_hash AND purpose = @p_purpose AND used_at IS NULL AND expires_at > SYSUTCDATETIME() AND deleted_at IS NULL;
 END;
 GO
 
@@ -751,6 +811,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_dormitory_membership
+    @p_id           UNIQUEIDENTIFIER,
     @p_user_id      UNIQUEIDENTIFIER,
     @p_dormitory_id UNIQUEIDENTIFIER,
     @p_status       NVARCHAR(20),
@@ -759,11 +820,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dormitory_memberships (user_id, dormitory_id, status, room_number)
+    INSERT INTO dormitory_memberships (id, user_id, dormitory_id, status, room_number)
     OUTPUT inserted.id, inserted.user_id, inserted.dormitory_id, inserted.status, inserted.room_number,
            inserted.requested_room_number, inserted.reviewed_by_id, inserted.reviewed_at, inserted.rejection_reason,
            inserted.card_number, inserted.card_key, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    VALUES (@p_user_id, @p_dormitory_id, @p_status, @p_room_number);
+    VALUES (@p_id, @p_user_id, @p_dormitory_id, @p_status, @p_room_number);
 END;
 GO
 
@@ -773,6 +834,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_attendant_membership
+    @p_id           UNIQUEIDENTIFIER,
     @p_user_id      UNIQUEIDENTIFIER,
     @p_dormitory_id UNIQUEIDENTIFIER,
     @p_card_key     NVARCHAR(64)
@@ -786,111 +848,45 @@ BEGIN
     FROM dormitories d WITH (UPDLOCK, HOLDLOCK)
     WHERE d.id = @p_dormitory_id AND d.deleted_at IS NULL;
 
-    INSERT INTO dormitory_memberships (user_id, dormitory_id, status, card_number, card_key)
+    INSERT INTO dormitory_memberships (id, user_id, dormitory_id, status, card_number, card_key)
     OUTPUT inserted.id, inserted.user_id, inserted.dormitory_id, inserted.status, inserted.room_number,
            inserted.requested_room_number, inserted.reviewed_by_id, inserted.reviewed_at, inserted.rejection_reason,
            inserted.card_number, inserted.card_key, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    VALUES (@p_user_id, @p_dormitory_id, N'Approved', @card_number, @p_card_key);
+    VALUES (@p_id, @p_user_id, @p_dormitory_id, N'Approved', @card_number, @p_card_key);
 END;
 GO
 
 -- ==============================================================================
--- Method:      DormitoryMembershipRepository.ApproveAsync
--- Description: Approves a pending application and returns it.
+-- Method:      DormitoryMembershipRepository.UpdateAsync
+-- Description: Updates a membership that has not changed since it was read.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_approve_dormitory_membership
-    @p_user_id        UNIQUEIDENTIFIER,
-    @p_dormitory_id   UNIQUEIDENTIFIER,
-    @p_reviewed_by_id UNIQUEIDENTIFIER,
-    @p_now            DATETIME2(3)
+CREATE OR ALTER PROCEDURE usp_update_dormitory_membership
+    @p_id                    UNIQUEIDENTIFIER,
+    @p_status                NVARCHAR(20),
+    @p_room_number           NVARCHAR(10),
+    @p_requested_room_number NVARCHAR(10),
+    @p_rejection_reason      NVARCHAR(500),
+    @p_reviewed_by_id        UNIQUEIDENTIFIER,
+    @p_reviewed_at           DATETIME2(3),
+    @p_updated_at            DATETIME2(3)
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE dormitory_memberships
-    SET status = N'Approved',
-        reviewed_by_id = @p_reviewed_by_id,
-        reviewed_at = @p_now,
-        updated_at = SYSUTCDATETIME()
-    OUTPUT inserted.id, inserted.user_id, inserted.dormitory_id, inserted.status, inserted.room_number,
-           inserted.requested_room_number, inserted.reviewed_by_id, inserted.reviewed_at, inserted.rejection_reason,
-           inserted.card_number, inserted.card_key, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    WHERE user_id = @p_user_id AND dormitory_id = @p_dormitory_id AND status = N'Pending' AND deleted_at IS NULL;
-END;
-GO
-
--- ==============================================================================
--- Method:      DormitoryMembershipRepository.RejectAsync
--- Description: Rejects a pending application with a reason.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_reject_dormitory_membership
-    @p_user_id          UNIQUEIDENTIFIER,
-    @p_dormitory_id     UNIQUEIDENTIFIER,
-    @p_rejection_reason NVARCHAR(500),
-    @p_reviewed_by_id   UNIQUEIDENTIFIER,
-    @p_now              DATETIME2(3)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    UPDATE dormitory_memberships
-    SET status = N'Rejected',
+    SET status = @p_status,
+        room_number = @p_room_number,
+        requested_room_number = @p_requested_room_number,
         rejection_reason = @p_rejection_reason,
         reviewed_by_id = @p_reviewed_by_id,
-        reviewed_at = @p_now,
+        reviewed_at = @p_reviewed_at,
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.user_id, inserted.dormitory_id, inserted.status, inserted.room_number,
            inserted.requested_room_number, inserted.reviewed_by_id, inserted.reviewed_at, inserted.rejection_reason,
            inserted.card_number, inserted.card_key, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    WHERE user_id = @p_user_id AND dormitory_id = @p_dormitory_id AND status = N'Pending' AND deleted_at IS NULL;
-END;
-GO
-
--- ==============================================================================
--- Method:      DormitoryMembershipRepository.RequestRoomAsync
--- Description: Stores the room change a student asks for.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_request_dormitory_membership_room
-    @p_user_id               UNIQUEIDENTIFIER,
-    @p_requested_room_number NVARCHAR(10)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    UPDATE dormitory_memberships
-    SET requested_room_number = @p_requested_room_number,
-        updated_at = SYSUTCDATETIME()
-    OUTPUT inserted.id, inserted.user_id, inserted.dormitory_id, inserted.status, inserted.room_number,
-           inserted.requested_room_number, inserted.reviewed_by_id, inserted.reviewed_at, inserted.rejection_reason,
-           inserted.card_number, inserted.card_key, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    WHERE user_id = @p_user_id AND status = N'Approved' AND deleted_at IS NULL;
-END;
-GO
-
--- ==============================================================================
--- Method:      DormitoryMembershipRepository.UpdateRoomAsync
--- Description: Sets the room of a student and closes the open request.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_update_dormitory_membership_room
-    @p_user_id      UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_room_number  NVARCHAR(10)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    UPDATE dormitory_memberships
-    SET room_number = @p_room_number,
-        requested_room_number = NULL,
-        updated_at = SYSUTCDATETIME()
-    OUTPUT inserted.id, inserted.user_id, inserted.dormitory_id, inserted.status, inserted.room_number,
-           inserted.requested_room_number, inserted.reviewed_by_id, inserted.reviewed_at, inserted.rejection_reason,
-           inserted.card_number, inserted.card_key, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    WHERE user_id = @p_user_id AND dormitory_id = @p_dormitory_id AND status = N'Approved' AND deleted_at IS NULL;
+    WHERE id = @p_id AND deleted_at IS NULL
+      AND (updated_at = @p_updated_at OR (updated_at IS NULL AND @p_updated_at IS NULL));
 END;
 GO
 
@@ -900,20 +896,19 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_delete_dormitory_membership
-    @p_user_id      UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE dormitory_memberships
     SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
-    WHERE user_id = @p_user_id AND dormitory_id = @p_dormitory_id AND status IN (N'Pending', N'Approved') AND deleted_at IS NULL;
+    WHERE id = @p_id AND status IN (N'Pending', N'Approved') AND deleted_at IS NULL;
 END;
 GO
 
 -- ==============================================================================
--- Method:      StudentRepository.GetAllByDormitoryIdAsync
+-- Method:      DormitoryMembershipRepository.GetAllStudentsAsync
 -- Description: Returns a filtered page of students and applications.
 -- ==============================================================================
 
@@ -924,7 +919,6 @@ CREATE OR ALTER PROCEDURE usp_get_all_students_by_dormitory_id
     @p_floor           NVARCHAR(8),
     @p_created_from    DATETIME2(3),
     @p_month_starts_on DATE,
-    @p_now             DATETIME2(3),
     @p_sort_by         NVARCHAR(30),
     @p_sort_direction  NVARCHAR(4),
     @p_page            INT,
@@ -933,12 +927,13 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT u.id, u.first_name, u.last_name, u.email, u.is_email_verified, u.is_active, u.national_id_last_two,
-           m.status AS membership_status, m.room_number, m.requested_room_number, m.created_at, block.blocked_until,
-           counts.monthly_appointment_count, COUNT(*) OVER() AS total_count
+    SELECT m.id, m.user_id, m.dormitory_id, m.status, m.room_number, m.requested_room_number, m.reviewed_by_id, m.reviewed_at,
+           m.rejection_reason, m.card_number, m.card_key, m.created_at, m.updated_at, m.deleted_at,
+           u.first_name, u.last_name, u.email, u.is_email_verified, u.is_active, u.national_id_last_two, block.blocked_until,
+           counts.monthly_appointment_count
     FROM dormitory_memberships m
     JOIN users u ON u.id = m.user_id AND u.role = N'Student' AND u.deleted_at IS NULL
-    CROSS APPLY (VALUES (dbo.fn_get_blocked_until(u.id, @p_now))) block (blocked_until)
+    CROSS APPLY (VALUES (dbo.fn_get_blocked_until(u.id, SYSUTCDATETIME()))) block (blocked_until)
     CROSS APPLY
     (
         SELECT COUNT(*) AS monthly_appointment_count
@@ -973,78 +968,70 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      StudentRepository.GetByIdAsync
--- Description: Returns a student of a dormitory with the totals.
+-- Method:      DormitoryMembershipRepository.GetStudentAsync
+-- Description: Returns a student with the totals.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_get_student_by_id
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_now          DATETIME2(3)
+CREATE OR ALTER PROCEDURE usp_get_student_by_user_id
+    @p_user_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT u.id, u.first_name, u.last_name, u.email, u.is_email_verified, u.is_active, u.national_id_last_two,
-           m.status AS membership_status, m.room_number, m.requested_room_number, m.created_at, block.blocked_until,
-           reviewer.first_name AS reviewer_first_name, reviewer.last_name AS reviewer_last_name,
-           counts.total_count, counts.completed_count, counts.no_show_count
+    SELECT m.id, m.user_id, m.dormitory_id, m.status, m.room_number, m.requested_room_number, m.reviewed_by_id, m.reviewed_at,
+           m.rejection_reason, m.card_number, m.card_key, m.created_at, m.updated_at, m.deleted_at,
+           u.first_name, u.last_name, u.email, u.is_email_verified, u.is_active, u.national_id_last_two, block.blocked_until,
+           reviewer.first_name AS reviewer_first_name, reviewer.last_name AS reviewer_last_name, reviewer.email AS reviewer_email,
+           counts.total_appointment_count, counts.completed_appointment_count, counts.no_show_count
     FROM dormitory_memberships m
     JOIN users u ON u.id = m.user_id AND u.role = N'Student' AND u.deleted_at IS NULL
-    CROSS APPLY (VALUES (dbo.fn_get_blocked_until(u.id, @p_now))) block (blocked_until)
+    CROSS APPLY (VALUES (dbo.fn_get_blocked_until(u.id, SYSUTCDATETIME()))) block (blocked_until)
     LEFT JOIN users reviewer ON reviewer.id = m.reviewed_by_id
     CROSS APPLY
     (
-        SELECT COUNT(*) AS total_count, COUNT(IIF(s.status = N'Completed', 1, NULL)) AS completed_count,
+        SELECT COUNT(*) AS total_appointment_count, COUNT(IIF(s.status = N'Completed', 1, NULL)) AS completed_appointment_count,
                COUNT(IIF(s.status = N'NoShow', 1, NULL)) AS no_show_count
         FROM appointments a
-        CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, @p_now))) s (status)
+        CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
         WHERE a.user_id = u.id AND a.status <> N'Cancelled' AND a.deleted_at IS NULL
     ) counts
-    WHERE u.id = @p_id AND m.dormitory_id = @p_dormitory_id AND m.status IN (N'Pending', N'Approved') AND m.deleted_at IS NULL;
+    WHERE u.id = @p_user_id AND m.status IN (N'Pending', N'Approved') AND m.deleted_at IS NULL;
 END;
 GO
 
 -- ==============================================================================
--- Method:      StudentRepository.GetStatsByDormitoryIdAsync
--- Description: Returns the student counts of a dormitory by status.
+-- Method:      DormitoryMembershipRepository.GetStudentCountAsync
+-- Description: Returns the number of students, or of those with one status.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_get_student_stats_by_dormitory_id
+CREATE OR ALTER PROCEDURE usp_get_student_count_by_dormitory_id
     @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_now          DATETIME2(3)
+    @p_search       NVARCHAR(100),
+    @p_status       NVARCHAR(20),
+    @p_floor        NVARCHAR(8),
+    @p_created_from DATETIME2(3)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT COUNT(*) AS total_count, COUNT(IIF(m.status = N'Approved', 1, NULL)) AS approved_count,
-           COUNT(IIF(m.status = N'Pending', 1, NULL)) AS pending_count, COUNT(block.blocked_until) AS blocked_count,
-           MIN(IIF(m.status = N'Pending', m.created_at, NULL)) AS oldest_pending_at
+    SELECT COUNT(*)
     FROM dormitory_memberships m
     JOIN users u ON u.id = m.user_id AND u.role = N'Student' AND u.deleted_at IS NULL
-    CROSS APPLY (VALUES (dbo.fn_get_blocked_until(u.id, @p_now))) block (blocked_until)
-    WHERE m.dormitory_id = @p_dormitory_id AND m.status IN (N'Pending', N'Approved') AND m.deleted_at IS NULL;
+    CROSS APPLY (VALUES (dbo.fn_get_blocked_until(u.id, SYSUTCDATETIME()))) block (blocked_until)
+    WHERE m.dormitory_id = @p_dormitory_id AND m.status IN (N'Pending', N'Approved') AND m.deleted_at IS NULL
+      AND (@p_status IS NULL
+           OR (@p_status = N'Pending' AND m.status = N'Pending')
+           OR (@p_status = N'Approved' AND m.status = N'Approved' AND block.blocked_until IS NULL)
+           OR (@p_status = N'Blocked' AND m.status = N'Approved' AND block.blocked_until IS NOT NULL))
+      AND (@p_floor IS NULL OR (LEN(m.room_number) > 2 AND LEFT(m.room_number, LEN(m.room_number) - 2) = @p_floor))
+      AND (@p_created_from IS NULL OR m.created_at >= @p_created_from)
+      AND (@p_search IS NULL OR CHARINDEX(@p_search, CONCAT(u.first_name, N' ', u.last_name)) > 0
+           OR CHARINDEX(@p_search, u.email) > 0 OR m.room_number = @p_search);
 END;
 GO
 
 -- ==============================================================================
--- Method:      StudentRepository.GetBlockAsync
--- Description: Returns until when a student cannot book, or null.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_get_student_block
-    @p_user_id UNIQUEIDENTIFIER,
-    @p_now     DATETIME2(3)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT dbo.fn_get_blocked_until(@p_user_id, @p_now) AS blocked_until;
-END;
-GO
-
--- ==============================================================================
--- Method:      AttendantRepository.GetAllByDormitoryIdAsync
+-- Method:      DormitoryMembershipRepository.GetAllAttendantsAsync
 -- Description: Returns a page of the attendants with their cards.
 -- ==============================================================================
 
@@ -1059,10 +1046,10 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT u.id, u.first_name, u.last_name, u.email, u.is_active, u.last_login_at, u.created_at,
-           CAST(IIF(u.password_hash IS NULL, 0, 1) AS BIT) AS has_joined,
-           m.card_number, m.card_key, d.card_prefix, d.id AS dormitory_id, d.name AS dormitory_name,
-           COUNT(*) OVER() AS total_count
+    SELECT m.id, m.user_id, m.dormitory_id, m.status, m.room_number, m.requested_room_number, m.reviewed_by_id, m.reviewed_at,
+           m.rejection_reason, m.card_number, m.card_key, m.created_at, m.updated_at, m.deleted_at,
+           u.first_name, u.last_name, u.email, u.is_active, u.last_login_at, u.created_at AS user_created_at,
+           CAST(IIF(u.password_hash IS NULL, 0, 1) AS BIT) AS has_joined, d.card_prefix, d.name AS dormitory_name
     FROM dormitory_memberships m
     JOIN users u ON u.id = m.user_id AND u.role = N'LaundryAttendant' AND u.deleted_at IS NULL
     JOIN dormitories d ON d.id = m.dormitory_id
@@ -1083,29 +1070,49 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      AttendantRepository.GetByIdAsync
--- Description: Returns an attendant of a dormitory with the card.
+-- Method:      DormitoryMembershipRepository.GetAttendantCountAsync
+-- Description: Returns the number of attendants that match the search.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_get_attendant_by_id
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER
+CREATE OR ALTER PROCEDURE usp_get_attendant_count_by_dormitory_id
+    @p_dormitory_id UNIQUEIDENTIFIER,
+    @p_search       NVARCHAR(100)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT u.id, u.first_name, u.last_name, u.email, u.is_active, u.last_login_at, u.created_at,
-           CAST(IIF(u.password_hash IS NULL, 0, 1) AS BIT) AS has_joined,
-           m.card_number, m.card_key, d.card_prefix, d.id AS dormitory_id, d.name AS dormitory_name
+    SELECT COUNT(*)
     FROM dormitory_memberships m
     JOIN users u ON u.id = m.user_id AND u.role = N'LaundryAttendant' AND u.deleted_at IS NULL
-    JOIN dormitories d ON d.id = m.dormitory_id
-    WHERE u.id = @p_id AND m.dormitory_id = @p_dormitory_id AND m.status = N'Approved' AND m.deleted_at IS NULL;
+    WHERE m.dormitory_id = @p_dormitory_id AND m.status = N'Approved' AND m.deleted_at IS NULL
+      AND (@p_search IS NULL OR CHARINDEX(@p_search, CONCAT(u.first_name, N' ', u.last_name)) > 0 OR CHARINDEX(@p_search, u.email) > 0);
 END;
 GO
 
 -- ==============================================================================
--- Method:      AttendantRepository.GetByCardKeyAsync
+-- Method:      DormitoryMembershipRepository.GetAttendantAsync
+-- Description: Returns an attendant with the card.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_attendant_by_user_id
+    @p_user_id UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT m.id, m.user_id, m.dormitory_id, m.status, m.room_number, m.requested_room_number, m.reviewed_by_id, m.reviewed_at,
+           m.rejection_reason, m.card_number, m.card_key, m.created_at, m.updated_at, m.deleted_at,
+           u.first_name, u.last_name, u.email, u.is_active, u.last_login_at, u.created_at AS user_created_at,
+           CAST(IIF(u.password_hash IS NULL, 0, 1) AS BIT) AS has_joined, d.card_prefix, d.name AS dormitory_name
+    FROM dormitory_memberships m
+    JOIN users u ON u.id = m.user_id AND u.role = N'LaundryAttendant' AND u.deleted_at IS NULL
+    JOIN dormitories d ON d.id = m.dormitory_id
+    WHERE u.id = @p_user_id AND m.status = N'Approved' AND m.deleted_at IS NULL;
+END;
+GO
+
+-- ==============================================================================
+-- Method:      DormitoryMembershipRepository.GetAttendantByCardKeyAsync
 -- Description: Returns the attendant whose card is still valid.
 -- ==============================================================================
 
@@ -1115,9 +1122,10 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT u.id, u.first_name, u.last_name, u.email, u.is_active, u.last_login_at, u.created_at,
-           CAST(IIF(u.password_hash IS NULL, 0, 1) AS BIT) AS has_joined,
-           m.card_number, m.card_key, d.card_prefix, d.id AS dormitory_id, d.name AS dormitory_name
+    SELECT m.id, m.user_id, m.dormitory_id, m.status, m.room_number, m.requested_room_number, m.reviewed_by_id, m.reviewed_at,
+           m.rejection_reason, m.card_number, m.card_key, m.created_at, m.updated_at, m.deleted_at,
+           u.first_name, u.last_name, u.email, u.is_active, u.last_login_at, u.created_at AS user_created_at,
+           CAST(IIF(u.password_hash IS NULL, 0, 1) AS BIT) AS has_joined, d.card_prefix, d.name AS dormitory_name
     FROM dormitory_memberships m
     JOIN users u ON u.id = m.user_id AND u.role = N'LaundryAttendant' AND u.deleted_at IS NULL
     JOIN dormitories d ON d.id = m.dormitory_id
@@ -1160,12 +1168,11 @@ GO
 
 -- ==============================================================================
 -- Method:      LaundryRoomRepository.GetByIdAsync
--- Description: Returns a laundry room of a dormitory.
+-- Description: Returns a laundry room with its machine counts.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_laundry_room_by_id
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1182,7 +1189,7 @@ BEGIN
         FROM machines ma
         WHERE ma.laundry_room_id = r.id AND ma.deleted_at IS NULL
     ) counts
-    WHERE r.id = @p_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL;
+    WHERE r.id = @p_id AND r.deleted_at IS NULL;
 END;
 GO
 
@@ -1192,6 +1199,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_laundry_room
+    @p_id           UNIQUEIDENTIFIER,
     @p_dormitory_id UNIQUEIDENTIFIER,
     @p_name         NVARCHAR(100),
     @p_column_count TINYINT,
@@ -1200,13 +1208,13 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO laundry_rooms (dormitory_id, name, column_count, row_count)
+    INSERT INTO laundry_rooms (id, dormitory_id, name, column_count, row_count)
     OUTPUT inserted.id, inserted.dormitory_id, inserted.name, inserted.is_active, inserted.column_count,
            inserted.row_count, inserted.wash_duration_minutes, inserted.dry_duration_minutes,
            inserted.max_days_ahead, inserted.daily_limit, inserted.cancel_limit_minutes,
            inserted.check_in_before_minutes, inserted.check_in_after_minutes, inserted.created_at,
            inserted.updated_at, inserted.deleted_at
-    VALUES (@p_dormitory_id, @p_name, @p_column_count, @p_row_count);
+    VALUES (@p_id, @p_dormitory_id, @p_name, @p_column_count, @p_row_count);
 END;
 GO
 
@@ -1217,7 +1225,6 @@ GO
 
 CREATE OR ALTER PROCEDURE usp_update_laundry_room
     @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
     @p_name         NVARCHAR(100),
     @p_is_active    BIT,
     @p_column_count TINYINT,
@@ -1237,7 +1244,7 @@ BEGIN
            inserted.max_days_ahead, inserted.daily_limit, inserted.cancel_limit_minutes,
            inserted.check_in_before_minutes, inserted.check_in_after_minutes, inserted.created_at,
            inserted.updated_at, inserted.deleted_at
-    WHERE id = @p_id AND dormitory_id = @p_dormitory_id AND deleted_at IS NULL;
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
@@ -1248,7 +1255,6 @@ GO
 
 CREATE OR ALTER PROCEDURE usp_update_laundry_room_rules
     @p_id                      UNIQUEIDENTIFIER,
-    @p_dormitory_id            UNIQUEIDENTIFIER,
     @p_wash_duration_minutes   SMALLINT,
     @p_dry_duration_minutes    SMALLINT,
     @p_max_days_ahead          TINYINT,
@@ -1274,7 +1280,7 @@ BEGIN
            inserted.max_days_ahead, inserted.daily_limit, inserted.cancel_limit_minutes,
            inserted.check_in_before_minutes, inserted.check_in_after_minutes, inserted.created_at,
            inserted.updated_at, inserted.deleted_at
-    WHERE id = @p_id AND dormitory_id = @p_dormitory_id AND deleted_at IS NULL;
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
@@ -1284,29 +1290,25 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_delete_laundry_room
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_now          DATETIME2(3)
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     IF EXISTS (SELECT 1 FROM appointments a WITH (UPDLOCK, HOLDLOCK)
                JOIN machines ma ON ma.id = a.machine_id
-               JOIN laundry_rooms r ON r.id = ma.laundry_room_id AND r.dormitory_id = @p_dormitory_id
-               WHERE ma.laundry_room_id = @p_id AND a.status IN (N'Booked', N'CheckedIn') AND a.ends_at > @p_now AND a.deleted_at IS NULL)
+               WHERE ma.laundry_room_id = @p_id AND a.status IN (N'Booked', N'CheckedIn') AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL)
     BEGIN
         THROW 51000, N'chk_laundry_rooms_has_appointments', 1;
     END;
 
     UPDATE laundry_rooms
-    SET deleted_at = @p_now, updated_at = @p_now
-    WHERE id = @p_id AND dormitory_id = @p_dormitory_id AND deleted_at IS NULL;
+    SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
+    WHERE id = @p_id AND deleted_at IS NULL;
 
     UPDATE machines
-    SET deleted_at = @p_now, updated_at = @p_now
-    WHERE laundry_room_id = @p_id AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = @p_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NOT NULL);
+    SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
+    WHERE laundry_room_id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
@@ -1316,45 +1318,51 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_all_laundry_room_hours_by_laundry_room_id
-    @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER
+    @p_laundry_room_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     SELECT t.id, t.laundry_room_id, t.day_of_week, t.opens_at, t.closes_at, t.created_at, t.updated_at, t.deleted_at
     FROM laundry_room_hours t
-    JOIN laundry_rooms r ON r.id = t.laundry_room_id AND r.deleted_at IS NULL
-    WHERE t.laundry_room_id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND t.deleted_at IS NULL
+    WHERE t.laundry_room_id = @p_laundry_room_id AND t.deleted_at IS NULL
     ORDER BY t.day_of_week;
 END;
 GO
 
 -- ==============================================================================
--- Method:      LaundryRoomHourRepository.ReplaceAsync
--- Description: Replaces the hours; JSON of dayOfWeek, opensAt, closesAt.
+-- Method:      LaundryRoomHourRepository.DeleteByLaundryRoomIdAsync
+-- Description: Removes the opening hours of a laundry room.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_replace_laundry_room_hours
-    @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER,
-    @p_hours           NVARCHAR(MAX)
+CREATE OR ALTER PROCEDURE usp_delete_laundry_room_hours_by_laundry_room_id
+    @p_laundry_room_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE laundry_room_hours
     SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
-    WHERE laundry_room_id = @p_laundry_room_id AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    WHERE laundry_room_id = @p_laundry_room_id AND deleted_at IS NULL;
+END;
+GO
 
-    INSERT INTO laundry_room_hours (laundry_room_id, day_of_week, opens_at, closes_at)
-    OUTPUT inserted.id, inserted.laundry_room_id, inserted.day_of_week, inserted.opens_at, inserted.closes_at,
-           inserted.created_at, inserted.updated_at, inserted.deleted_at
-    SELECT @p_laundry_room_id, j.day_of_week, j.opens_at, j.closes_at
+-- ==============================================================================
+-- Method:      LaundryRoomHourRepository.BulkCreateAsync
+-- Description: Inserts the hours of a room at once from a JSON list.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_bulk_insert_laundry_room_hours
+    @p_hours NVARCHAR(MAX)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO laundry_room_hours (id, laundry_room_id, day_of_week, opens_at, closes_at)
+    SELECT j.id, j.laundry_room_id, j.day_of_week, j.opens_at, j.closes_at
     FROM OPENJSON(@p_hours)
-    WITH (day_of_week TINYINT '$.dayOfWeek', opens_at TIME(0) '$.opensAt', closes_at TIME(0) '$.closesAt') j
-    WHERE EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    WITH (id UNIQUEIDENTIFIER '$.id', laundry_room_id UNIQUEIDENTIFIER '$.laundryRoomId', day_of_week TINYINT '$.dayOfWeek',
+          opens_at TIME(0) '$.opensAt', closes_at TIME(0) '$.closesAt') j;
 END;
 GO
 
@@ -1365,7 +1373,6 @@ GO
 
 CREATE OR ALTER PROCEDURE usp_get_all_laundry_room_closures_by_laundry_room_id
     @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER,
     @p_from_date       DATE
 AS
 BEGIN
@@ -1373,8 +1380,7 @@ BEGIN
 
     SELECT t.id, t.laundry_room_id, t.closed_on, t.reason, t.created_at, t.updated_at, t.deleted_at
     FROM laundry_room_closures t
-    JOIN laundry_rooms r ON r.id = t.laundry_room_id AND r.deleted_at IS NULL
-    WHERE t.laundry_room_id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND t.deleted_at IS NULL AND t.closed_on >= @p_from_date
+    WHERE t.laundry_room_id = @p_laundry_room_id AND t.deleted_at IS NULL AND t.closed_on >= @p_from_date
     ORDER BY t.closed_on;
 END;
 GO
@@ -1385,19 +1391,18 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_laundry_room_closure
+    @p_id              UNIQUEIDENTIFIER,
     @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER,
     @p_closed_on       DATE,
     @p_reason          NVARCHAR(200)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO laundry_room_closures (laundry_room_id, closed_on, reason)
+    INSERT INTO laundry_room_closures (id, laundry_room_id, closed_on, reason)
     OUTPUT inserted.id, inserted.laundry_room_id, inserted.closed_on, inserted.reason, inserted.created_at,
            inserted.updated_at, inserted.deleted_at
-    SELECT @p_laundry_room_id, @p_closed_on, @p_reason
-    WHERE EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    VALUES (@p_id, @p_laundry_room_id, @p_closed_on, @p_reason);
 END;
 GO
 
@@ -1407,10 +1412,9 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_laundry_room_closure
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_closed_on    DATE,
-    @p_reason       NVARCHAR(200)
+    @p_id        UNIQUEIDENTIFIER,
+    @p_closed_on DATE,
+    @p_reason    NVARCHAR(200)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1421,8 +1425,7 @@ BEGIN
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.laundry_room_id, inserted.closed_on, inserted.reason, inserted.created_at,
            inserted.updated_at, inserted.deleted_at
-    WHERE id = @p_id AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = laundry_room_closures.laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
@@ -1432,16 +1435,14 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_delete_laundry_room_closure
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE laundry_room_closures
     SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
-    WHERE id = @p_id AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = laundry_room_closures.laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
@@ -1451,8 +1452,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_all_machines_by_laundry_room_id
-    @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER
+    @p_laundry_room_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1460,30 +1460,28 @@ BEGIN
     SELECT t.id, t.laundry_room_id, t.code, t.type, t.status, t.brand_model, t.capacity_kg, t.note, t.column_index,
            t.row_index, t.stack_level, t.created_at, t.updated_at, t.deleted_at
     FROM machines t
-    JOIN laundry_rooms r ON r.id = t.laundry_room_id AND r.deleted_at IS NULL
-    WHERE t.laundry_room_id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND t.deleted_at IS NULL
+    WHERE t.laundry_room_id = @p_laundry_room_id AND t.deleted_at IS NULL
     ORDER BY t.type DESC, LEN(t.code), t.code;
 END;
 GO
 
 -- ==============================================================================
 -- Method:      MachineRepository.GetByIdAsync
--- Description: Returns a machine of a dormitory with its room name.
+-- Description: Returns a machine with its room.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_machine_by_id
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     SELECT t.id, t.laundry_room_id, t.code, t.type, t.status, t.brand_model, t.capacity_kg, t.note, t.column_index,
            t.row_index, t.stack_level, t.created_at, t.updated_at, t.deleted_at,
-           r.name AS laundry_room_name
+           r.dormitory_id, r.name AS laundry_room_name
     FROM machines t
     JOIN laundry_rooms r ON r.id = t.laundry_room_id AND r.deleted_at IS NULL
-    WHERE t.id = @p_id AND r.dormitory_id = @p_dormitory_id AND t.deleted_at IS NULL;
+    WHERE t.id = @p_id AND t.deleted_at IS NULL;
 END;
 GO
 
@@ -1493,8 +1491,8 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_machine
+    @p_id              UNIQUEIDENTIFIER,
     @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER,
     @p_code            NVARCHAR(10),
     @p_type            NVARCHAR(20),
     @p_status          NVARCHAR(20),
@@ -1508,13 +1506,12 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO machines (laundry_room_id, code, type, status, brand_model, capacity_kg, note, column_index, row_index, stack_level)
+    INSERT INTO machines (id, laundry_room_id, code, type, status, brand_model, capacity_kg, note, column_index, row_index, stack_level)
     OUTPUT inserted.id, inserted.laundry_room_id, inserted.code, inserted.type, inserted.status,
            inserted.brand_model, inserted.capacity_kg, inserted.note, inserted.column_index, inserted.row_index,
            inserted.stack_level, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    SELECT @p_laundry_room_id, @p_code, @p_type, @p_status, @p_brand_model, @p_capacity_kg, @p_note, @p_column_index, @p_row_index,
-           @p_stack_level
-    WHERE EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    VALUES (@p_id, @p_laundry_room_id, @p_code, @p_type, @p_status, @p_brand_model, @p_capacity_kg, @p_note, @p_column_index, @p_row_index,
+            @p_stack_level);
 END;
 GO
 
@@ -1524,14 +1521,13 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_machine
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_code         NVARCHAR(10),
-    @p_type         NVARCHAR(20),
-    @p_status       NVARCHAR(20),
-    @p_brand_model  NVARCHAR(100),
-    @p_capacity_kg  TINYINT,
-    @p_note         NVARCHAR(500)
+    @p_id          UNIQUEIDENTIFIER,
+    @p_code        NVARCHAR(10),
+    @p_type        NVARCHAR(20),
+    @p_status      NVARCHAR(20),
+    @p_brand_model NVARCHAR(100),
+    @p_capacity_kg TINYINT,
+    @p_note        NVARCHAR(500)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1547,8 +1543,7 @@ BEGIN
     OUTPUT inserted.id, inserted.laundry_room_id, inserted.code, inserted.type, inserted.status,
            inserted.brand_model, inserted.capacity_kg, inserted.note, inserted.column_index, inserted.row_index,
            inserted.stack_level, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    WHERE id = @p_id AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = machines.laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
@@ -1558,9 +1553,8 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_machine_status
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_status       NVARCHAR(20)
+    @p_id     UNIQUEIDENTIFIER,
+    @p_status NVARCHAR(20)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1571,20 +1565,17 @@ BEGIN
     OUTPUT inserted.id, inserted.laundry_room_id, inserted.code, inserted.type, inserted.status,
            inserted.brand_model, inserted.capacity_kg, inserted.note, inserted.column_index, inserted.row_index,
            inserted.stack_level, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    WHERE id = @p_id AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = machines.laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
 -- ==============================================================================
--- Method:      MachineRepository.UpdatePositionsAsync
--- Description: Moves machines at once; JSON of id and the position.
+-- Method:      MachineRepository.BulkUpdateAsync
+-- Description: Moves machines at once from a JSON list.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_update_machine_positions
-    @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER,
-    @p_positions       NVARCHAR(MAX)
+CREATE OR ALTER PROCEDURE usp_bulk_update_machines
+    @p_machines NVARCHAR(MAX)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1594,15 +1585,11 @@ BEGIN
         row_index = j.row_index,
         stack_level = j.stack_level,
         updated_at = SYSUTCDATETIME()
-    OUTPUT inserted.id, inserted.laundry_room_id, inserted.code, inserted.type, inserted.status,
-           inserted.brand_model, inserted.capacity_kg, inserted.note, inserted.column_index, inserted.row_index,
-           inserted.stack_level, inserted.created_at, inserted.updated_at, inserted.deleted_at
     FROM machines
-    JOIN OPENJSON(@p_positions)
+    JOIN OPENJSON(@p_machines)
     WITH (id UNIQUEIDENTIFIER '$.id', column_index TINYINT '$.columnIndex', row_index TINYINT '$.rowIndex', stack_level TINYINT '$.stackLevel') j
         ON j.id = machines.id
-    WHERE machines.laundry_room_id = @p_laundry_room_id AND machines.deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    WHERE machines.deleted_at IS NULL;
 END;
 GO
 
@@ -1612,25 +1599,20 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_delete_machine
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_now          DATETIME2(3)
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     IF EXISTS (SELECT 1 FROM appointments a WITH (UPDLOCK, HOLDLOCK)
-               JOIN machines ma ON ma.id = a.machine_id
-               JOIN laundry_rooms r ON r.id = ma.laundry_room_id AND r.dormitory_id = @p_dormitory_id
-               WHERE ma.id = @p_id AND a.status IN (N'Booked', N'CheckedIn') AND a.ends_at > @p_now AND a.deleted_at IS NULL)
+               WHERE a.machine_id = @p_id AND a.status IN (N'Booked', N'CheckedIn') AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL)
     BEGIN
         THROW 51000, N'chk_machines_has_appointments', 1;
     END;
 
     UPDATE machines
-    SET deleted_at = @p_now, updated_at = @p_now
-    WHERE id = @p_id AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = machines.laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
@@ -1640,8 +1622,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_all_layout_items_by_laundry_room_id
-    @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER
+    @p_laundry_room_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1649,38 +1630,44 @@ BEGIN
     SELECT t.id, t.laundry_room_id, t.type, t.column_index, t.row_index, t.wall, t.wall_index, t.created_at,
            t.updated_at, t.deleted_at
     FROM layout_items t
-    JOIN laundry_rooms r ON r.id = t.laundry_room_id AND r.deleted_at IS NULL
-    WHERE t.laundry_room_id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND t.deleted_at IS NULL
+    WHERE t.laundry_room_id = @p_laundry_room_id AND t.deleted_at IS NULL
     ORDER BY t.type, t.id;
 END;
 GO
 
 -- ==============================================================================
--- Method:      LayoutItemRepository.ReplaceAsync
--- Description: Replaces the items; JSON of type and the position.
+-- Method:      LayoutItemRepository.DeleteByLaundryRoomIdAsync
+-- Description: Removes the tables, doors and windows of a room.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_replace_layout_items
-    @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER,
-    @p_items           NVARCHAR(MAX)
+CREATE OR ALTER PROCEDURE usp_delete_layout_items_by_laundry_room_id
+    @p_laundry_room_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE layout_items
     SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
-    WHERE laundry_room_id = @p_laundry_room_id AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    WHERE laundry_room_id = @p_laundry_room_id AND deleted_at IS NULL;
+END;
+GO
 
-    INSERT INTO layout_items (laundry_room_id, type, column_index, row_index, wall, wall_index)
-    OUTPUT inserted.id, inserted.laundry_room_id, inserted.type, inserted.column_index, inserted.row_index,
-           inserted.wall, inserted.wall_index, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    SELECT @p_laundry_room_id, j.type, j.column_index, j.row_index, j.wall, j.wall_index
+-- ==============================================================================
+-- Method:      LayoutItemRepository.BulkCreateAsync
+-- Description: Inserts the items of a room at once from a JSON list.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_bulk_insert_layout_items
+    @p_items NVARCHAR(MAX)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO layout_items (id, laundry_room_id, type, column_index, row_index, wall, wall_index)
+    SELECT j.id, j.laundry_room_id, j.type, j.column_index, j.row_index, j.wall, j.wall_index
     FROM OPENJSON(@p_items)
-    WITH (type NVARCHAR(20) '$.type', column_index TINYINT '$.columnIndex', row_index TINYINT '$.rowIndex',
-          wall NVARCHAR(10) '$.wall', wall_index TINYINT '$.wallIndex') j
-    WHERE EXISTS (SELECT 1 FROM laundry_rooms r WHERE r.id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL);
+    WITH (id UNIQUEIDENTIFIER '$.id', laundry_room_id UNIQUEIDENTIFIER '$.laundryRoomId', type NVARCHAR(20) '$.type',
+          column_index TINYINT '$.columnIndex', row_index TINYINT '$.rowIndex', wall NVARCHAR(10) '$.wall', wall_index TINYINT '$.wallIndex') j;
 END;
 GO
 
@@ -1690,7 +1677,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_machine_fault
-    @p_dormitory_id   UNIQUEIDENTIFIER,
+    @p_id             UNIQUEIDENTIFIER,
     @p_machine_id     UNIQUEIDENTIFIER,
     @p_reported_by_id UNIQUEIDENTIFIER,
     @p_problem        NVARCHAR(20),
@@ -1699,13 +1686,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO machine_faults (machine_id, reported_by_id, problem, description)
+    INSERT INTO machine_faults (id, machine_id, reported_by_id, problem, description)
     OUTPUT inserted.id, inserted.machine_id, inserted.reported_by_id, inserted.problem, inserted.description,
            inserted.status, inserted.resolved_by_id, inserted.resolved_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
-    SELECT @p_machine_id, @p_reported_by_id, @p_problem, @p_description
-    WHERE EXISTS (SELECT 1 FROM machines ma JOIN laundry_rooms r ON r.id = ma.laundry_room_id
-                  WHERE ma.id = @p_machine_id AND r.dormitory_id = @p_dormitory_id AND ma.deleted_at IS NULL);
+    VALUES (@p_id, @p_machine_id, @p_reported_by_id, @p_problem, @p_description);
 END;
 GO
 
@@ -1715,11 +1700,9 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_machine_fault_status
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_status       NVARCHAR(20),
-    @p_user_id      UNIQUEIDENTIFIER,
-    @p_now          DATETIME2(3)
+    @p_id      UNIQUEIDENTIFIER,
+    @p_status  NVARCHAR(20),
+    @p_user_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1727,14 +1710,12 @@ BEGIN
     UPDATE machine_faults
     SET status = @p_status,
         resolved_by_id = IIF(@p_status = N'Resolved', @p_user_id, NULL),
-        resolved_at = IIF(@p_status = N'Resolved', @p_now, NULL),
+        resolved_at = IIF(@p_status = N'Resolved', SYSUTCDATETIME(), NULL),
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.machine_id, inserted.reported_by_id, inserted.problem, inserted.description,
            inserted.status, inserted.resolved_by_id, inserted.resolved_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
-    WHERE id = @p_id AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM machines ma JOIN laundry_rooms r ON r.id = ma.laundry_room_id
-                  WHERE ma.id = machine_faults.machine_id AND r.dormitory_id = @p_dormitory_id);
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
@@ -1757,8 +1738,7 @@ BEGIN
     SELECT f.id, f.machine_id, f.reported_by_id, f.problem, f.description, f.status, f.resolved_by_id,
            f.resolved_at, f.created_at, f.updated_at, f.deleted_at,
            ma.code AS machine_code, ma.type AS machine_type, r.name AS laundry_room_name,
-           u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
-           COUNT(*) OVER() AS total_count
+           u.first_name AS reporter_first_name, u.last_name AS reporter_last_name
     FROM machine_faults f
     JOIN machines ma ON ma.id = f.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
@@ -1779,26 +1759,46 @@ END;
 GO
 
 -- ==============================================================================
+-- Method:      MachineFaultRepository.GetCountByDormitoryIdAsync
+-- Description: Returns the number of faults that match the filters.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_machine_fault_count_by_dormitory_id
+    @p_dormitory_id UNIQUEIDENTIFIER,
+    @p_status       NVARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*)
+    FROM machine_faults f
+    JOIN machines ma ON ma.id = f.machine_id
+    JOIN laundry_rooms r ON r.id = ma.laundry_room_id
+    WHERE r.dormitory_id = @p_dormitory_id AND f.deleted_at IS NULL
+      AND (@p_status IS NULL OR f.status = @p_status);
+END;
+GO
+
+-- ==============================================================================
 -- Method:      MachineFaultRepository.GetByIdAsync
--- Description: Returns a fault of a dormitory.
+-- Description: Returns a fault with its machine and room.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_machine_fault_by_id
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     SELECT f.id, f.machine_id, f.reported_by_id, f.problem, f.description, f.status, f.resolved_by_id,
            f.resolved_at, f.created_at, f.updated_at, f.deleted_at,
-           ma.code AS machine_code, ma.type AS machine_type, r.name AS laundry_room_name,
+           ma.code AS machine_code, ma.type AS machine_type, r.dormitory_id, r.name AS laundry_room_name,
            u.first_name AS reporter_first_name, u.last_name AS reporter_last_name
     FROM machine_faults f
     JOIN machines ma ON ma.id = f.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
     JOIN users u ON u.id = f.reported_by_id
-    WHERE r.dormitory_id = @p_dormitory_id AND f.deleted_at IS NULL AND f.id = @p_id;
+    WHERE f.id = @p_id AND f.deleted_at IS NULL;
 END;
 GO
 
@@ -1808,9 +1808,9 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_appointment
+    @p_id                 UNIQUEIDENTIFIER,
     @p_user_id            UNIQUEIDENTIFIER,
     @p_machine_id         UNIQUEIDENTIFIER,
-    @p_dormitory_id       UNIQUEIDENTIFIER,
     @p_local_date         DATE,
     @p_starts_at          DATETIME2(3),
     @p_ends_at            DATETIME2(3),
@@ -1818,8 +1818,7 @@ CREATE OR ALTER PROCEDURE usp_insert_appointment
     @p_check_in_opens_at  DATETIME2(3),
     @p_check_in_closes_at DATETIME2(3),
     @p_ticket_key         NVARCHAR(64),
-    @p_ticket_code        NVARCHAR(8),
-    @p_now                DATETIME2(3)
+    @p_ticket_code        NVARCHAR(8)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1853,21 +1852,23 @@ BEGIN
     (
         SELECT 1
         FROM users u WITH (UPDLOCK, HOLDLOCK)
-        JOIN dormitory_memberships m ON m.user_id = u.id AND m.dormitory_id = @p_dormitory_id AND m.status = N'Approved' AND m.deleted_at IS NULL
+        JOIN dormitory_memberships m ON m.user_id = u.id AND m.status = N'Approved' AND m.deleted_at IS NULL
+        JOIN laundry_rooms r ON r.dormitory_id = m.dormitory_id
+        JOIN machines ma ON ma.laundry_room_id = r.id AND ma.id = @p_machine_id
         WHERE u.id = @p_user_id AND u.is_active = 1 AND u.deleted_at IS NULL
     )
     BEGIN
         THROW 51000, N'chk_appointments_membership', 1;
     END;
 
-    IF dbo.fn_get_blocked_until(@p_user_id, @p_now) IS NOT NULL
+    IF dbo.fn_get_blocked_until(@p_user_id, SYSUTCDATETIME()) IS NOT NULL
     BEGIN
         THROW 51000, N'chk_appointments_blocked', 1;
     END;
 
     SELECT @type = ma.type, @daily_limit = r.daily_limit
     FROM machines ma WITH (UPDLOCK, HOLDLOCK)
-    JOIN laundry_rooms r ON r.id = ma.laundry_room_id AND r.dormitory_id = @p_dormitory_id AND r.is_active = 1 AND r.deleted_at IS NULL
+    JOIN laundry_rooms r ON r.id = ma.laundry_room_id AND r.is_active = 1 AND r.deleted_at IS NULL
     WHERE ma.id = @p_machine_id AND ma.status = N'Available' AND ma.deleted_at IS NULL;
 
     IF @type IS NULL
@@ -1890,7 +1891,7 @@ BEGIN
         THROW 51000, N'chk_appointments_daily_limit', 1;
     END;
 
-    INSERT INTO appointments (user_id, machine_id, local_date, starts_at, ends_at, cancel_until, check_in_opens_at, check_in_closes_at,
+    INSERT INTO appointments (id, user_id, machine_id, local_date, starts_at, ends_at, cancel_until, check_in_opens_at, check_in_closes_at,
                               ticket_key, ticket_code)
     OUTPUT inserted.id, inserted.user_id, inserted.machine_id, inserted.local_date, inserted.starts_at,
            inserted.ends_at, inserted.cancel_until, inserted.check_in_opens_at, inserted.check_in_closes_at,
@@ -1898,7 +1899,7 @@ BEGIN
            inserted.checked_in_by_id, inserted.cancelled_at, inserted.cancelled_by_id, inserted.cancellation_reason,
            inserted.created_at, inserted.updated_at, inserted.deleted_at
     INTO @appointments
-    VALUES (@p_user_id, @p_machine_id, @p_local_date, @p_starts_at, @p_ends_at, @p_cancel_until, @p_check_in_opens_at, @p_check_in_closes_at,
+    VALUES (@p_id, @p_user_id, @p_machine_id, @p_local_date, @p_starts_at, @p_ends_at, @p_cancel_until, @p_check_in_opens_at, @p_check_in_closes_at,
             @p_ticket_key, @p_ticket_code);
 
     INSERT INTO appointment_status_logs (appointment_id, status, changed_by_id)
@@ -1914,13 +1915,11 @@ GO
 
 -- ==============================================================================
 -- Method:      AppointmentRepository.GetByIdAsync
--- Description: Returns an appointment of a dormitory with its ticket.
+-- Description: Returns an appointment with its ticket.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_appointment_by_id
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_now          DATETIME2(3)
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1932,13 +1931,13 @@ BEGIN
            r.id AS laundry_room_id, r.name AS laundry_room_name, d.id AS dormitory_id, d.name AS dormitory_name,
            u.first_name, u.last_name, u.email, m.room_number
     FROM appointments a
-    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, @p_now))) s (status)
+    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
     JOIN machines ma ON ma.id = a.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
     JOIN dormitories d ON d.id = r.dormitory_id
     JOIN users u ON u.id = a.user_id
     LEFT JOIN dormitory_memberships m ON m.user_id = u.id AND m.dormitory_id = d.id AND m.status = N'Approved' AND m.deleted_at IS NULL
-    WHERE a.id = @p_id AND r.dormitory_id = @p_dormitory_id AND a.deleted_at IS NULL;
+    WHERE a.id = @p_id AND a.deleted_at IS NULL;
 END;
 GO
 
@@ -1949,8 +1948,7 @@ GO
 
 CREATE OR ALTER PROCEDURE usp_get_appointment_by_ticket_key
     @p_ticket_key   NVARCHAR(64),
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_now          DATETIME2(3)
+    @p_dormitory_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1962,7 +1960,7 @@ BEGIN
            r.id AS laundry_room_id, r.name AS laundry_room_name, d.id AS dormitory_id, d.name AS dormitory_name,
            u.first_name, u.last_name, u.email, m.room_number
     FROM appointments a
-    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, @p_now))) s (status)
+    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
     JOIN machines ma ON ma.id = a.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
     JOIN dormitories d ON d.id = r.dormitory_id
@@ -1979,8 +1977,7 @@ GO
 
 CREATE OR ALTER PROCEDURE usp_get_appointment_by_ticket_code
     @p_ticket_code  NVARCHAR(8),
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_now          DATETIME2(3)
+    @p_dormitory_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1992,7 +1989,7 @@ BEGIN
            r.id AS laundry_room_id, r.name AS laundry_room_name, d.id AS dormitory_id, d.name AS dormitory_name,
            u.first_name, u.last_name, u.email, m.room_number
     FROM appointments a
-    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, @p_now))) s (status)
+    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
     JOIN machines ma ON ma.id = a.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
     JOIN dormitories d ON d.id = r.dormitory_id
@@ -2011,7 +2008,6 @@ CREATE OR ALTER PROCEDURE usp_get_all_appointments_by_user_id
     @p_user_id     UNIQUEIDENTIFIER,
     @p_is_upcoming BIT,
     @p_status      NVARCHAR(20),
-    @p_now         DATETIME2(3),
     @p_page        INT,
     @p_page_size   INT
 AS
@@ -2023,10 +2019,9 @@ BEGIN
            a.cancelled_by_id, a.cancellation_reason, a.created_at, a.updated_at, a.deleted_at,
            s.status, ma.code AS machine_code, ma.type AS machine_type, ma.stack_level AS machine_stack_level,
            r.id AS laundry_room_id, r.name AS laundry_room_name, d.id AS dormitory_id, d.name AS dormitory_name,
-           u.first_name, u.last_name, u.email, m.room_number,
-           COUNT(*) OVER() AS total_count
+           u.first_name, u.last_name, u.email, m.room_number
     FROM appointments a
-    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, @p_now))) s (status)
+    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
     JOIN machines ma ON ma.id = a.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
     JOIN dormitories d ON d.id = r.dormitory_id
@@ -2042,6 +2037,29 @@ END;
 GO
 
 -- ==============================================================================
+-- Method:      AppointmentRepository.GetCountByUserIdAsync
+-- Description: Returns the number of bookings of a user.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_appointment_count_by_user_id
+    @p_user_id     UNIQUEIDENTIFIER,
+    @p_is_upcoming BIT,
+    @p_status      NVARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*)
+    FROM appointments a
+    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
+    CROSS APPLY (VALUES (CAST(IIF(s.status IN (N'Booked', N'CheckedIn'), 1, 0) AS BIT))) state (is_upcoming)
+    WHERE a.user_id = @p_user_id AND a.deleted_at IS NULL
+      AND (@p_is_upcoming IS NULL OR state.is_upcoming = @p_is_upcoming)
+      AND (@p_status IS NULL OR s.status = @p_status);
+END;
+GO
+
+-- ==============================================================================
 -- Method:      AppointmentRepository.GetAllByDormitoryIdAsync
 -- Description: Returns a filtered page of the bookings of a dormitory.
 -- ==============================================================================
@@ -2053,7 +2071,6 @@ CREATE OR ALTER PROCEDURE usp_get_all_appointments_by_dormitory_id
     @p_date_from       DATE,
     @p_date_to         DATE,
     @p_status          NVARCHAR(20),
-    @p_now             DATETIME2(3),
     @p_sort_by         NVARCHAR(30),
     @p_sort_direction  NVARCHAR(4),
     @p_page            INT,
@@ -2067,10 +2084,9 @@ BEGIN
            a.cancelled_by_id, a.cancellation_reason, a.created_at, a.updated_at, a.deleted_at,
            s.status, ma.code AS machine_code, ma.type AS machine_type, ma.stack_level AS machine_stack_level,
            r.id AS laundry_room_id, r.name AS laundry_room_name, d.id AS dormitory_id, d.name AS dormitory_name,
-           u.first_name, u.last_name, u.email, m.room_number,
-           COUNT(*) OVER() AS total_count
+           u.first_name, u.last_name, u.email, m.room_number
     FROM appointments a
-    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, @p_now))) s (status)
+    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
     JOIN machines ma ON ma.id = a.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
     JOIN dormitories d ON d.id = r.dormitory_id
@@ -2100,24 +2116,56 @@ END;
 GO
 
 -- ==============================================================================
+-- Method:      AppointmentRepository.GetCountByDormitoryIdAsync
+-- Description: Returns the number of bookings that match the filters.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_appointment_count_by_dormitory_id
+    @p_dormitory_id    UNIQUEIDENTIFIER,
+    @p_search          NVARCHAR(100),
+    @p_laundry_room_id UNIQUEIDENTIFIER,
+    @p_date_from       DATE,
+    @p_date_to         DATE,
+    @p_status          NVARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*)
+    FROM appointments a
+    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
+    JOIN machines ma ON ma.id = a.machine_id
+    JOIN laundry_rooms r ON r.id = ma.laundry_room_id
+    JOIN users u ON u.id = a.user_id
+    WHERE r.dormitory_id = @p_dormitory_id AND a.deleted_at IS NULL
+      AND (@p_laundry_room_id IS NULL OR r.id = @p_laundry_room_id)
+      AND (@p_date_from IS NULL OR a.local_date >= @p_date_from)
+      AND (@p_date_to IS NULL OR a.local_date <= @p_date_to)
+      AND (@p_status IS NULL OR s.status = @p_status)
+      AND (@p_search IS NULL OR CHARINDEX(@p_search, CONCAT(u.first_name, N' ', u.last_name)) > 0
+           OR ma.code = @p_search OR a.ticket_code = @p_search);
+END;
+GO
+
+-- ==============================================================================
 -- Method:      AppointmentRepository.GetAllBusyByLaundryRoomIdAsync
 -- Description: Returns the taken times of the machines in a period.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_all_busy_appointments_by_laundry_room_id
     @p_laundry_room_id UNIQUEIDENTIFIER,
-    @p_dormitory_id    UNIQUEIDENTIFIER,
     @p_starts_from     DATETIME2(3),
     @p_starts_to       DATETIME2(3)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT a.machine_id, a.starts_at, a.ends_at
+    SELECT a.id, a.user_id, a.machine_id, a.local_date, a.starts_at, a.ends_at, a.cancel_until, a.check_in_opens_at,
+           a.check_in_closes_at, a.status, a.ticket_key, a.ticket_code, a.checked_in_at, a.checked_in_by_id,
+           a.cancelled_at, a.cancelled_by_id, a.cancellation_reason, a.created_at, a.updated_at, a.deleted_at
     FROM appointments a
     JOIN machines ma ON ma.id = a.machine_id
-    JOIN laundry_rooms r ON r.id = ma.laundry_room_id
-    WHERE r.id = @p_laundry_room_id AND r.dormitory_id = @p_dormitory_id
+    WHERE ma.laundry_room_id = @p_laundry_room_id
       AND a.starts_at < @p_starts_to AND a.ends_at > @p_starts_from
       AND a.status <> N'Cancelled' AND a.deleted_at IS NULL
     ORDER BY a.starts_at;
@@ -2134,8 +2182,7 @@ CREATE OR ALTER PROCEDURE usp_get_all_upcoming_appointments
     @p_laundry_room_id UNIQUEIDENTIFIER,
     @p_machine_id      UNIQUEIDENTIFIER,
     @p_user_id         UNIQUEIDENTIFIER,
-    @p_local_date      DATE,
-    @p_now             DATETIME2(3)
+    @p_local_date      DATE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2147,14 +2194,14 @@ BEGIN
            r.id AS laundry_room_id, r.name AS laundry_room_name, d.id AS dormitory_id, d.name AS dormitory_name,
            u.first_name, u.last_name, u.email, m.room_number
     FROM appointments a
-    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, @p_now))) s (status)
+    CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
     JOIN machines ma ON ma.id = a.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
     JOIN dormitories d ON d.id = r.dormitory_id
     JOIN users u ON u.id = a.user_id
     LEFT JOIN dormitory_memberships m ON m.user_id = u.id AND m.dormitory_id = d.id AND m.status = N'Approved' AND m.deleted_at IS NULL
     WHERE r.dormitory_id = @p_dormitory_id AND a.deleted_at IS NULL
-      AND a.status = N'Booked' AND a.check_in_closes_at >= @p_now
+      AND a.status = N'Booked' AND a.check_in_closes_at >= SYSUTCDATETIME()
       AND (@p_laundry_room_id IS NULL OR r.id = @p_laundry_room_id)
       AND (@p_machine_id IS NULL OR a.machine_id = @p_machine_id)
       AND (@p_user_id IS NULL OR a.user_id = @p_user_id)
@@ -2169,9 +2216,9 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_cancel_appointment
-    @p_id      UNIQUEIDENTIFIER,
-    @p_user_id UNIQUEIDENTIFIER,
-    @p_now     DATETIME2(3)
+    @p_id                  UNIQUEIDENTIFIER,
+    @p_cancelled_by_id     UNIQUEIDENTIFIER,
+    @p_cancellation_reason NVARCHAR(20)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2201,16 +2248,16 @@ BEGIN
     );
 
     IF EXISTS (SELECT 1 FROM appointments a WITH (UPDLOCK, HOLDLOCK)
-               WHERE a.id = @p_id AND a.user_id = @p_user_id AND a.status = N'Booked' AND a.cancel_until < @p_now AND a.deleted_at IS NULL)
+               WHERE a.id = @p_id AND a.status = N'Booked' AND a.cancel_until < SYSUTCDATETIME() AND a.deleted_at IS NULL)
     BEGIN
         THROW 51000, N'chk_appointments_cancel_until', 1;
     END;
 
     UPDATE appointments
     SET status = N'Cancelled',
-        cancelled_at = @p_now,
-        cancelled_by_id = @p_user_id,
-        cancellation_reason = N'ByStudent',
+        cancelled_at = SYSUTCDATETIME(),
+        cancelled_by_id = @p_cancelled_by_id,
+        cancellation_reason = @p_cancellation_reason,
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.user_id, inserted.machine_id, inserted.local_date, inserted.starts_at,
            inserted.ends_at, inserted.cancel_until, inserted.check_in_opens_at, inserted.check_in_closes_at,
@@ -2218,10 +2265,10 @@ BEGIN
            inserted.checked_in_by_id, inserted.cancelled_at, inserted.cancelled_by_id, inserted.cancellation_reason,
            inserted.created_at, inserted.updated_at, inserted.deleted_at
     INTO @appointments
-    WHERE id = @p_id AND user_id = @p_user_id AND status = N'Booked' AND deleted_at IS NULL;
+    WHERE id = @p_id AND status = N'Booked' AND deleted_at IS NULL;
 
     INSERT INTO appointment_status_logs (appointment_id, status, changed_by_id)
-    SELECT a.id, a.status, @p_user_id
+    SELECT a.id, a.status, @p_cancelled_by_id
     FROM @appointments a;
 
     SELECT a.id, a.user_id, a.machine_id, a.local_date, a.starts_at, a.ends_at, a.cancel_until, a.check_in_opens_at,
@@ -2232,16 +2279,12 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      AppointmentRepository.CancelAllAsync
--- Description: Cancels open bookings for the dormitory; JSON list of ids.
+-- Method:      AppointmentRepository.BulkUpdateAsync
+-- Description: Cancels the open ones of a JSON list and returns them.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_cancel_all_appointments
-    @p_ids                 NVARCHAR(MAX),
-    @p_dormitory_id        UNIQUEIDENTIFIER,
-    @p_cancelled_by_id     UNIQUEIDENTIFIER,
-    @p_cancellation_reason NVARCHAR(20),
-    @p_now                 DATETIME2(3)
+CREATE OR ALTER PROCEDURE usp_bulk_update_appointments
+    @p_appointments NVARCHAR(MAX)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2271,10 +2314,10 @@ BEGIN
     );
 
     UPDATE appointments
-    SET status = N'Cancelled',
-        cancelled_at = @p_now,
-        cancelled_by_id = @p_cancelled_by_id,
-        cancellation_reason = @p_cancellation_reason,
+    SET status = j.status,
+        cancelled_at = SYSUTCDATETIME(),
+        cancelled_by_id = j.cancelled_by_id,
+        cancellation_reason = j.cancellation_reason,
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.user_id, inserted.machine_id, inserted.local_date, inserted.starts_at,
            inserted.ends_at, inserted.cancel_until, inserted.check_in_opens_at, inserted.check_in_closes_at,
@@ -2282,13 +2325,15 @@ BEGIN
            inserted.checked_in_by_id, inserted.cancelled_at, inserted.cancelled_by_id, inserted.cancellation_reason,
            inserted.created_at, inserted.updated_at, inserted.deleted_at
     INTO @appointments
-    WHERE id IN (SELECT CAST(j.value AS UNIQUEIDENTIFIER) FROM OPENJSON(@p_ids) j)
-      AND status = N'Booked' AND check_in_closes_at >= @p_now AND deleted_at IS NULL
-      AND EXISTS (SELECT 1 FROM machines ma JOIN laundry_rooms r ON r.id = ma.laundry_room_id
-                  WHERE ma.id = appointments.machine_id AND r.dormitory_id = @p_dormitory_id);
+    FROM appointments
+    JOIN OPENJSON(@p_appointments)
+    WITH (id UNIQUEIDENTIFIER '$.id', status NVARCHAR(20) '$.status', cancelled_by_id UNIQUEIDENTIFIER '$.cancelledById',
+          cancellation_reason NVARCHAR(20) '$.cancellationReason') j
+        ON j.id = appointments.id
+    WHERE appointments.status = N'Booked' AND appointments.check_in_closes_at >= SYSUTCDATETIME() AND appointments.deleted_at IS NULL;
 
     INSERT INTO appointment_status_logs (appointment_id, status, changed_by_id)
-    SELECT a.id, a.status, @p_cancelled_by_id
+    SELECT a.id, a.status, a.cancelled_by_id
     FROM @appointments a;
 
     SELECT a.id, a.user_id, a.machine_id, a.local_date, a.starts_at, a.ends_at, a.cancel_until, a.check_in_opens_at,
@@ -2307,8 +2352,7 @@ GO
 CREATE OR ALTER PROCEDURE usp_check_in_appointment
     @p_id               UNIQUEIDENTIFIER,
     @p_dormitory_id     UNIQUEIDENTIFIER,
-    @p_checked_in_by_id UNIQUEIDENTIFIER,
-    @p_now              DATETIME2(3)
+    @p_checked_in_by_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2354,19 +2398,19 @@ BEGIN
         THROW 51000, N'chk_appointments_checked_in_once', 1;
     END;
 
-    IF @p_now < @opens_at
+    IF SYSUTCDATETIME() < @opens_at
     BEGIN
         THROW 51000, N'chk_appointments_check_in_opens_at', 1;
     END;
 
-    IF @status = N'NoShow' OR @p_now > @closes_at
+    IF @status = N'NoShow' OR SYSUTCDATETIME() > @closes_at
     BEGIN
         THROW 51000, N'chk_appointments_check_in_closes_at', 1;
     END;
 
     UPDATE appointments
     SET status = N'CheckedIn',
-        checked_in_at = @p_now,
+        checked_in_at = SYSUTCDATETIME(),
         checked_in_by_id = @p_checked_in_by_id,
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.user_id, inserted.machine_id, inserted.local_date, inserted.starts_at,
@@ -2394,7 +2438,6 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_finished_appointments
-    @p_now DATETIME2(3)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2402,12 +2445,12 @@ BEGIN
     DECLARE @finished TABLE (id UNIQUEIDENTIFIER, status NVARCHAR(20));
 
     UPDATE appointments
-    SET status = dbo.fn_get_appointment_status(status, check_in_closes_at, ends_at, @p_now),
+    SET status = dbo.fn_get_appointment_status(status, check_in_closes_at, ends_at, SYSUTCDATETIME()),
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.status
     INTO @finished
     WHERE deleted_at IS NULL
-      AND ((status = N'Booked' AND check_in_closes_at < @p_now) OR (status = N'CheckedIn' AND ends_at <= @p_now));
+      AND ((status = N'Booked' AND check_in_closes_at < SYSUTCDATETIME()) OR (status = N'CheckedIn' AND ends_at <= SYSUTCDATETIME()));
 
     INSERT INTO appointment_status_logs (appointment_id, status)
     SELECT f.id, f.status
@@ -2425,8 +2468,7 @@ GO
 
 CREATE OR ALTER PROCEDURE usp_get_statistics_by_dormitory_id
     @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_local_date   DATE,
-    @p_now          DATETIME2(3)
+    @p_local_date   DATE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2441,7 +2483,7 @@ BEGIN
                COUNT(IIF(a.local_date > DATEADD(DAY, -7, @p_local_date) AND s.status = N'NoShow', 1, NULL)) AS no_show_count,
                COUNT(IIF(a.local_date <= DATEADD(DAY, -7, @p_local_date) AND s.status = N'NoShow', 1, NULL)) AS last_week_no_show_count
         FROM appointments a
-        CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, @p_now))) s (status)
+        CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
         JOIN machines ma ON ma.id = a.machine_id
         JOIN laundry_rooms r ON r.id = ma.laundry_room_id
         WHERE r.dormitory_id = @p_dormitory_id AND a.local_date > DATEADD(DAY, -14, @p_local_date) AND a.local_date <= @p_local_date
@@ -2454,7 +2496,7 @@ BEGIN
         FROM machines ma
         JOIN laundry_rooms r ON r.id = ma.laundry_room_id AND r.deleted_at IS NULL
         OUTER APPLY (SELECT TOP (1) a.machine_id FROM appointments a
-                     WHERE a.machine_id = ma.id AND a.status = N'CheckedIn' AND a.starts_at <= @p_now AND a.ends_at > @p_now AND a.deleted_at IS NULL) busy
+                     WHERE a.machine_id = ma.id AND a.status = N'CheckedIn' AND a.starts_at <= SYSUTCDATETIME() AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL) busy
         WHERE r.dormitory_id = @p_dormitory_id AND ma.deleted_at IS NULL
     ) machines
     CROSS JOIN
@@ -2601,6 +2643,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_announcement
+    @p_id           UNIQUEIDENTIFIER,
     @p_dormitory_id UNIQUEIDENTIFIER,
     @p_author_id    UNIQUEIDENTIFIER,
     @p_title        NVARCHAR(150),
@@ -2612,11 +2655,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO announcements (dormitory_id, author_id, title, body, starts_at, ends_at, sends_email)
+    INSERT INTO announcements (id, dormitory_id, author_id, title, body, starts_at, ends_at, sends_email)
     OUTPUT inserted.id, inserted.dormitory_id, inserted.author_id, inserted.title, inserted.body,
            inserted.starts_at, inserted.ends_at, inserted.sends_email, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
-    VALUES (@p_dormitory_id, @p_author_id, @p_title, @p_body, @p_starts_at, @p_ends_at, @p_sends_email);
+    VALUES (@p_id, @p_dormitory_id, @p_author_id, @p_title, @p_body, @p_starts_at, @p_ends_at, @p_sends_email);
 END;
 GO
 
@@ -2701,7 +2744,7 @@ BEGIN
 
     SELECT a.id, a.dormitory_id, a.author_id, a.title, a.body, a.starts_at, a.ends_at, a.sends_email, a.created_at,
            a.updated_at, a.deleted_at,
-           reads.read_count, audience.audience_count, COUNT(*) OVER() AS total_count
+           reads.read_count, audience.audience_count
     FROM announcements a
     CROSS APPLY
     (
@@ -2725,13 +2768,29 @@ END;
 GO
 
 -- ==============================================================================
+-- Method:      AnnouncementRepository.GetCountByDormitoryIdAsync
+-- Description: Returns the number of announcements of a dormitory.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_announcement_count_by_dormitory_id
+    @p_dormitory_id UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*)
+    FROM announcements a
+    WHERE (a.dormitory_id = @p_dormitory_id OR (a.dormitory_id IS NULL AND @p_dormitory_id IS NULL)) AND a.deleted_at IS NULL;
+END;
+GO
+
+-- ==============================================================================
 -- Method:      AnnouncementRepository.GetAllByUserIdAsync
 -- Description: Returns the published announcements a user may see.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_all_announcements_by_user_id
-    @p_user_id UNIQUEIDENTIFIER,
-    @p_now     DATETIME2(3)
+    @p_user_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2742,7 +2801,7 @@ BEGIN
     FROM announcements a
     LEFT JOIN dormitories d ON d.id = a.dormitory_id
     LEFT JOIN announcement_reads ar ON ar.announcement_id = a.id AND ar.user_id = @p_user_id AND ar.deleted_at IS NULL
-    WHERE a.starts_at <= @p_now AND a.ends_at > @p_now AND a.deleted_at IS NULL
+    WHERE a.starts_at <= SYSUTCDATETIME() AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL
       AND (a.dormitory_id IS NULL OR EXISTS (SELECT 1 FROM dormitory_memberships m
                                              WHERE m.user_id = @p_user_id AND m.dormitory_id = a.dormitory_id AND m.status = N'Approved' AND m.deleted_at IS NULL))
     ORDER BY a.starts_at DESC, a.id;
@@ -2755,8 +2814,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_insert_announcement_reads
-    @p_user_id UNIQUEIDENTIFIER,
-    @p_now     DATETIME2(3)
+    @p_user_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2764,7 +2822,7 @@ BEGIN
     INSERT INTO announcement_reads (announcement_id, user_id)
     SELECT a.id, @p_user_id
     FROM announcements a
-    WHERE a.starts_at <= @p_now AND a.ends_at > @p_now AND a.deleted_at IS NULL
+    WHERE a.starts_at <= SYSUTCDATETIME() AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL
       AND (a.dormitory_id IS NULL OR EXISTS (SELECT 1 FROM dormitory_memberships m
                                              WHERE m.user_id = @p_user_id AND m.dormitory_id = a.dormitory_id AND m.status = N'Approved' AND m.deleted_at IS NULL))
       AND NOT EXISTS (SELECT 1 FROM announcement_reads ar WITH (UPDLOCK, HOLDLOCK)

@@ -4,32 +4,23 @@ namespace YurttaYika.Entity.Models
 {
     public sealed class Appointment : BaseEntity
     {
-        public Guid UserId { get; set; }
-        public Guid MachineId { get; set; }
-        public DateOnly LocalDate { get; set; }
-        public DateTime StartsAt { get; set; }
-        public DateTime EndsAt { get; set; }
-        public DateTime CancelUntil { get; set; }
-        public DateTime CheckInOpensAt { get; set; }
-        public DateTime CheckInClosesAt { get; set; }
-        public AppointmentStatus Status { get; set; }
-        public string TicketKey { get; set; } = string.Empty;
-        public string TicketCode { get; set; } = string.Empty;
+        public required Guid UserId { get; set; }
+        public required Guid MachineId { get; set; }
+        public required DateOnly LocalDate { get; set; }
+        public required DateTime StartsAt { get; set; }
+        public required DateTime EndsAt { get; set; }
+        public required DateTime CancelUntil { get; set; }
+        public required DateTime CheckInOpensAt { get; set; }
+        public required DateTime CheckInClosesAt { get; set; }
+        public required AppointmentStatus Status { get; set; }
+        public required string TicketKey { get; set; }
+        public required string TicketCode { get; set; }
         public DateTime? CheckedInAt { get; set; }
         public Guid? CheckedInById { get; set; }
         public DateTime? CancelledAt { get; set; }
         public Guid? CancelledById { get; set; }
         public CancellationReason? CancellationReason { get; set; }
-        public string MachineCode { get; set; } = string.Empty;
-        public MachineType MachineType { get; set; }
-        public byte MachineStackLevel { get; set; }
-        public Guid LaundryRoomId { get; set; }
-        public string LaundryRoomName { get; set; } = string.Empty;
-        public Guid DormitoryId { get; set; }
-        public string DormitoryName { get; set; } = string.Empty;
-        public string FirstName { get; set; } = string.Empty;
-        public string LastName { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-        public string? RoomNumber { get; set; }
+        public User? User { get; set; }
+        public Machine? Machine { get; set; }
     }
 }

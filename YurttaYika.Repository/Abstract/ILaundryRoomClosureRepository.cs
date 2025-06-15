@@ -10,18 +10,16 @@ namespace YurttaYika.Repository.Abstract
         /// <summary>
         /// Returns the closed days of a laundry room from the given day on.
         /// </summary>
-        Task<List<LaundryRoomClosure>?> GetAllByLaundryRoomIdAsync(Guid laundryRoomId, Guid dormitoryId, DateOnly fromDate, CancellationToken ct = default);
-
+        Task<List<LaundryRoomClosure>?> GetAllByLaundryRoomIdAsync(Guid laundryRoomId, DateOnly fromDate, CancellationToken ct = default);
 
         /// <summary>
         /// Closes a laundry room for one day.
         /// </summary>
-        Task<LaundryRoomClosure> CreateAsync(LaundryRoomClosure closure, Guid dormitoryId, IUnitOfWork unitOfWork, CancellationToken ct = default);
-
+        Task<LaundryRoomClosure> CreateAsync(LaundryRoomClosure closure, IUnitOfWork unitOfWork, CancellationToken ct = default);
 
         /// <summary>
         /// Opens a closed day again.
         /// </summary>
-        Task DeleteAsync(Guid id, Guid dormitoryId, IUnitOfWork unitOfWork, CancellationToken ct = default);
+        Task DeleteAsync(Guid id, IUnitOfWork unitOfWork, CancellationToken ct = default);
     }
 }

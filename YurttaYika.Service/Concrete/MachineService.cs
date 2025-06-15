@@ -32,7 +32,7 @@ namespace YurttaYika.Service.Concrete
 
 
         /// <inheritdoc />
-        public async Task UpdateAsync(Guid userId, Guid id, UpdateMachineRequestDto request, bool cancelAppointments, CancellationToken ct = default)
+        public async Task<MachineResponseDto> UpdateAsync(Guid userId, Guid id, UpdateMachineRequestDto request, bool cancelAppointments, CancellationToken ct = default)
         {
             var manager = await _repository.User.GetByIdAsync(userId, ct);
             var dormitory = manager?.Membership is { Status: MembershipStatus.Approved } ? manager.Membership.Dormitory : null;
@@ -41,15 +41,17 @@ namespace YurttaYika.Service.Concrete
                 throw new NotFoundException("Yöneticisi olduğunuz yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
             }
 
-            var machine = await _repository.Machine.GetByIdAsync(id, dormitory.Id, ct)
-                ?? throw new NotFoundException("Makine bulunamadı.", ErrorCodes.MachineNotFound);
+            var machine = await _repository.Machine.GetByIdAsync(id, ct);
+            if (machine is null || !machine.LaundryRoom!.DormitoryId.Equals(dormitory.Id))
+            {
+                throw new NotFoundException("Makine bulunamadı.", ErrorCodes.MachineNotFound);
+            }
 
             // Students booked a working machine of one type; either change makes their bookings useless.
             var isTypeChanged = !machine.Type.Equals(request.Type!.Value);
             var reason = isTypeChanged ? CancellationReason.MachineRemoved : CancellationReason.MachineFault;
-            var now = DateTime.UtcNow;
             var affected = isTypeChanged || !request.Status!.Value.Equals(MachineStatus.Available)
-                ? await _repository.Appointment.GetAllUpcomingAsync(dormitory.Id, null, id, null, null, now, ct) ?? []
+                ? await _repository.Appointment.GetAllUpcomingAsync(dormitory.Id, null, id, null, null, ct) ?? []
                 : [];
             if (affected.Count > 0 && !cancelAppointments)
             {
@@ -66,11 +68,16 @@ namespace YurttaYika.Service.Concrete
             await _unitOfWork.BeginAsync(ct);
             try
             {
-                await _repository.Machine.UpdateAsync(machine, dormitory.Id, _unitOfWork, ct);
+                machine = await _repository.Machine.UpdateAsync(machine, _unitOfWork, ct);
                 if (affected.Count > 0)
                 {
-                    var cancelled = await _repository.Appointment.CancelAllAsync(
-                        affected.Select(appointment => appointment.Id).ToList(), dormitory.Id, userId, reason, now, _unitOfWork, ct);
+                    affected.ForEach(appointment =>
+                    {
+                        appointment.Status = AppointmentStatus.Cancelled;
+                        appointment.CancelledById = userId;
+                        appointment.CancellationReason = reason;
+                    });
+                    var cancelled = await _repository.Appointment.BulkUpdateAsync(affected, _unitOfWork, ct);
                     affected.RemoveAll(appointment => !cancelled.Exists(item => item.Id.Equals(appointment.Id)));
                 }
 
@@ -96,6 +103,8 @@ namespace YurttaYika.Service.Concrete
             {
                 throw new BadGatewayException($"Değişiklik kaydedildi ancak randevusu iptal edilen {unsentCount} öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
             }
+
+            return _mapper.Map<MachineResponseDto>(machine);
         }
     }
 }

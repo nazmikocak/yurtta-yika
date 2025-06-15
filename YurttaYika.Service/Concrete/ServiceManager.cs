@@ -5,42 +5,42 @@ namespace YurttaYika.Service.Concrete
     public sealed class ServiceManager : IServiceManager
     {
         public ServiceManager(
-            IAccountService accountService,
-            IApplicationService applicationService,
             IAppointmentService appointmentService,
-            IAttendantService attendantService,
             IAuthService authService,
+            ICityService cityService,
+            IDashboardService dashboardService,
+            IDistrictService districtService,
             IDormitoryService dormitoryService,
+            IDormitoryMembershipService dormitoryMembershipService,
             ILaundryRoomService laundryRoomService,
-            ILocationService locationService,
+            ILaundryRoomClosureService laundryRoomClosureService,
             IMachineService machineService,
-            IStudentService studentService,
             IUserService userService)
         {
-            Account = accountService;
-            Application = applicationService;
             Appointment = appointmentService;
-            Attendant = attendantService;
             Auth = authService;
+            City = cityService;
+            Dashboard = dashboardService;
+            District = districtService;
             Dormitory = dormitoryService;
+            DormitoryMembership = dormitoryMembershipService;
             LaundryRoom = laundryRoomService;
-            Location = locationService;
+            LaundryRoomClosure = laundryRoomClosureService;
             Machine = machineService;
-            Student = studentService;
             User = userService;
         }
 
 
-        public IAccountService Account { get; }
-        public IApplicationService Application { get; }
         public IAppointmentService Appointment { get; }
-        public IAttendantService Attendant { get; }
         public IAuthService Auth { get; }
+        public ICityService City { get; }
+        public IDashboardService Dashboard { get; }
+        public IDistrictService District { get; }
         public IDormitoryService Dormitory { get; }
+        public IDormitoryMembershipService DormitoryMembership { get; }
         public ILaundryRoomService LaundryRoom { get; }
-        public ILocationService Location { get; }
+        public ILaundryRoomClosureService LaundryRoomClosure { get; }
         public IMachineService Machine { get; }
-        public IStudentService Student { get; }
         public IUserService User { get; }
     }
 }

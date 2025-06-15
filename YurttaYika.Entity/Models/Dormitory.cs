@@ -5,7 +5,7 @@ namespace YurttaYika.Entity.Models
     public sealed class Dormitory : BaseEntity
     {
         public Guid DistrictId { get; set; }
-        public string Name { get; set; } = string.Empty;
+        public required string Name { get; set; }
         public string Address { get; set; } = string.Empty;
         public string CardPrefix { get; set; } = string.Empty;
         public DormitoryStatus Status { get; set; }

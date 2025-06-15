@@ -19,7 +19,7 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<List<LayoutItem>?> GetAllByLaundryRoomIdAsync(Guid laundryRoomId, Guid dormitoryId, CancellationToken ct = default)
+        public async Task<List<LayoutItem>?> GetAllByLaundryRoomIdAsync(Guid laundryRoomId, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
             await using var command = new SqlCommand("usp_get_all_layout_items_by_laundry_room_id", connection)
@@ -27,7 +27,6 @@ namespace YurttaYika.Repository.Concrete
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_laundry_room_id", SqlDbType.UniqueIdentifier).Value = laundryRoomId;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
             return await LayoutItemMapper.MapListAsync(reader, ct);
@@ -35,16 +34,16 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<List<LayoutItem>> ReplaceAsync(Guid laundryRoomId, Guid dormitoryId, List<LayoutItem> items, IUnitOfWork unitOfWork, CancellationToken ct = default)
+        public async Task BulkCreateAsync(List<LayoutItem> items, IUnitOfWork unitOfWork, CancellationToken ct = default)
         {
-            await using var command = new SqlCommand("usp_replace_layout_items", unitOfWork.Connection, unitOfWork.Transaction)
+            await using var command = new SqlCommand("usp_bulk_insert_layout_items", unitOfWork.Connection, unitOfWork.Transaction)
             {
                 CommandType = CommandType.StoredProcedure
             };
-            command.Parameters.Add("@p_laundry_room_id", SqlDbType.UniqueIdentifier).Value = laundryRoomId;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
             command.Parameters.Add("@p_items", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(items.Select(item => new
             {
+                id = item.Id,
+                laundryRoomId = item.LaundryRoomId,
                 type = item.Type.ToString(),
                 columnIndex = item.ColumnIndex,
                 rowIndex = item.RowIndex,
@@ -52,8 +51,20 @@ namespace YurttaYika.Repository.Concrete
                 wallIndex = item.WallIndex
             }));
 
-            await using var reader = await command.ExecuteReaderAsync(ct);
-            return await LayoutItemMapper.MapListAsync(reader, ct) ?? [];
+            await command.ExecuteNonQueryAsync(ct);
+        }
+
+
+        /// <inheritdoc />
+        public async Task DeleteByLaundryRoomIdAsync(Guid laundryRoomId, IUnitOfWork unitOfWork, CancellationToken ct = default)
+        {
+            await using var command = new SqlCommand("usp_delete_layout_items_by_laundry_room_id", unitOfWork.Connection, unitOfWork.Transaction)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_laundry_room_id", SqlDbType.UniqueIdentifier).Value = laundryRoomId;
+
+            await command.ExecuteNonQueryAsync(ct);
         }
     }
 }

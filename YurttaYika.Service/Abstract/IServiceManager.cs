@@ -5,16 +5,16 @@ namespace YurttaYika.Service.Abstract
     /// </summary>
     public interface IServiceManager
     {
-        IAccountService Account { get; }
-        IApplicationService Application { get; }
         IAppointmentService Appointment { get; }
-        IAttendantService Attendant { get; }
         IAuthService Auth { get; }
+        ICityService City { get; }
+        IDashboardService Dashboard { get; }
+        IDistrictService District { get; }
         IDormitoryService Dormitory { get; }
+        IDormitoryMembershipService DormitoryMembership { get; }
         ILaundryRoomService LaundryRoom { get; }
-        ILocationService Location { get; }
+        ILaundryRoomClosureService LaundryRoomClosure { get; }
         IMachineService Machine { get; }
-        IStudentService Student { get; }
         IUserService User { get; }
     }
 }

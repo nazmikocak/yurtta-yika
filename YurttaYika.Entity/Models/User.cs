@@ -4,10 +4,10 @@ namespace YurttaYika.Entity.Models
 {
     public sealed class User : BaseEntity
     {
-        public UserRole Role { get; set; }
-        public string FirstName { get; set; } = string.Empty;
-        public string LastName { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
+        public required UserRole Role { get; set; }
+        public required string FirstName { get; set; }
+        public required string LastName { get; set; }
+        public required string Email { get; set; }
         public string? PasswordHash { get; set; }
         public string? NationalIdHash { get; set; }
         public string? NationalIdLastTwo { get; set; }

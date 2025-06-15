@@ -2,8 +2,8 @@ namespace YurttaYika.Entity.Models
 {
     public sealed class LaundryRoom : BaseEntity
     {
-        public Guid DormitoryId { get; set; }
-        public string Name { get; set; } = string.Empty;
+        public required Guid DormitoryId { get; set; }
+        public required string Name { get; set; }
         public bool IsActive { get; set; }
         public byte ColumnCount { get; set; }
         public byte RowCount { get; set; }
@@ -18,5 +18,6 @@ namespace YurttaYika.Entity.Models
         public int DryingMachineCount { get; set; }
         public TimeOnly? TodayOpensAt { get; set; }
         public TimeOnly? TodayClosesAt { get; set; }
+        public Dormitory? Dormitory { get; set; }
     }
 }

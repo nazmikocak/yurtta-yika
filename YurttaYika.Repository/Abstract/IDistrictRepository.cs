@@ -8,8 +8,8 @@ namespace YurttaYika.Repository.Abstract
     public interface IDistrictRepository
     {
         /// <summary>
-        /// Returns the districts of a province by name.
+        /// Returns the districts by name; only those of a province when one is given.
         /// </summary>
-        Task<List<District>?> GetAllByCityIdAsync(Guid cityId, CancellationToken ct = default);
+        Task<List<District>?> GetLookupsAsync(Guid? cityId, CancellationToken ct = default);
     }
 }

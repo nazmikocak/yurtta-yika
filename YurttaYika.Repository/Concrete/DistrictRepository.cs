@@ -18,14 +18,14 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<List<District>?> GetAllByCityIdAsync(Guid cityId, CancellationToken ct = default)
+        public async Task<List<District>?> GetLookupsAsync(Guid? cityId, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
-            await using var command = new SqlCommand("usp_get_all_districts_by_city_id", connection)
+            await using var command = new SqlCommand("usp_get_district_lookups", connection)
             {
                 CommandType = CommandType.StoredProcedure
             };
-            command.Parameters.Add("@p_city_id", SqlDbType.UniqueIdentifier).Value = cityId;
+            command.Parameters.Add("@p_city_id", SqlDbType.UniqueIdentifier).Value = (object?)cityId ?? DBNull.Value;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
             return await DistrictMapper.MapListAsync(reader, ct);

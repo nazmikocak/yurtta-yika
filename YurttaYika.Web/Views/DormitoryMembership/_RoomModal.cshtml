@@ -1,0 +1,11 @@
+@model UpdateDormitoryMembershipRoomRequestDto
+<app-modal id="student-room" title="Oda Numarası" icon="edit">
+    <form id="student-room-form" class="stack">
+        <app-notice tone="Warning" data-room-request hidden>Öğrenci oda değişikliği istedi. Onaylamak için kaydedin; reddetmek için eski numarayı yazıp kaydedin.</app-notice>
+        <app-input asp-for="RoomNumber" autocomplete="off" />
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="student-room-form" loading-text="Kaydediliyor">Kaydet</app-button>
+    </app-modal-footer>
+</app-modal>

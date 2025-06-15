@@ -10,6 +10,6 @@ namespace YurttaYika.Repository.Abstract
         /// <summary>
         /// Returns all provinces by name.
         /// </summary>
-        Task<List<City>?> GetAllAsync(CancellationToken ct = default);
+        Task<List<City>?> GetLookupsAsync(CancellationToken ct = default);
     }
 }

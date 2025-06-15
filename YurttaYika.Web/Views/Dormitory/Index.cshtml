@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Yurtlar";
 }
-<app-page-header title="Yurtlar" description="Yurtları kaydedin ve yöneticilerini tanımlayın." parent-title="Genel Bakış" parent-href="/" />
+<app-page-header title="Yurtlar" description="Yurtları kaydedin ve yöneticilerini tanımlayın." parent-title="Genel Bakış" parent-href="/panel" />
 <div class="stats">
     <app-stat data-stat="totalCount" label="Toplam Yurt" value="@Model.TotalCount.ToString()" icon="building" />
     <app-stat data-stat="activeCount" label="Aktif" value="@Model.ActiveCount.ToString()" icon="check" tone="Success" />

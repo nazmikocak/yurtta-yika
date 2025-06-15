@@ -16,6 +16,6 @@ namespace YurttaYika.Repository.Abstract
         /// <summary>
         /// Uses a link once; returns <c>null</c> when it is unknown, used or expired.
         /// </summary>
-        Task<VerificationToken?> UseAsync(string tokenHash, VerificationPurpose purpose, DateTime now, IUnitOfWork unitOfWork, CancellationToken ct = default);
+        Task<VerificationToken?> UseAsync(string tokenHash, VerificationPurpose purpose, IUnitOfWork unitOfWork, CancellationToken ct = default);
     }
 }

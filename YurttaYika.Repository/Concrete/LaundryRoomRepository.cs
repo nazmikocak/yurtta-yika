@@ -34,7 +34,7 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<LaundryRoom?> GetByIdAsync(Guid id, Guid dormitoryId, CancellationToken ct = default)
+        public async Task<LaundryRoom?> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
             await using var command = new SqlCommand("usp_get_laundry_room_by_id", connection)
@@ -42,7 +42,6 @@ namespace YurttaYika.Repository.Concrete
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = id;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
             return await LaundryRoomMapper.MapWithCountsAsync(reader, ct);
@@ -56,6 +55,7 @@ namespace YurttaYika.Repository.Concrete
             {
                 CommandType = CommandType.StoredProcedure
             };
+            command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = laundryRoom.Id;
             command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = laundryRoom.DormitoryId;
             command.Parameters.Add("@p_name", SqlDbType.NVarChar, 100).Value = laundryRoom.Name;
             command.Parameters.Add("@p_column_count", SqlDbType.TinyInt).Value = laundryRoom.ColumnCount;
@@ -75,7 +75,6 @@ namespace YurttaYika.Repository.Concrete
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = laundryRoom.Id;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = laundryRoom.DormitoryId;
             command.Parameters.Add("@p_name", SqlDbType.NVarChar, 100).Value = laundryRoom.Name;
             command.Parameters.Add("@p_is_active", SqlDbType.Bit).Value = laundryRoom.IsActive;
             command.Parameters.Add("@p_column_count", SqlDbType.TinyInt).Value = laundryRoom.ColumnCount;
@@ -95,7 +94,6 @@ namespace YurttaYika.Repository.Concrete
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = laundryRoom.Id;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = laundryRoom.DormitoryId;
             command.Parameters.Add("@p_wash_duration_minutes", SqlDbType.SmallInt).Value = laundryRoom.WashDurationMinutes;
             command.Parameters.Add("@p_dry_duration_minutes", SqlDbType.SmallInt).Value = laundryRoom.DryDurationMinutes;
             command.Parameters.Add("@p_max_days_ahead", SqlDbType.TinyInt).Value = laundryRoom.MaxDaysAhead;
@@ -111,15 +109,13 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task DeleteAsync(Guid id, Guid dormitoryId, DateTime now, IUnitOfWork unitOfWork, CancellationToken ct = default)
+        public async Task DeleteAsync(Guid id, IUnitOfWork unitOfWork, CancellationToken ct = default)
         {
             await using var command = new SqlCommand("usp_delete_laundry_room", unitOfWork.Connection, unitOfWork.Transaction)
             {
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = id;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
-            command.Parameters.Add("@p_now", SqlDbType.DateTime2).Value = now;
 
             await command.ExecuteNonQueryAsync(ct);
         }

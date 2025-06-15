@@ -19,7 +19,7 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<List<Machine>?> GetAllByLaundryRoomIdAsync(Guid laundryRoomId, Guid dormitoryId, CancellationToken ct = default)
+        public async Task<List<Machine>?> GetAllByLaundryRoomIdAsync(Guid laundryRoomId, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
             await using var command = new SqlCommand("usp_get_all_machines_by_laundry_room_id", connection)
@@ -27,7 +27,6 @@ namespace YurttaYika.Repository.Concrete
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_laundry_room_id", SqlDbType.UniqueIdentifier).Value = laundryRoomId;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
             return await MachineMapper.MapListAsync(reader, ct);
@@ -35,7 +34,7 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<Machine?> GetByIdAsync(Guid id, Guid dormitoryId, CancellationToken ct = default)
+        public async Task<Machine?> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
             await using var command = new SqlCommand("usp_get_machine_by_id", connection)
@@ -43,22 +42,21 @@ namespace YurttaYika.Repository.Concrete
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = id;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
-            return await MachineMapper.MapSingleAsync(reader, ct);
+            return await MachineMapper.MapWithLaundryRoomAsync(reader, ct);
         }
 
 
         /// <inheritdoc />
-        public async Task<Machine> CreateAsync(Machine machine, Guid dormitoryId, IUnitOfWork unitOfWork, CancellationToken ct = default)
+        public async Task<Machine> CreateAsync(Machine machine, IUnitOfWork unitOfWork, CancellationToken ct = default)
         {
             await using var command = new SqlCommand("usp_insert_machine", unitOfWork.Connection, unitOfWork.Transaction)
             {
                 CommandType = CommandType.StoredProcedure
             };
+            command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = machine.Id;
             command.Parameters.Add("@p_laundry_room_id", SqlDbType.UniqueIdentifier).Value = machine.LaundryRoomId;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
             command.Parameters.Add("@p_code", SqlDbType.NVarChar, 10).Value = machine.Code;
             command.Parameters.Add("@p_type", SqlDbType.NVarChar, 20).Value = machine.Type.ToString();
             command.Parameters.Add("@p_status", SqlDbType.NVarChar, 20).Value = machine.Status.ToString();
@@ -76,14 +74,13 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<Machine> UpdateAsync(Machine machine, Guid dormitoryId, IUnitOfWork unitOfWork, CancellationToken ct = default)
+        public async Task<Machine> UpdateAsync(Machine machine, IUnitOfWork unitOfWork, CancellationToken ct = default)
         {
             await using var command = new SqlCommand("usp_update_machine", unitOfWork.Connection, unitOfWork.Transaction)
             {
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = machine.Id;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
             command.Parameters.Add("@p_code", SqlDbType.NVarChar, 10).Value = machine.Code;
             command.Parameters.Add("@p_type", SqlDbType.NVarChar, 20).Value = machine.Type.ToString();
             command.Parameters.Add("@p_status", SqlDbType.NVarChar, 20).Value = machine.Status.ToString();
@@ -98,15 +95,13 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<List<Machine>> UpdatePositionsAsync(Guid laundryRoomId, Guid dormitoryId, List<Machine> machines, IUnitOfWork unitOfWork, CancellationToken ct = default)
+        public async Task BulkUpdateAsync(List<Machine> machines, IUnitOfWork unitOfWork, CancellationToken ct = default)
         {
-            await using var command = new SqlCommand("usp_update_machine_positions", unitOfWork.Connection, unitOfWork.Transaction)
+            await using var command = new SqlCommand("usp_bulk_update_machines", unitOfWork.Connection, unitOfWork.Transaction)
             {
                 CommandType = CommandType.StoredProcedure
             };
-            command.Parameters.Add("@p_laundry_room_id", SqlDbType.UniqueIdentifier).Value = laundryRoomId;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
-            command.Parameters.Add("@p_positions", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(machines.Select(machine => new
+            command.Parameters.Add("@p_machines", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(machines.Select(machine => new
             {
                 id = machine.Id,
                 columnIndex = machine.ColumnIndex,
@@ -114,21 +109,18 @@ namespace YurttaYika.Repository.Concrete
                 stackLevel = machine.StackLevel
             }));
 
-            await using var reader = await command.ExecuteReaderAsync(ct);
-            return await MachineMapper.MapListAsync(reader, ct) ?? [];
+            await command.ExecuteNonQueryAsync(ct);
         }
 
 
         /// <inheritdoc />
-        public async Task DeleteAsync(Guid id, Guid dormitoryId, DateTime now, IUnitOfWork unitOfWork, CancellationToken ct = default)
+        public async Task DeleteAsync(Guid id, IUnitOfWork unitOfWork, CancellationToken ct = default)
         {
             await using var command = new SqlCommand("usp_delete_machine", unitOfWork.Connection, unitOfWork.Transaction)
             {
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = id;
-            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
-            command.Parameters.Add("@p_now", SqlDbType.DateTime2).Value = now;
 
             await command.ExecuteNonQueryAsync(ct);
         }

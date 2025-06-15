@@ -27,8 +27,8 @@ namespace YurttaYika.Web.Controllers
         public async Task<IActionResult> Index(CancellationToken ct)
         {
             var response = await _service.Appointment.GetBookingAsync(UserId, ct);
-            // The home page tells where the application stands.
-            return response.IsApproved ? View(response) : Redirect("/");
+            // The dashboard tells where the application stands.
+            return response.IsApproved ? View(response) : Redirect("/panel");
         }
 
 
@@ -66,6 +66,38 @@ namespace YurttaYika.Web.Controllers
             }
 
             return View(new BookingCompletedResponseDto { Tickets = tickets, IsEmailSent = isEmailSent });
+        }
+
+
+        [HttpGet("/biletlerim")]
+        public async Task<IActionResult> Upcoming([FromQuery] AppointmentFilterRequestDto request, CancellationToken ct)
+        {
+            var response = await _service.Appointment.GetAllAsync(UserId, request with { IsUpcoming = true }, ct);
+            return View(response);
+        }
+
+
+        [HttpGet("/biletlerim/gecmis")]
+        public async Task<IActionResult> Past([FromQuery] AppointmentFilterRequestDto request, CancellationToken ct)
+        {
+            var response = await _service.Appointment.GetAllAsync(UserId, request with { IsUpcoming = false }, ct);
+            return View(response);
+        }
+
+
+        [HttpGet("/biletlerim/{id:guid}")]
+        public async Task<IActionResult> Details([FromRoute] Guid id, CancellationToken ct)
+        {
+            var response = await _service.Appointment.GetTicketAsync(UserId, id, ct);
+            return View(response);
+        }
+
+
+        [HttpPost("/biletlerim/{id:guid}/iptal")]
+        public async Task<IActionResult> Cancel([FromRoute] Guid id, CancellationToken ct)
+        {
+            await _service.Appointment.CancelAsync(UserId, id, ct);
+            return OkResponse("Randevunuz iptal edildi. Makine diğer öğrencilere açıldı.");
         }
     }
 }

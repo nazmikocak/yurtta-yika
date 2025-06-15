@@ -6,11 +6,11 @@
 <body>
     <header class="top-bar">
         <div class="top-bar__inner">
-            <a class="top-bar__logo" href="~/"><img src="~/img/logo.svg" alt="Yurtta Yıka Ana Sayfa"></a>
+            <a class="top-bar__logo" href="~/panel"><img src="~/img/logo.svg" alt="Yurtta Yıka Ana Sayfa"></a>
             @if (User.Identity?.IsAuthenticated is true)
             {
                 <nav class="top-bar__nav" aria-label="Ana Menü">
-                    <app-top-link icon="home" href="/">Ana Sayfa</app-top-link>
+                    <app-top-link icon="home" href="/panel">Ana Sayfa</app-top-link>
                     @if (User.IsInRole(nameof(UserRole.Student)))
                     {
                         <app-top-link icon="calendar" href="/randevu-al">Randevu Al</app-top-link>

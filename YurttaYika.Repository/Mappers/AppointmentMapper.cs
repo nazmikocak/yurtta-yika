@@ -14,37 +14,6 @@ namespace YurttaYika.Repository.Mappers
             => await reader.ReadAsync(ct) ? MapDetails(reader) : null;
 
 
-        internal static async Task<(List<Appointment> Items, int TotalCount)?> MapPageAsync(SqlDataReader reader, CancellationToken ct)
-        {
-            var items = new List<Appointment>();
-            var totalCount = 0;
-            while (await reader.ReadAsync(ct))
-            {
-                items.Add(MapDetails(reader));
-                totalCount = reader.GetInt32(reader.GetOrdinal("total_count"));
-            }
-
-            return items.Count > 0 ? (items, totalCount) : null;
-        }
-
-
-        internal static async Task<List<Appointment>?> MapListBusyAsync(SqlDataReader reader, CancellationToken ct)
-        {
-            var items = new List<Appointment>();
-            while (await reader.ReadAsync(ct))
-            {
-                items.Add(new Appointment
-                {
-                    MachineId = reader.GetGuid(reader.GetOrdinal("machine_id")),
-                    StartsAt = DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("starts_at")), DateTimeKind.Utc),
-                    EndsAt = DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("ends_at")), DateTimeKind.Utc)
-                });
-            }
-
-            return items.Count > 0 ? items : null;
-        }
-
-
         internal static async Task<List<Appointment>?> MapListAsync(SqlDataReader reader, CancellationToken ct)
         {
             var items = new List<Appointment>();
@@ -72,17 +41,35 @@ namespace YurttaYika.Repository.Mappers
         private static Appointment MapDetails(SqlDataReader reader)
         {
             var appointment = Map(reader);
-            appointment.MachineCode = reader.GetString(reader.GetOrdinal("machine_code"));
-            appointment.MachineType = Enum.Parse<MachineType>(reader.GetString(reader.GetOrdinal("machine_type")));
-            appointment.MachineStackLevel = reader.GetByte(reader.GetOrdinal("machine_stack_level"));
-            appointment.LaundryRoomId = reader.GetGuid(reader.GetOrdinal("laundry_room_id"));
-            appointment.LaundryRoomName = reader.GetString(reader.GetOrdinal("laundry_room_name"));
-            appointment.DormitoryId = reader.GetGuid(reader.GetOrdinal("dormitory_id"));
-            appointment.DormitoryName = reader.GetString(reader.GetOrdinal("dormitory_name"));
-            appointment.FirstName = reader.GetString(reader.GetOrdinal("first_name"));
-            appointment.LastName = reader.GetString(reader.GetOrdinal("last_name"));
-            appointment.Email = reader.GetString(reader.GetOrdinal("email"));
-            appointment.RoomNumber = reader.IsDBNull(reader.GetOrdinal("room_number")) ? null : reader.GetString(reader.GetOrdinal("room_number"));
+            appointment.User = new User
+            {
+                Id = appointment.UserId,
+                Role = UserRole.Student,
+                FirstName = reader.GetString(reader.GetOrdinal("first_name")),
+                LastName = reader.GetString(reader.GetOrdinal("last_name")),
+                Email = reader.GetString(reader.GetOrdinal("email")),
+                Membership = new DormitoryMembership
+                {
+                    UserId = appointment.UserId,
+                    DormitoryId = reader.GetGuid(reader.GetOrdinal("dormitory_id")),
+                    RoomNumber = reader.IsDBNull(reader.GetOrdinal("room_number")) ? null : reader.GetString(reader.GetOrdinal("room_number"))
+                }
+            };
+            appointment.Machine = new Machine
+            {
+                Id = appointment.MachineId,
+                LaundryRoomId = reader.GetGuid(reader.GetOrdinal("laundry_room_id")),
+                Code = reader.GetString(reader.GetOrdinal("machine_code")),
+                Type = Enum.Parse<MachineType>(reader.GetString(reader.GetOrdinal("machine_type"))),
+                StackLevel = reader.GetByte(reader.GetOrdinal("machine_stack_level")),
+                LaundryRoom = new LaundryRoom
+                {
+                    Id = reader.GetGuid(reader.GetOrdinal("laundry_room_id")),
+                    DormitoryId = reader.GetGuid(reader.GetOrdinal("dormitory_id")),
+                    Name = reader.GetString(reader.GetOrdinal("laundry_room_name")),
+                    Dormitory = new Dormitory { Id = reader.GetGuid(reader.GetOrdinal("dormitory_id")), Name = reader.GetString(reader.GetOrdinal("dormitory_name")) }
+                }
+            };
             return appointment;
         }
 

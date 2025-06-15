@@ -34,19 +34,21 @@ namespace YurttaYika.Service.Concrete
         /// <inheritdoc />
         public async Task<PaginationResponseDto<UserResponseDto>> GetAllAsync(UserFilterRequestDto request, CancellationToken ct = default)
         {
-            var page = await _repository.User.GetAllAsync(
-                request.Search?.Trim(), request.Role, request.DormitoryId, request.IsActive, request.Sort, request.Direction, request.Page, request.PageSize, ct);
+            var search = request.Search?.Trim();
+            var users = await _repository.User.GetAllAsync(
+                search, request.Role, request.DormitoryId, request.IsActive, request.Sort, request.Direction, request.Page, request.PageSize, ct) ?? [];
+            var totalCount = await _repository.User.GetCountAsync(search, request.Role, request.DormitoryId, request.IsActive, ct);
 
             return new PaginationResponseDto<UserResponseDto>
             {
-                Items = _mapper.Map<List<UserResponseDto>>(page?.Items ?? []),
-                Pagination = new ApiPaginationDto { Page = request.Page, PageSize = request.PageSize, TotalCount = page?.TotalCount ?? 0 }
+                Items = _mapper.Map<List<UserResponseDto>>(users),
+                Pagination = new ApiPaginationDto { Page = request.Page, PageSize = request.PageSize, TotalCount = totalCount }
             };
         }
 
 
         /// <inheritdoc />
-        public async Task UpdateActiveAsync(Guid userId, Guid id, UpdateUserActiveRequestDto request, bool cancelAppointments, CancellationToken ct = default)
+        public async Task<UserResponseDto> UpdateActiveAsync(Guid userId, Guid id, UpdateUserActiveRequestDto request, bool cancelAppointments, CancellationToken ct = default)
         {
             var user = await _repository.User.GetByIdAsync(id, ct)
                 ?? throw new NotFoundException("Kullanıcı bulunamadı.", ErrorCodes.UserNotFound);
@@ -55,9 +57,8 @@ namespace YurttaYika.Service.Concrete
                 throw new ConflictException("Süper admin hesabı buradan değiştirilemez.", ErrorCodes.ProtectedAccount);
             }
 
-            var now = DateTime.UtcNow;
             var affected = !request.IsActive!.Value && user is { Role: UserRole.Student, Membership.Status: MembershipStatus.Approved }
-                ? await _repository.Appointment.GetAllUpcomingAsync(user.Membership.DormitoryId, null, null, id, null, now, ct) ?? []
+                ? await _repository.Appointment.GetAllUpcomingAsync(user.Membership.DormitoryId, null, null, id, null, ct) ?? []
                 : [];
             if (affected.Count > 0 && !cancelAppointments)
             {
@@ -69,14 +70,20 @@ namespace YurttaYika.Service.Concrete
             {
                 if (affected.Count > 0)
                 {
-                    var cancelled = await _repository.Appointment.CancelAllAsync(
-                        affected.Select(appointment => appointment.Id).ToList(), user.Membership!.DormitoryId, userId, CancellationReason.ByManager, now, _unitOfWork, ct);
+                    affected.ForEach(appointment =>
+                    {
+                        appointment.Status = AppointmentStatus.Cancelled;
+                        appointment.CancelledById = userId;
+                        appointment.CancellationReason = CancellationReason.ByManager;
+                    });
+                    var cancelled = await _repository.Appointment.BulkUpdateAsync(affected, _unitOfWork, ct);
                     affected.RemoveAll(appointment => !cancelled.Exists(item => item.Id.Equals(appointment.Id)));
                 }
 
                 await _repository.User.UpdateActiveAsync(user.Id, request.IsActive!.Value, _unitOfWork, ct);
 
                 await _unitOfWork.CommitAsync(ct);
+                user.IsActive = request.IsActive!.Value;
             }
             catch
             {
@@ -91,6 +98,8 @@ namespace YurttaYika.Service.Concrete
             {
                 throw new BadGatewayException("Değişiklik kaydedildi ancak iptal edilen randevular için öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
             }
+
+            return _mapper.Map<UserResponseDto>(user);
         }
 
 
@@ -104,9 +113,8 @@ namespace YurttaYika.Service.Concrete
                 throw new ConflictException("Süper admin hesabı buradan değiştirilemez.", ErrorCodes.ProtectedAccount);
             }
 
-            var now = DateTime.UtcNow;
             var affected = user is { Role: UserRole.Student, Membership.Status: MembershipStatus.Approved }
-                ? await _repository.Appointment.GetAllUpcomingAsync(user.Membership.DormitoryId, null, null, id, null, now, ct) ?? []
+                ? await _repository.Appointment.GetAllUpcomingAsync(user.Membership.DormitoryId, null, null, id, null, ct) ?? []
                 : [];
             if (affected.Count > 0 && !cancelAppointments)
             {
@@ -118,8 +126,13 @@ namespace YurttaYika.Service.Concrete
             {
                 if (affected.Count > 0)
                 {
-                    var cancelled = await _repository.Appointment.CancelAllAsync(
-                        affected.Select(appointment => appointment.Id).ToList(), user.Membership!.DormitoryId, userId, CancellationReason.ByManager, now, _unitOfWork, ct);
+                    affected.ForEach(appointment =>
+                    {
+                        appointment.Status = AppointmentStatus.Cancelled;
+                        appointment.CancelledById = userId;
+                        appointment.CancellationReason = CancellationReason.ByManager;
+                    });
+                    var cancelled = await _repository.Appointment.BulkUpdateAsync(affected, _unitOfWork, ct);
                     affected.RemoveAll(appointment => !cancelled.Exists(item => item.Id.Equals(appointment.Id)));
                 }
 
@@ -140,6 +153,43 @@ namespace YurttaYika.Service.Concrete
             {
                 throw new BadGatewayException("Değişiklik kaydedildi ancak iptal edilen randevular için öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
             }
+        }
+
+
+        /// <inheritdoc />
+        public async Task<UserAccountResponseDto> GetAccountAsync(Guid userId, CancellationToken ct = default)
+        {
+            var user = await _repository.User.GetByIdAsync(userId, ct)
+                ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
+
+            return _mapper.Map<UserAccountResponseDto>(user);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<UserAccountResponseDto> UpdateAccountAsync(Guid userId, UpdateUserAccountRequestDto request, CancellationToken ct = default)
+        {
+            var user = await _repository.User.GetByIdAsync(userId, ct)
+                ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
+            var isApprovedStudent = user.Role is UserRole.Student && user.Membership?.Status is MembershipStatus.Approved;
+            user.FirstName = isApprovedStudent ? user.FirstName : request.FirstName.Trim();
+            user.LastName = isApprovedStudent ? user.LastName : request.LastName.Trim();
+            user.ReceivesAnnouncementEmails = request.ReceivesAnnouncementEmails;
+
+            await _unitOfWork.BeginAsync(ct);
+            try
+            {
+                await _repository.User.UpdateAsync(user, _unitOfWork, ct);
+
+                await _unitOfWork.CommitAsync(ct);
+            }
+            catch
+            {
+                await _unitOfWork.RollbackAsync(ct);
+                throw;
+            }
+
+            return _mapper.Map<UserAccountResponseDto>(user);
         }
     }
 }

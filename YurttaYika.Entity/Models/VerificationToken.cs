@@ -4,10 +4,10 @@ namespace YurttaYika.Entity.Models
 {
     public sealed class VerificationToken : BaseEntity
     {
-        public Guid UserId { get; set; }
-        public VerificationPurpose Purpose { get; set; }
-        public string TokenHash { get; set; } = string.Empty;
-        public DateTime ExpiresAt { get; set; }
+        public required Guid UserId { get; set; }
+        public required VerificationPurpose Purpose { get; set; }
+        public required string TokenHash { get; set; }
+        public required DateTime ExpiresAt { get; set; }
         public DateTime? UsedAt { get; set; }
     }
 }

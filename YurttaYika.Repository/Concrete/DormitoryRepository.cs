@@ -1,6 +1,5 @@
 using System.Data;
 using Microsoft.Data.SqlClient;
-using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
 using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
@@ -20,10 +19,10 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<List<Dormitory>?> GetAllByDistrictIdAsync(Guid districtId, CancellationToken ct = default)
+        public async Task<List<Dormitory>?> GetLookupsAsync(Guid districtId, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
-            await using var command = new SqlCommand("usp_get_all_dormitories_by_district_id", connection)
+            await using var command = new SqlCommand("usp_get_dormitory_lookups", connection)
             {
                 CommandType = CommandType.StoredProcedure
             };
@@ -35,7 +34,7 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<(List<Dormitory> Items, int TotalCount)?> GetAllAsync(string? search, Guid? cityId, Guid? districtId, DormitoryStatus? status, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default)
+        public async Task<List<Dormitory>?> GetAllAsync(string? search, Guid? cityId, Guid? districtId, DormitoryStatus? status, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
             await using var command = new SqlCommand("usp_get_all_dormitories", connection)
@@ -52,7 +51,7 @@ namespace YurttaYika.Repository.Concrete
             command.Parameters.Add("@p_page_size", SqlDbType.Int).Value = pageSize;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
-            return await DormitoryMapper.MapPageAsync(reader, ct);
+            return await DormitoryMapper.MapListWithDetailsAsync(reader, ct);
         }
 
 
@@ -72,23 +71,32 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<DormitoryStatsResponseDto> GetStatsAsync(CancellationToken ct = default)
+        public async Task<int> GetCountAsync(string? search, Guid? cityId, Guid? districtId, DormitoryStatus? status, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
-            await using var command = new SqlCommand("usp_get_dormitory_stats", connection)
+            await using var command = new SqlCommand("usp_get_dormitory_count", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_search", SqlDbType.NVarChar, 100).Value = (object?)search ?? DBNull.Value;
+            command.Parameters.Add("@p_city_id", SqlDbType.UniqueIdentifier).Value = (object?)cityId ?? DBNull.Value;
+            command.Parameters.Add("@p_district_id", SqlDbType.UniqueIdentifier).Value = (object?)districtId ?? DBNull.Value;
+            command.Parameters.Add("@p_status", SqlDbType.NVarChar, 20).Value = (object?)status?.ToString() ?? DBNull.Value;
+
+            return (int)(await command.ExecuteScalarAsync(ct))!;
+        }
+
+
+        /// <inheritdoc />
+        public async Task<int> GetCityCountAsync(CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_dormitory_city_count", connection)
             {
                 CommandType = CommandType.StoredProcedure
             };
 
-            await using var reader = await command.ExecuteReaderAsync(ct);
-            await reader.ReadAsync(ct);
-            return new DormitoryStatsResponseDto
-            {
-                TotalCount = reader.GetInt32(reader.GetOrdinal("total_count")),
-                ActiveCount = reader.GetInt32(reader.GetOrdinal("active_count")),
-                SetupCount = reader.GetInt32(reader.GetOrdinal("setup_count")),
-                CityCount = reader.GetInt32(reader.GetOrdinal("city_count"))
-            };
+            return (int)(await command.ExecuteScalarAsync(ct))!;
         }
 
 
@@ -99,6 +107,7 @@ namespace YurttaYika.Repository.Concrete
             {
                 CommandType = CommandType.StoredProcedure
             };
+            command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = dormitory.Id;
             command.Parameters.Add("@p_district_id", SqlDbType.UniqueIdentifier).Value = dormitory.DistrictId;
             command.Parameters.Add("@p_name", SqlDbType.NVarChar, 150).Value = dormitory.Name;
             command.Parameters.Add("@p_address", SqlDbType.NVarChar, 500).Value = dormitory.Address;

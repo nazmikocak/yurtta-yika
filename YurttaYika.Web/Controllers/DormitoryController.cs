@@ -57,16 +57,16 @@ namespace YurttaYika.Web.Controllers
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateDormitoryRequestDto request, CancellationToken ct)
         {
-            await _service.Dormitory.CreateAsync(request, ct);
-            return OkResponse("Yurt kaydedildi.");
+            var response = await _service.Dormitory.CreateAsync(request, ct);
+            return OkResponse(response, "Yurt kaydedildi.");
         }
 
 
         [HttpPut("{id:guid}")]
         public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateDormitoryRequestDto request, CancellationToken ct)
         {
-            await _service.Dormitory.UpdateAsync(id, request, ct);
-            return OkResponse("Yurt güncellendi.");
+            var response = await _service.Dormitory.UpdateAsync(id, request, ct);
+            return OkResponse(response, "Yurt güncellendi.");
         }
 
 
@@ -81,8 +81,8 @@ namespace YurttaYika.Web.Controllers
         [HttpPost("{id:guid}/yonetici")]
         public async Task<IActionResult> InviteManager([FromRoute] Guid id, [FromBody] InviteManagerRequestDto request, CancellationToken ct)
         {
-            await _service.Dormitory.InviteManagerAsync(id, request, ct);
-            return OkResponse("Yöneticiye davet e-postası gönderildi.");
+            var response = await _service.Dormitory.InviteManagerAsync(id, request, ct);
+            return OkResponse(response, "Yöneticiye davet e-postası gönderildi.");
         }
 
 
@@ -91,6 +91,15 @@ namespace YurttaYika.Web.Controllers
         {
             await _service.Dormitory.ResendInvitationAsync(id, ct);
             return OkResponse("Davet yeniden gönderildi.");
+        }
+
+
+        [HttpGet("/konum/yurtlar")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetLookups([FromQuery] Guid districtId, CancellationToken ct)
+        {
+            var response = await _service.Dormitory.GetLookupsAsync(districtId, ct);
+            return OkResponse(response);
         }
     }
 }

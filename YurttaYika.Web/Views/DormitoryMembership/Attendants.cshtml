@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Görevliler";
+}
+<app-page-header title="Görevliler" description="Çamaşırhane görevlilerini ve kimlik kartlarını yönetin." parent-title="Genel Bakış" parent-href="/panel">
+    <app-button icon="plus" data-modal-open="attendant-invite">Görevli Ekle</app-button>
+</app-page-header>
+<app-card>
+    <form id="attendant-filters" class="filters">
+        <app-input name="search" label="Ara" type="search" placeholder="Ad veya e-posta" />
+        <app-button type="reset" variant="Secondary">Temizle</app-button>
+    </form>
+</app-card>
+<app-data-table id="attendant-table" title="Görevli Listesi" />
+
+<partial name="_InviteAttendantModal" model="new InviteAttendantRequestDto()" />
+<partial name="_UpdateAttendantModal" model="new UpdateAttendantRequestDto()" />
+@section Scripts {
+    <script type="module" src="~/js/pages/attendants.js" asp-append-version="true"></script>
+}

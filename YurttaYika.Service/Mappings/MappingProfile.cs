@@ -10,11 +10,11 @@ namespace YurttaYika.Service.Mappings
     {
         public MappingProfile()
         {
-            CreateMap<City, CityResponseDto>();
-            CreateMap<District, DistrictResponseDto>();
-            CreateMap<Dormitory, DormitoryOptionResponseDto>();
+            CreateMap<City, LookupResponseDto>();
+            CreateMap<District, LookupResponseDto>();
+            CreateMap<Dormitory, LookupResponseDto>();
 
-            CreateMap<DormitoryMembership, MembershipResponseDto>()
+            CreateMap<DormitoryMembership, DormitoryMembershipResponseDto>()
                 .ForMember(dto => dto.DormitoryName, options => options.MapFrom(membership => membership.Dormitory!.Name))
                 .ForMember(dto => dto.AppliedAt, options => options.MapFrom(membership => TurkeyTimeConverter.FromUtc(membership.CreatedAt)));
 
@@ -26,20 +26,30 @@ namespace YurttaYika.Service.Mappings
                 .ForMember(dto => dto.DistrictName, options => options.MapFrom(dormitory => dormitory.District!.Name))
                 .ForMember(dto => dto.CreatedAt, options => options.MapFrom(dormitory => TurkeyTimeConverter.FromUtc(dormitory.CreatedAt)));
 
-            CreateMap<Student, StudentResponseDto>()
-                .ForMember(dto => dto.FullName, options => options.MapFrom(student => $"{student.FirstName} {student.LastName}"))
-                .ForMember(dto => dto.Status, options => options.MapFrom(student => student.Status == MembershipStatus.Pending
+            CreateMap<DormitoryMembership, StudentMembershipResponseDto>()
+                .ForMember(dto => dto.Id, options => options.MapFrom(membership => membership.UserId))
+                .ForMember(dto => dto.FullName, options => options.MapFrom(membership => $"{membership.User!.FirstName} {membership.User.LastName}"))
+                .ForMember(dto => dto.Email, options => options.MapFrom(membership => membership.User!.Email))
+                .ForMember(dto => dto.IsEmailVerified, options => options.MapFrom(membership => membership.User!.IsEmailVerified))
+                .ForMember(dto => dto.NationalIdLastTwo, options => options.MapFrom(membership => membership.User!.NationalIdLastTwo))
+                .ForMember(dto => dto.Status, options => options.MapFrom(membership => membership.Status == MembershipStatus.Pending
                     ? StudentStatus.Pending
-                    : student.BlockedUntil == null ? StudentStatus.Approved : StudentStatus.Blocked))
-                .ForMember(dto => dto.BlockedUntil, options => options.MapFrom(student => TurkeyTimeConverter.FromUtc(student.BlockedUntil)))
-                .ForMember(dto => dto.AppliedAt, options => options.MapFrom(student => TurkeyTimeConverter.FromUtc(student.CreatedAt)))
-                .ForMember(dto => dto.ReviewerName, options => options.MapFrom(student => student.ReviewerFirstName == null ? null : $"{student.ReviewerFirstName} {student.ReviewerLastName}"));
+                    : membership.BlockedUntil == null ? StudentStatus.Approved : StudentStatus.Blocked))
+                .ForMember(dto => dto.BlockedUntil, options => options.MapFrom(membership => TurkeyTimeConverter.FromUtc(membership.BlockedUntil)))
+                .ForMember(dto => dto.AppliedAt, options => options.MapFrom(membership => TurkeyTimeConverter.FromUtc(membership.CreatedAt)))
+                .ForMember(dto => dto.ReviewerName, options => options.MapFrom(membership => membership.ReviewedBy == null ? null : $"{membership.ReviewedBy.FirstName} {membership.ReviewedBy.LastName}"));
 
-            CreateMap<Attendant, AttendantResponseDto>()
-                .ForMember(dto => dto.FullName, options => options.MapFrom(attendant => $"{attendant.FirstName} {attendant.LastName}"))
-                .ForMember(dto => dto.CardCode, options => options.MapFrom(attendant => $"{attendant.CardPrefix} {attendant.CardNumber:D4}"))
-                .ForMember(dto => dto.LastLoginAt, options => options.MapFrom(attendant => TurkeyTimeConverter.FromUtc(attendant.LastLoginAt)))
-                .ForMember(dto => dto.CreatedAt, options => options.MapFrom(attendant => TurkeyTimeConverter.FromUtc(attendant.CreatedAt)));
+            CreateMap<DormitoryMembership, AttendantMembershipResponseDto>()
+                .ForMember(dto => dto.Id, options => options.MapFrom(membership => membership.UserId))
+                .ForMember(dto => dto.FirstName, options => options.MapFrom(membership => membership.User!.FirstName))
+                .ForMember(dto => dto.LastName, options => options.MapFrom(membership => membership.User!.LastName))
+                .ForMember(dto => dto.FullName, options => options.MapFrom(membership => $"{membership.User!.FirstName} {membership.User.LastName}"))
+                .ForMember(dto => dto.Email, options => options.MapFrom(membership => membership.User!.Email))
+                .ForMember(dto => dto.CardCode, options => options.MapFrom(membership => $"{membership.Dormitory!.CardPrefix} {membership.CardNumber:D4}"))
+                .ForMember(dto => dto.IsActive, options => options.MapFrom(membership => membership.User!.IsActive))
+                .ForMember(dto => dto.HasJoined, options => options.MapFrom(membership => membership.User!.HasJoined))
+                .ForMember(dto => dto.LastLoginAt, options => options.MapFrom(membership => TurkeyTimeConverter.FromUtc(membership.User!.LastLoginAt)))
+                .ForMember(dto => dto.CreatedAt, options => options.MapFrom(membership => TurkeyTimeConverter.FromUtc(membership.User!.CreatedAt)));
 
             CreateMap<LaundryRoom, LaundryRoomResponseDto>();
             CreateMap<LaundryRoomClosure, LaundryRoomClosureResponseDto>();
@@ -52,7 +62,14 @@ namespace YurttaYika.Service.Mappings
                 .ForMember(dto => dto.CheckInOpensAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.CheckInOpensAt)))
                 .ForMember(dto => dto.CheckInClosesAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.CheckInClosesAt)))
                 .ForMember(dto => dto.CanCancel, options => options.MapFrom(appointment => appointment.Status == AppointmentStatus.Booked && appointment.CancelUntil >= DateTime.UtcNow))
-                .ForMember(dto => dto.MachineName, options => options.MapFrom(appointment => MachineNameFormatter.Format(appointment.MachineCode, appointment.MachineType)))
+                .ForMember(dto => dto.MachineCode, options => options.MapFrom(appointment => appointment.Machine!.Code))
+                .ForMember(dto => dto.MachineType, options => options.MapFrom(appointment => appointment.Machine!.Type))
+                .ForMember(dto => dto.MachineName, options => options.MapFrom(appointment => MachineNameFormatter.Format(appointment.Machine!.Code, appointment.Machine.Type)))
+                .ForMember(dto => dto.LaundryRoomName, options => options.MapFrom(appointment => appointment.Machine!.LaundryRoom!.Name))
+                .ForMember(dto => dto.DormitoryName, options => options.MapFrom(appointment => appointment.Machine!.LaundryRoom!.Dormitory!.Name))
+                .ForMember(dto => dto.FirstName, options => options.MapFrom(appointment => appointment.User!.FirstName))
+                .ForMember(dto => dto.LastName, options => options.MapFrom(appointment => appointment.User!.LastName))
+                .ForMember(dto => dto.Email, options => options.MapFrom(appointment => appointment.User!.Email))
                 .ForMember(dto => dto.TicketCode, options => options.MapFrom(appointment => TicketCodeGenerator.Format(appointment.TicketCode)));
 
             CreateMap<User, UserResponseDto>()
@@ -62,9 +79,9 @@ namespace YurttaYika.Service.Mappings
                 .ForMember(dto => dto.CreatedAt, options => options.MapFrom(user => TurkeyTimeConverter.FromUtc(user.CreatedAt)));
             CreateMap<User, SessionResponseDto>()
                 .ForMember(dto => dto.UserId, options => options.MapFrom(user => user.Id));
-            CreateMap<User, HomeResponseDto>()
+            CreateMap<User, DashboardResponseDto>()
                 .ForMember(dto => dto.NextAppointment, options => options.Ignore());
-            CreateMap<User, AccountResponseDto>()
+            CreateMap<User, UserAccountResponseDto>()
                 .ForMember(dto => dto.HasPassword, options => options.MapFrom(user => user.PasswordHash != null));
         }
     }

@@ -12,34 +12,29 @@ namespace YurttaYika.Repository.Abstract
         /// </summary>
         Task<List<LaundryRoom>?> GetAllByDormitoryIdAsync(Guid dormitoryId, DateOnly localDate, CancellationToken ct = default);
 
-
         /// <summary>
-        /// Returns a laundry room of a dormitory with its machine counts.
+        /// Returns a laundry room with its machine counts.
         /// </summary>
-        Task<LaundryRoom?> GetByIdAsync(Guid id, Guid dormitoryId, CancellationToken ct = default);
-
+        Task<LaundryRoom?> GetByIdAsync(Guid id, CancellationToken ct = default);
 
         /// <summary>
         /// Inserts a laundry room with the default rules.
         /// </summary>
         Task<LaundryRoom> CreateAsync(LaundryRoom laundryRoom, IUnitOfWork unitOfWork, CancellationToken ct = default);
 
-
         /// <summary>
         /// Updates the name, the size and the state of a laundry room.
         /// </summary>
         Task<LaundryRoom> UpdateAsync(LaundryRoom laundryRoom, IUnitOfWork unitOfWork, CancellationToken ct = default);
-
 
         /// <summary>
         /// Updates the booking rules; bookings already made keep theirs.
         /// </summary>
         Task<LaundryRoom> UpdateRulesAsync(LaundryRoom laundryRoom, IUnitOfWork unitOfWork, CancellationToken ct = default);
 
-
         /// <summary>
         /// Soft deletes a laundry room together with its machines. A booking that is still open stops it.
         /// </summary>
-        Task DeleteAsync(Guid id, Guid dormitoryId, DateTime now, IUnitOfWork unitOfWork, CancellationToken ct = default);
+        Task DeleteAsync(Guid id, IUnitOfWork unitOfWork, CancellationToken ct = default);
     }
 }

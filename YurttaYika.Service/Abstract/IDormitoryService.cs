@@ -26,12 +26,12 @@ namespace YurttaYika.Service.Abstract
         /// <summary>
         /// Adds a dormitory and, when the details are given, invites its manager.
         /// </summary>
-        Task CreateAsync(CreateDormitoryRequestDto request, CancellationToken ct = default);
+        Task<DormitoryResponseDto> CreateAsync(CreateDormitoryRequestDto request, CancellationToken ct = default);
 
         /// <summary>
         /// Updates the details and the status of a dormitory.
         /// </summary>
-        Task UpdateAsync(Guid id, UpdateDormitoryRequestDto request, CancellationToken ct = default);
+        Task<DormitoryResponseDto> UpdateAsync(Guid id, UpdateDormitoryRequestDto request, CancellationToken ct = default);
 
         /// <summary>
         /// Deletes a dormitory without students and attendants, together with the account of its manager.
@@ -41,11 +41,16 @@ namespace YurttaYika.Service.Abstract
         /// <summary>
         /// Invites a manager; the account of the present manager is deleted.
         /// </summary>
-        Task InviteManagerAsync(Guid id, InviteManagerRequestDto request, CancellationToken ct = default);
+        Task<DormitoryResponseDto> InviteManagerAsync(Guid id, InviteManagerRequestDto request, CancellationToken ct = default);
 
         /// <summary>
         /// Sends a new link to a manager who has not joined yet.
         /// </summary>
         Task ResendInvitationAsync(Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Returns the dormitories of a district that accept students.
+        /// </summary>
+        Task<List<LookupResponseDto>> GetLookupsAsync(Guid districtId, CancellationToken ct = default);
     }
 }

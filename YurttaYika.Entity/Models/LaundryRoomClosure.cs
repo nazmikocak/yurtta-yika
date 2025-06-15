@@ -2,8 +2,8 @@ namespace YurttaYika.Entity.Models
 {
     public sealed class LaundryRoomClosure : BaseEntity
     {
-        public Guid LaundryRoomId { get; set; }
-        public DateOnly ClosedOn { get; set; }
-        public string Reason { get; set; } = string.Empty;
+        public required Guid LaundryRoomId { get; set; }
+        public required DateOnly ClosedOn { get; set; }
+        public required string Reason { get; set; }
     }
 }

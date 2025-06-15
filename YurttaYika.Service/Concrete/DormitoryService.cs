@@ -39,20 +39,28 @@ namespace YurttaYika.Service.Concrete
         /// <inheritdoc />
         public async Task<DormitoryStatsResponseDto> GetStatsAsync(CancellationToken ct = default)
         {
-            return await _repository.Dormitory.GetStatsAsync(ct);
+            return new DormitoryStatsResponseDto
+            {
+                TotalCount = await _repository.Dormitory.GetCountAsync(null, null, null, null, ct),
+                ActiveCount = await _repository.Dormitory.GetCountAsync(null, null, null, DormitoryStatus.Active, ct),
+                SetupCount = await _repository.Dormitory.GetCountAsync(null, null, null, DormitoryStatus.Setup, ct),
+                CityCount = await _repository.Dormitory.GetCityCountAsync(ct)
+            };
         }
 
 
         /// <inheritdoc />
         public async Task<PaginationResponseDto<DormitoryResponseDto>> GetAllAsync(DormitoryFilterRequestDto request, CancellationToken ct = default)
         {
-            var page = await _repository.Dormitory.GetAllAsync(
-                request.Search?.Trim(), request.CityId, request.DistrictId, request.Status, request.Sort, request.Direction, request.Page, request.PageSize, ct);
+            var search = request.Search?.Trim();
+            var dormitories = await _repository.Dormitory.GetAllAsync(
+                search, request.CityId, request.DistrictId, request.Status, request.Sort, request.Direction, request.Page, request.PageSize, ct) ?? [];
+            var totalCount = await _repository.Dormitory.GetCountAsync(search, request.CityId, request.DistrictId, request.Status, ct);
 
             return new PaginationResponseDto<DormitoryResponseDto>
             {
-                Items = _mapper.Map<List<DormitoryResponseDto>>(page?.Items ?? []),
-                Pagination = new ApiPaginationDto { Page = request.Page, PageSize = request.PageSize, TotalCount = page?.TotalCount ?? 0 }
+                Items = _mapper.Map<List<DormitoryResponseDto>>(dormitories),
+                Pagination = new ApiPaginationDto { Page = request.Page, PageSize = request.PageSize, TotalCount = totalCount }
             };
         }
 
@@ -68,7 +76,7 @@ namespace YurttaYika.Service.Concrete
 
 
         /// <inheritdoc />
-        public async Task CreateAsync(CreateDormitoryRequestDto request, CancellationToken ct = default)
+        public async Task<DormitoryResponseDto> CreateAsync(CreateDormitoryRequestDto request, CancellationToken ct = default)
         {
             var address = request.ManagerEmail?.Trim().ToLowerInvariant() ?? string.Empty;
             var firstName = request.ManagerFirstName?.Trim() ?? string.Empty;
@@ -87,17 +95,20 @@ namespace YurttaYika.Service.Concrete
             }
 
             var token = TokenHasher.CreateToken();
+            var dormitory = new Dormitory
+            {
+                Id = Guid.NewGuid(),
+                DistrictId = request.DistrictId!.Value,
+                Name = request.Name.Trim(),
+                Address = request.Address.Trim(),
+                CardPrefix = request.CardPrefix,
+                Status = DormitoryStatus.Setup
+            };
+
             await _unitOfWork.BeginAsync(ct);
             try
             {
-                var dormitory = await _repository.Dormitory.CreateAsync(new Dormitory
-                {
-                    DistrictId = request.DistrictId!.Value,
-                    Name = request.Name.Trim(),
-                    Address = request.Address.Trim(),
-                    CardPrefix = request.CardPrefix,
-                    Status = DormitoryStatus.Setup
-                }, _unitOfWork, ct);
+                await _repository.Dormitory.CreateAsync(dormitory, _unitOfWork, ct);
 
                 if (existing is not null)
                 {
@@ -108,6 +119,7 @@ namespace YurttaYika.Service.Concrete
                 {
                     var user = await _repository.User.CreateAsync(new User
                     {
+                        Id = Guid.NewGuid(),
                         Role = UserRole.DormitoryManager,
                         FirstName = firstName,
                         LastName = lastName,
@@ -115,12 +127,14 @@ namespace YurttaYika.Service.Concrete
                     }, _unitOfWork, ct);
                     await _repository.DormitoryMembership.CreateAsync(new DormitoryMembership
                     {
+                        Id = Guid.NewGuid(),
                         UserId = user.Id,
                         DormitoryId = dormitory.Id,
                         Status = MembershipStatus.Approved
                     }, _unitOfWork, ct);
                     await _repository.VerificationToken.CreateAsync(new VerificationToken
                     {
+                        Id = Guid.NewGuid(),
                         UserId = user.Id,
                         Purpose = VerificationPurpose.Invitation,
                         TokenHash = TokenHasher.Hash(token),
@@ -151,24 +165,24 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
-            if (!hasManager)
+            if (hasManager)
             {
-                return;
+                try
+                {
+                    await _mailClient.SendManagerInvitationAsync(address, firstName, request.Name.Trim(), token);
+                }
+                catch (Exception)
+                {
+                    throw new BadGatewayException("Yurt kaydedildi ancak davet e-postası gönderilemedi. Yurdun ayrıntılarından daveti yeniden gönderin.", ErrorCodes.EmailNotSent);
+                }
             }
 
-            try
-            {
-                await _mailClient.SendManagerInvitationAsync(address, firstName, request.Name.Trim(), token);
-            }
-            catch (Exception)
-            {
-                throw new BadGatewayException("Yurt kaydedildi ancak davet e-postası gönderilemedi. Yurdun ayrıntılarından daveti yeniden gönderin.", ErrorCodes.EmailNotSent);
-            }
+            return _mapper.Map<DormitoryResponseDto>(await _repository.Dormitory.GetByIdAsync(dormitory.Id, ct));
         }
 
 
         /// <inheritdoc />
-        public async Task UpdateAsync(Guid id, UpdateDormitoryRequestDto request, CancellationToken ct = default)
+        public async Task<DormitoryResponseDto> UpdateAsync(Guid id, UpdateDormitoryRequestDto request, CancellationToken ct = default)
         {
             var dormitory = await _repository.Dormitory.GetByIdAsync(id, ct)
                 ?? throw new NotFoundException("Yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
@@ -200,6 +214,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            return _mapper.Map<DormitoryResponseDto>(await _repository.Dormitory.GetByIdAsync(id, ct));
         }
 
 
@@ -236,7 +252,7 @@ namespace YurttaYika.Service.Concrete
 
 
         /// <inheritdoc />
-        public async Task InviteManagerAsync(Guid id, InviteManagerRequestDto request, CancellationToken ct = default)
+        public async Task<DormitoryResponseDto> InviteManagerAsync(Guid id, InviteManagerRequestDto request, CancellationToken ct = default)
         {
             var dormitory = await _repository.Dormitory.GetByIdAsync(id, ct)
                 ?? throw new NotFoundException("Yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
@@ -265,6 +281,7 @@ namespace YurttaYika.Service.Concrete
 
                 var user = await _repository.User.CreateAsync(new User
                 {
+                    Id = Guid.NewGuid(),
                     Role = UserRole.DormitoryManager,
                     FirstName = request.FirstName.Trim(),
                     LastName = request.LastName.Trim(),
@@ -272,12 +289,14 @@ namespace YurttaYika.Service.Concrete
                 }, _unitOfWork, ct);
                 await _repository.DormitoryMembership.CreateAsync(new DormitoryMembership
                 {
+                    Id = Guid.NewGuid(),
                     UserId = user.Id,
                     DormitoryId = id,
                     Status = MembershipStatus.Approved
                 }, _unitOfWork, ct);
                 await _repository.VerificationToken.CreateAsync(new VerificationToken
                 {
+                    Id = Guid.NewGuid(),
                     UserId = user.Id,
                     Purpose = VerificationPurpose.Invitation,
                     TokenHash = TokenHasher.Hash(token),
@@ -305,6 +324,8 @@ namespace YurttaYika.Service.Concrete
             {
                 throw new BadGatewayException("Yönetici eklendi ancak davet e-postası gönderilemedi. Daveti yeniden gönderin.", ErrorCodes.EmailNotSent);
             }
+
+            return _mapper.Map<DormitoryResponseDto>(await _repository.Dormitory.GetByIdAsync(id, ct));
         }
 
 
@@ -326,6 +347,7 @@ namespace YurttaYika.Service.Concrete
             {
                 await _repository.VerificationToken.CreateAsync(new VerificationToken
                 {
+                    Id = Guid.NewGuid(),
                     UserId = manager.Id,
                     Purpose = VerificationPurpose.Invitation,
                     TokenHash = TokenHasher.Hash(token),
@@ -348,6 +370,16 @@ namespace YurttaYika.Service.Concrete
             {
                 throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent);
             }
+        }
+
+
+        /// <inheritdoc />
+        public async Task<List<LookupResponseDto>> GetLookupsAsync(Guid districtId, CancellationToken ct = default)
+        {
+            var dormitories = await _repository.Dormitory.GetLookupsAsync(districtId, ct)
+                ?? [];
+
+            return _mapper.Map<List<LookupResponseDto>>(dormitories);
         }
     }
 }

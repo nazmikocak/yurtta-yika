@@ -25,8 +25,8 @@ namespace YurttaYika.Web.Controllers
         [HttpPut("{id:guid}")]
         public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateMachineRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
         {
-            await _service.Machine.UpdateAsync(UserId, id, request, cancelAppointments, ct);
-            return OkResponse("Makine güncellendi.");
+            var response = await _service.Machine.UpdateAsync(UserId, id, request, cancelAppointments, ct);
+            return OkResponse(response, "Makine güncellendi.");
         }
     }
 }

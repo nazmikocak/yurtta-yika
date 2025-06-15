@@ -6,7 +6,6 @@ namespace YurttaYika.Repository.Concrete
     {
         public RepositoryManager(
             IAppointmentRepository appointmentRepository,
-            IAttendantRepository attendantRepository,
             ICityRepository cityRepository,
             IDistrictRepository districtRepository,
             IDormitoryRepository dormitoryRepository,
@@ -17,12 +16,10 @@ namespace YurttaYika.Repository.Concrete
             ILaundryRoomHourRepository laundryRoomHourRepository,
             ILayoutItemRepository layoutItemRepository,
             IMachineRepository machineRepository,
-            IStudentRepository studentRepository,
             IUserRepository userRepository,
             IVerificationTokenRepository verificationTokenRepository)
         {
             Appointment = appointmentRepository;
-            Attendant = attendantRepository;
             City = cityRepository;
             District = districtRepository;
             Dormitory = dormitoryRepository;
@@ -33,14 +30,12 @@ namespace YurttaYika.Repository.Concrete
             LaundryRoomHour = laundryRoomHourRepository;
             LayoutItem = layoutItemRepository;
             Machine = machineRepository;
-            Student = studentRepository;
             User = userRepository;
             VerificationToken = verificationTokenRepository;
         }
 
 
         public IAppointmentRepository Appointment { get; }
-        public IAttendantRepository Attendant { get; }
         public ICityRepository City { get; }
         public IDistrictRepository District { get; }
         public IDormitoryRepository Dormitory { get; }
@@ -51,7 +46,6 @@ namespace YurttaYika.Repository.Concrete
         public ILaundryRoomHourRepository LaundryRoomHour { get; }
         public ILayoutItemRepository LayoutItem { get; }
         public IMachineRepository Machine { get; }
-        public IStudentRepository Student { get; }
         public IUserRepository User { get; }
         public IVerificationTokenRepository VerificationToken { get; }
     }

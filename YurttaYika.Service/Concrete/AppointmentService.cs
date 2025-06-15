@@ -57,17 +57,18 @@ namespace YurttaYika.Service.Concrete
             }
 
             var now = DateTime.UtcNow;
-            var blockedUntil = await _repository.Student.GetBlockAsync(userId, now, ct);
+            var membership = await _repository.DormitoryMembership.GetStudentAsync(userId, ct);
+            var blockedUntil = membership?.BlockedUntil;
             var missed = blockedUntil is null
                 ? null
-                : await _repository.Appointment.GetAllByUserIdAsync(userId, false, AppointmentStatus.NoShow, now, 1, MissedAppointmentCount, ct);
+                : await _repository.Appointment.GetAllByUserIdAsync(userId, false, AppointmentStatus.NoShow, 1, MissedAppointmentCount, ct);
             var laundryRooms = await _repository.LaundryRoom.GetAllByDormitoryIdAsync(dormitory.Id, DateOnly.FromDateTime(TurkeyTimeConverter.FromUtc(now)), ct) ?? [];
 
             return new BookingResponseDto
             {
                 IsApproved = true,
                 BlockedUntil = TurkeyTimeConverter.FromUtc(blockedUntil),
-                MissedAppointments = _mapper.Map<List<AppointmentResponseDto>>(missed?.Items ?? []),
+                MissedAppointments = _mapper.Map<List<AppointmentResponseDto>>(missed ?? []),
                 LaundryRooms = _mapper.Map<List<LaundryRoomResponseDto>>(laundryRooms.Where(laundryRoom => laundryRoom.IsActive))
             };
         }
@@ -83,16 +84,16 @@ namespace YurttaYika.Service.Concrete
                 throw new ForbiddenException("Randevu alabilmek için yurt başvurunuzun onaylanması gerekir.", ErrorCodes.NotApprovedStudent);
             }
 
-            var laundryRoom = await _repository.LaundryRoom.GetByIdAsync(laundryRoomId, dormitory.Id, ct);
-            if (laundryRoom is not { IsActive: true })
+            var laundryRoom = await _repository.LaundryRoom.GetByIdAsync(laundryRoomId, ct);
+            if (laundryRoom is not { IsActive: true } || !laundryRoom.DormitoryId.Equals(dormitory.Id))
             {
                 throw new NotFoundException("Çamaşırhane bulunamadı veya şu an kapalı.", ErrorCodes.LaundryRoomNotFound);
             }
 
             var now = TurkeyTimeConverter.FromUtc(DateTime.UtcNow);
             var today = DateOnly.FromDateTime(now);
-            var hours = await _repository.LaundryRoomHour.GetAllByLaundryRoomIdAsync(laundryRoomId, dormitory.Id, ct) ?? [];
-            var closures = await _repository.LaundryRoomClosure.GetAllByLaundryRoomIdAsync(laundryRoomId, dormitory.Id, today, ct) ?? [];
+            var hours = await _repository.LaundryRoomHour.GetAllByLaundryRoomIdAsync(laundryRoomId, ct) ?? [];
+            var closures = await _repository.LaundryRoomClosure.GetAllByLaundryRoomIdAsync(laundryRoomId, today, ct) ?? [];
             var days = Enumerable.Range(0, laundryRoom.MaxDaysAhead + 1).Select(today.AddDays).Select(day =>
             {
                 var closure = closures.Find(item => item.ClosedOn.Equals(day));
@@ -111,11 +112,11 @@ namespace YurttaYika.Service.Concrete
                 return new AvailabilityResponseDto { Date = date, Days = days, Slots = [] };
             }
 
-            var machines = await _repository.Machine.GetAllByLaundryRoomIdAsync(laundryRoomId, dormitory.Id, ct) ?? [];
+            var machines = await _repository.Machine.GetAllByLaundryRoomIdAsync(laundryRoomId, ct) ?? [];
             machines.RemoveAll(machine => !machine.Status.Equals(MachineStatus.Available));
             var midnight = date.ToDateTime(TimeOnly.MinValue);
             var busy = await _repository.Appointment.GetAllBusyByLaundryRoomIdAsync(
-                laundryRoomId, dormitory.Id, TurkeyTimeConverter.ToUtc(midnight), TurkeyTimeConverter.ToUtc(midnight.AddDays(1)), ct) ?? [];
+                laundryRoomId, TurkeyTimeConverter.ToUtc(midnight), TurkeyTimeConverter.ToUtc(midnight.AddDays(1)), ct) ?? [];
 
             var washingSlots = SlotGenerator.Generate(date, openingHours.OpensAt, openingHours.ClosesAt, laundryRoom.WashDurationMinutes);
             var dryingSlots = SlotGenerator.Generate(date, openingHours.OpensAt, openingHours.ClosesAt, laundryRoom.DryDurationMinutes);
@@ -172,8 +173,8 @@ namespace YurttaYika.Service.Concrete
                 throw new ForbiddenException("Randevu alabilmek için yurt başvurunuzun onaylanması gerekir.", ErrorCodes.NotApprovedStudent);
             }
 
-            var laundryRoom = await _repository.LaundryRoom.GetByIdAsync(laundryRoomId, dormitory.Id, ct);
-            if (laundryRoom is not { IsActive: true })
+            var laundryRoom = await _repository.LaundryRoom.GetByIdAsync(laundryRoomId, ct);
+            if (laundryRoom is not { IsActive: true } || !laundryRoom.DormitoryId.Equals(dormitory.Id))
             {
                 throw new NotFoundException("Çamaşırhane bulunamadı veya şu an kapalı.", ErrorCodes.LaundryRoomNotFound);
             }
@@ -185,8 +186,8 @@ namespace YurttaYika.Service.Concrete
                 return layout;
             }
 
-            var machines = await _repository.Machine.GetAllByLaundryRoomIdAsync(laundryRoomId, dormitory.Id, ct) ?? [];
-            var items = await _repository.LayoutItem.GetAllByLaundryRoomIdAsync(laundryRoomId, dormitory.Id, ct) ?? [];
+            var machines = await _repository.Machine.GetAllByLaundryRoomIdAsync(laundryRoomId, ct) ?? [];
+            var items = await _repository.LayoutItem.GetAllByLaundryRoomIdAsync(laundryRoomId, ct) ?? [];
             layout = new LayoutResponseDto
             {
                 Id = laundryRoom.Id,
@@ -218,19 +219,18 @@ namespace YurttaYika.Service.Concrete
                 throw new BadRequestException("Lütfen bir makine seçin.", ErrorCodes.MachineNotAvailable);
             }
 
-            var laundryRoom = await _repository.LaundryRoom.GetByIdAsync(request.LaundryRoomId!.Value, dormitory.Id, ct);
-            if (laundryRoom is not { IsActive: true })
+            var laundryRoom = await _repository.LaundryRoom.GetByIdAsync(request.LaundryRoomId!.Value, ct);
+            if (laundryRoom is not { IsActive: true } || !laundryRoom.DormitoryId.Equals(dormitory.Id))
             {
                 throw new NotFoundException("Çamaşırhane bulunamadı veya şu an kapalı.", ErrorCodes.LaundryRoomNotFound);
             }
 
-            var utcNow = DateTime.UtcNow;
-            var now = TurkeyTimeConverter.FromUtc(utcNow);
+            var now = TurkeyTimeConverter.FromUtc(DateTime.UtcNow);
             var today = DateOnly.FromDateTime(now);
             var date = request.Date!.Value;
             var startsAt = date.ToDateTime(request.StartsAt!.Value);
-            var hours = await _repository.LaundryRoomHour.GetAllByLaundryRoomIdAsync(laundryRoom.Id, dormitory.Id, ct) ?? [];
-            var closures = await _repository.LaundryRoomClosure.GetAllByLaundryRoomIdAsync(laundryRoom.Id, dormitory.Id, today, ct) ?? [];
+            var hours = await _repository.LaundryRoomHour.GetAllByLaundryRoomIdAsync(laundryRoom.Id, ct) ?? [];
+            var closures = await _repository.LaundryRoomClosure.GetAllByLaundryRoomIdAsync(laundryRoom.Id, today, ct) ?? [];
             var openingHours = closures.Exists(closure => closure.ClosedOn.Equals(date)) ? null : hours.Find(hour => hour.DayOfWeek.Equals(date.DayOfWeek));
             if (openingHours is null || startsAt <= now || date > today.AddDays(laundryRoom.MaxDaysAhead))
             {
@@ -251,7 +251,7 @@ namespace YurttaYika.Service.Concrete
                 throw new ConflictException("Seçtiğiniz saat artık uygun değil. Lütfen başka bir saat seçin.", ErrorCodes.SlotNotBookable);
             }
 
-            var machines = await _repository.Machine.GetAllByLaundryRoomIdAsync(laundryRoom.Id, dormitory.Id, ct) ?? [];
+            var machines = await _repository.Machine.GetAllByLaundryRoomIdAsync(laundryRoom.Id, ct) ?? [];
             var chosen = new List<(Guid MachineId, TimeSlot Slot)>();
             foreach (var (machineId, type, slot) in new[]
             {
@@ -280,9 +280,10 @@ namespace YurttaYika.Service.Concrete
                 {
                     var appointment = await _repository.Appointment.CreateAsync(new Appointment
                     {
+                        Id = Guid.NewGuid(),
                         UserId = userId,
                         MachineId = machineId,
-                        DormitoryId = dormitory.Id,
+                        Status = AppointmentStatus.Booked,
                         LocalDate = date,
                         StartsAt = TurkeyTimeConverter.ToUtc(slot.StartsAt),
                         EndsAt = TurkeyTimeConverter.ToUtc(slot.EndsAt),
@@ -291,7 +292,7 @@ namespace YurttaYika.Service.Concrete
                         CheckInClosesAt = TurkeyTimeConverter.ToUtc(slot.StartsAt.AddMinutes(laundryRoom.CheckInAfterMinutes)),
                         TicketKey = TokenHasher.CreateToken(),
                         TicketCode = TicketCodeGenerator.Generate()
-                    }, utcNow, _unitOfWork, ct);
+                    }, _unitOfWork, ct);
                     appointmentIds.Add(appointment.Id);
                 }
 
@@ -334,7 +335,7 @@ namespace YurttaYika.Service.Concrete
             {
                 try
                 {
-                    var appointment = await _repository.Appointment.GetByIdAsync(appointmentId, dormitory.Id, utcNow, CancellationToken.None);
+                    var appointment = await _repository.Appointment.GetByIdAsync(appointmentId, CancellationToken.None);
                     await _mailClient.SendAppointmentBookedAsync(_mapper.Map<AppointmentResponseDto>(appointment), _qrCodeGenerator.CreatePng(appointment!.TicketKey));
                 }
                 catch (Exception)
@@ -352,12 +353,13 @@ namespace YurttaYika.Service.Concrete
         /// <inheritdoc />
         public async Task<PaginationResponseDto<AppointmentResponseDto>> GetAllAsync(Guid userId, AppointmentFilterRequestDto request, CancellationToken ct = default)
         {
-            var page = await _repository.Appointment.GetAllByUserIdAsync(userId, request.IsUpcoming, null, DateTime.UtcNow, request.Page, request.PageSize, ct);
+            var appointments = await _repository.Appointment.GetAllByUserIdAsync(userId, request.IsUpcoming, null, request.Page, request.PageSize, ct) ?? [];
+            var totalCount = await _repository.Appointment.GetCountByUserIdAsync(userId, request.IsUpcoming, null, ct);
 
             return new PaginationResponseDto<AppointmentResponseDto>
             {
-                Items = _mapper.Map<List<AppointmentResponseDto>>(page?.Items ?? []),
-                Pagination = new ApiPaginationDto { Page = request.Page, PageSize = request.PageSize, TotalCount = page?.TotalCount ?? 0 }
+                Items = _mapper.Map<List<AppointmentResponseDto>>(appointments),
+                Pagination = new ApiPaginationDto { Page = request.Page, PageSize = request.PageSize, TotalCount = totalCount }
             };
         }
 
@@ -372,8 +374,8 @@ namespace YurttaYika.Service.Concrete
                 throw new ForbiddenException("Randevu alabilmek için yurt başvurunuzun onaylanması gerekir.", ErrorCodes.NotApprovedStudent);
             }
 
-            var appointment = await _repository.Appointment.GetByIdAsync(id, dormitory.Id, DateTime.UtcNow, ct);
-            if (appointment is null || !appointment.UserId.Equals(userId))
+            var appointment = await _repository.Appointment.GetByIdAsync(id, ct);
+            if (appointment is null || !appointment.UserId.Equals(userId) || !appointment.Machine!.LaundryRoom!.DormitoryId.Equals(dormitory.Id))
             {
                 throw new NotFoundException("Randevu bulunamadı.", ErrorCodes.AppointmentNotFound);
             }
@@ -396,17 +398,19 @@ namespace YurttaYika.Service.Concrete
                 throw new ForbiddenException("Randevu alabilmek için yurt başvurunuzun onaylanması gerekir.", ErrorCodes.NotApprovedStudent);
             }
 
-            var now = DateTime.UtcNow;
-            var appointment = await _repository.Appointment.GetByIdAsync(id, dormitory.Id, now, ct);
-            if (appointment is null || !appointment.UserId.Equals(userId))
+            var appointment = await _repository.Appointment.GetByIdAsync(id, ct);
+            if (appointment is null || !appointment.UserId.Equals(userId) || !appointment.Machine!.LaundryRoom!.DormitoryId.Equals(dormitory.Id))
             {
                 throw new NotFoundException("Randevu bulunamadı.", ErrorCodes.AppointmentNotFound);
             }
 
+            appointment.CancelledById = userId;
+            appointment.CancellationReason = CancellationReason.ByStudent;
+
             await _unitOfWork.BeginAsync(ct);
             try
             {
-                _ = await _repository.Appointment.CancelAsync(id, userId, now, _unitOfWork, ct)
+                _ = await _repository.Appointment.CancelAsync(appointment, _unitOfWork, ct)
                     ?? throw new ConflictException("Bu randevu daha önce iptal edilmiş veya sona ermiş.", ErrorCodes.AppointmentNotOpen);
 
                 await _unitOfWork.CommitAsync(ct);

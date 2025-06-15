@@ -10,12 +10,16 @@ namespace YurttaYika.Repository.Abstract
         /// <summary>
         /// Returns the tables, doors and windows of a laundry room.
         /// </summary>
-        Task<List<LayoutItem>?> GetAllByLaundryRoomIdAsync(Guid laundryRoomId, Guid dormitoryId, CancellationToken ct = default);
-
+        Task<List<LayoutItem>?> GetAllByLaundryRoomIdAsync(Guid laundryRoomId, CancellationToken ct = default);
 
         /// <summary>
-        /// Replaces all tables, doors and windows of a laundry room.
+        /// Adds tables, doors and windows at once.
         /// </summary>
-        Task<List<LayoutItem>> ReplaceAsync(Guid laundryRoomId, Guid dormitoryId, List<LayoutItem> items, IUnitOfWork unitOfWork, CancellationToken ct = default);
+        Task BulkCreateAsync(List<LayoutItem> items, IUnitOfWork unitOfWork, CancellationToken ct = default);
+
+        /// <summary>
+        /// Removes all tables, doors and windows of a laundry room.
+        /// </summary>
+        Task DeleteByLaundryRoomIdAsync(Guid laundryRoomId, IUnitOfWork unitOfWork, CancellationToken ct = default);
     }
 }

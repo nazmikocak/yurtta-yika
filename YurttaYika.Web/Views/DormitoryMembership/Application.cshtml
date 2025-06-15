@@ -1,0 +1,30 @@
+@model DormitoryMembershipFormResponseDto
+@{
+    ViewData["Title"] = "Yurt Başvurusu";
+}
+<div class="page__narrow">
+    <app-page-header title="Yurt Başvurusu" description="Yurdunuzu ve oda numaranızı girin, başvurunuzu yurt yönetimine gönderelim." />
+    @if (Model.RejectionReason is not null)
+    {
+        <app-notice tone="Danger"><strong>Başvurunuz Reddedildi.</strong> @Model.RejectionReason</app-notice>
+    }
+    <app-card>
+        <form action="/basvuru" method="post" class="stack" data-next="/panel">
+            <partial name="_DormitoryFields" />
+            <app-select asp-for="DormitoryId" placeholder="Seçiniz" disabled />
+            <app-input asp-for="RoomNumber" autocomplete="off" />
+            @if (Model.NeedsNationalId)
+            {
+                <app-input asp-for="NationalId" inputmode="numeric" maxlength="11" autocomplete="off" data-val-required="T.C. kimlik numaranızı girin."
+                           data-val-nationalid="Geçerli bir T.C. kimlik numarası girin." hint="Numaranız saklanmaz; yalnızca geri çevrilemeyen özeti ve son iki hanesi tutulur." />
+            }
+            <app-checkbox asp-for="IsPrivacyNoticeRead"><a href="/aydinlatma-metni" target="_blank">Aydınlatma Metni</a>'ni okudum.</app-checkbox>
+            <div class="row row--end">
+                <app-button type="submit" loading-text="Gönderiliyor">Başvur</app-button>
+            </div>
+        </form>
+    </app-card>
+</div>
+@section Scripts {
+    <script type="module" src="~/js/pages/form.js" asp-append-version="true"></script>
+}

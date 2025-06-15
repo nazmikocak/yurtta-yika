@@ -29,17 +29,15 @@ namespace YurttaYika.Repository.Mappers
             => await reader.ReadAsync(ct) ? MapDetails(reader) : null;
 
 
-        internal static async Task<(List<Dormitory> Items, int TotalCount)?> MapPageAsync(SqlDataReader reader, CancellationToken ct)
+        internal static async Task<List<Dormitory>?> MapListWithDetailsAsync(SqlDataReader reader, CancellationToken ct)
         {
             var items = new List<Dormitory>();
-            var totalCount = 0;
             while (await reader.ReadAsync(ct))
             {
                 items.Add(MapDetails(reader));
-                totalCount = reader.GetInt32(reader.GetOrdinal("total_count"));
             }
 
-            return items.Count > 0 ? (items, totalCount) : null;
+            return items.Count > 0 ? items : null;
         }
 
 

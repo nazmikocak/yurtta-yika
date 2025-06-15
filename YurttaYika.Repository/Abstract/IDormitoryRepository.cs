@@ -1,4 +1,3 @@
-using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
 using YurttaYika.Entity.Models;
 
@@ -12,12 +11,12 @@ namespace YurttaYika.Repository.Abstract
         /// <summary>
         /// Returns the active dormitories of a district by name.
         /// </summary>
-        Task<List<Dormitory>?> GetAllByDistrictIdAsync(Guid districtId, CancellationToken ct = default);
+        Task<List<Dormitory>?> GetLookupsAsync(Guid districtId, CancellationToken ct = default);
 
         /// <summary>
         /// Returns a filtered page of dormitories with their managers and counts.
         /// </summary>
-        Task<(List<Dormitory> Items, int TotalCount)?> GetAllAsync(string? search, Guid? cityId, Guid? districtId, DormitoryStatus? status, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default);
+        Task<List<Dormitory>?> GetAllAsync(string? search, Guid? cityId, Guid? districtId, DormitoryStatus? status, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default);
 
         /// <summary>
         /// Returns a dormitory with its manager and counts.
@@ -25,9 +24,14 @@ namespace YurttaYika.Repository.Abstract
         Task<Dormitory?> GetByIdAsync(Guid id, CancellationToken ct = default);
 
         /// <summary>
-        /// Returns the number of dormitories by status.
+        /// Returns the number of dormitories that match the filters.
         /// </summary>
-        Task<DormitoryStatsResponseDto> GetStatsAsync(CancellationToken ct = default);
+        Task<int> GetCountAsync(string? search, Guid? cityId, Guid? districtId, DormitoryStatus? status, CancellationToken ct = default);
+
+        /// <summary>
+        /// Returns the number of provinces that have a dormitory.
+        /// </summary>
+        Task<int> GetCityCountAsync(CancellationToken ct = default);
 
         /// <summary>
         /// Adds a dormitory.

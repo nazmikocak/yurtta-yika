@@ -15,6 +15,7 @@ namespace YurttaYika.Repository.Concrete
             {
                 CommandType = CommandType.StoredProcedure
             };
+            command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = login.Id;
             command.Parameters.Add("@p_user_id", SqlDbType.UniqueIdentifier).Value = login.UserId;
             command.Parameters.Add("@p_provider", SqlDbType.NVarChar, 20).Value = login.Provider.ToString();
             command.Parameters.Add("@p_provider_user_id", SqlDbType.NVarChar, 200).Value = login.ProviderUserId;

@@ -1,0 +1,48 @@
+@model DashboardResponseDto
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var membership = Model.Membership;
+}
+<div class="page__narrow">
+    @if (Model.Role is UserRole.Student && membership!.Status is MembershipStatus.Pending)
+    {
+        <app-card>
+            <app-empty icon="clock" tone="Warning" title="Başvurunuz İnceleniyor" text="Yurt yönetimi başvurunuzu onayladığında e-posta ile bilgilendirilir ve randevu almaya başlayabilirsiniz." />
+            <dl class="details">
+                <div class="details__wide"><dt>Yurt</dt><dd>@membership.DormitoryName</dd></div>
+                <div><dt>Oda</dt><dd>@membership.RoomNumber</dd></div>
+                <div><dt>Başvuru Tarihi</dt><dd>@membership.AppliedAt.ToString("d MMMM yyyy")</dd></div>
+            </dl>
+            <app-button href="/basvuru" variant="Secondary" wide="true">Bilgileri Düzenle</app-button>
+        </app-card>
+    }
+    else if (Model.Role is UserRole.Student && membership!.Status is MembershipStatus.Rejected)
+    {
+        <app-card>
+            <app-empty icon="close" tone="Danger" title="Başvurunuz Reddedildi" text="@(membership.RejectionReason ?? "Bilgilerinizi kontrol edip yeniden başvurabilirsiniz.")">
+                <app-button href="/basvuru">Yeniden Başvur</app-button>
+            </app-empty>
+        </app-card>
+    }
+    else
+    {
+        <app-page-header title="@($"Merhaba, {Model.FirstName}")" description="@membership?.DormitoryName" />
+        @if (Model.NextAppointment is { } next)
+        {
+            <section class="next-appointment">
+                <span>Sıradaki Randevunuz</span>
+                <strong>@next.StartsAt.ToString("d MMMM HH.mm")</strong>
+                <span>@next.MachineName, @next.LaundryRoomName</span>
+                <app-button variant="Secondary" icon="qr" href="@($"/biletlerim/{next.Id}")">Bileti Aç</app-button>
+            </section>
+        }
+        else if (Model.Role is UserRole.Student)
+        {
+            <app-card>
+                <app-empty icon="washer" title="Yaklaşan Randevunuz Bulunmuyor" text="Uygun makineleri görüntüleyip size uyan saati seçebilirsiniz.">
+                    <app-button href="/randevu-al">Randevu Al</app-button>
+                </app-empty>
+            </app-card>
+        }
+    }
+</div>

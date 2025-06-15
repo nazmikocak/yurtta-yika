@@ -4,8 +4,8 @@ namespace YurttaYika.Entity.Models
 {
     public sealed class ExternalLogin : BaseEntity
     {
-        public Guid UserId { get; set; }
-        public ExternalProvider Provider { get; set; }
-        public string ProviderUserId { get; set; } = string.Empty;
+        public required Guid UserId { get; set; }
+        public required ExternalProvider Provider { get; set; }
+        public required string ProviderUserId { get; set; }
     }
 }

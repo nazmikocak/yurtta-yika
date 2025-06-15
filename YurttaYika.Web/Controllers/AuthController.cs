@@ -32,7 +32,7 @@ namespace YurttaYika.Web.Controllers
         {
             if (User.Identity?.IsAuthenticated is true)
             {
-                return Redirect("/");
+                return Redirect("/panel");
             }
 
             var response = _service.Auth.GetSignInPage();
@@ -75,7 +75,7 @@ namespace YurttaYika.Web.Controllers
 
             var response = await _service.Auth.LogInOAuthAsync(provider, code, state, expectedState, ct);
             await RefreshUserCookieAsync(response, isPersistent: true);
-            return Redirect("/");
+            return Redirect("/panel");
         }
 
 
@@ -92,7 +92,7 @@ namespace YurttaYika.Web.Controllers
         {
             if (User.Identity?.IsAuthenticated is true)
             {
-                return Redirect("/");
+                return Redirect("/panel");
             }
 
             return View(new RegisterRequestDto());

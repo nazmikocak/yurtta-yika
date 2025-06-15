@@ -10,6 +10,27 @@ namespace YurttaYika.Repository.Mappers
             => await reader.ReadAsync(ct) ? Map(reader) : null;
 
 
+        /// <summary>
+        /// Reads a machine together with the laundry room it stands in.
+        /// </summary>
+        internal static async Task<Machine?> MapWithLaundryRoomAsync(SqlDataReader reader, CancellationToken ct)
+        {
+            if (!await reader.ReadAsync(ct))
+            {
+                return null;
+            }
+
+            var machine = Map(reader);
+            machine.LaundryRoom = new LaundryRoom
+            {
+                Id = machine.LaundryRoomId,
+                DormitoryId = reader.GetGuid(reader.GetOrdinal("dormitory_id")),
+                Name = reader.GetString(reader.GetOrdinal("laundry_room_name"))
+            };
+            return machine;
+        }
+
+
         internal static async Task<List<Machine>?> MapListAsync(SqlDataReader reader, CancellationToken ct)
         {
             var items = new List<Machine>();

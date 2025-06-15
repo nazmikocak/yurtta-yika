@@ -56,7 +56,7 @@ namespace YurttaYika.Repository.Abstract
         /// <summary>
         /// Stores the time of the last sign-in.
         /// </summary>
-        Task<User> UpdateLastLoginAsync(Guid id, DateTime now, IUnitOfWork unitOfWork, CancellationToken ct = default);
+        Task<User> UpdateLastLoginAsync(Guid id, IUnitOfWork unitOfWork, CancellationToken ct = default);
 
         /// <summary>
         /// Soft deletes a user with the logins, links and memberships.
@@ -66,7 +66,12 @@ namespace YurttaYika.Repository.Abstract
         /// <summary>
         /// Returns a filtered page of all accounts.
         /// </summary>
-        Task<(List<User> Items, int TotalCount)?> GetAllAsync(string? search, UserRole? role, Guid? dormitoryId, bool? isActive, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default);
+        Task<List<User>?> GetAllAsync(string? search, UserRole? role, Guid? dormitoryId, bool? isActive, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default);
+
+        /// <summary>
+        /// Returns the number of accounts that match the filters.
+        /// </summary>
+        Task<int> GetCountAsync(string? search, UserRole? role, Guid? dormitoryId, bool? isActive, CancellationToken ct = default);
 
         /// <summary>
         /// Opens or closes an account.

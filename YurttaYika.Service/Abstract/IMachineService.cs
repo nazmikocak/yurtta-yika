@@ -1,4 +1,5 @@
 using YurttaYika.Entity.DTOs.Requests;
+using YurttaYika.Entity.DTOs.Responses;
 
 namespace YurttaYika.Service.Abstract
 {
@@ -14,6 +15,6 @@ namespace YurttaYika.Service.Abstract
         /// When open bookings would be lost and <paramref name="cancelAppointments"/> is not set, nothing changes and the
         /// error <c>AppointmentsAffected</c> tells how many they are.
         /// </remarks>
-        Task UpdateAsync(Guid userId, Guid id, UpdateMachineRequestDto request, bool cancelAppointments, CancellationToken ct = default);
+        Task<MachineResponseDto> UpdateAsync(Guid userId, Guid id, UpdateMachineRequestDto request, bool cancelAppointments, CancellationToken ct = default);
     }
 }

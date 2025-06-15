@@ -86,6 +86,7 @@ namespace YurttaYika.Repository.Concrete
             {
                 CommandType = CommandType.StoredProcedure
             };
+            command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = user.Id;
             command.Parameters.Add("@p_role", SqlDbType.NVarChar, 20).Value = user.Role.ToString();
             command.Parameters.Add("@p_first_name", SqlDbType.NVarChar, 50).Value = user.FirstName;
             command.Parameters.Add("@p_last_name", SqlDbType.NVarChar, 50).Value = user.LastName;
@@ -168,14 +169,13 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<User> UpdateLastLoginAsync(Guid id, DateTime now, IUnitOfWork unitOfWork, CancellationToken ct = default)
+        public async Task<User> UpdateLastLoginAsync(Guid id, IUnitOfWork unitOfWork, CancellationToken ct = default)
         {
             await using var command = new SqlCommand("usp_update_user_last_login", unitOfWork.Connection, unitOfWork.Transaction)
             {
                 CommandType = CommandType.StoredProcedure
             };
             command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = id;
-            command.Parameters.Add("@p_now", SqlDbType.DateTime2).Value = now;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
             return await UserMapper.MapSingleAsync(reader, ct)
@@ -197,7 +197,7 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<(List<User> Items, int TotalCount)?> GetAllAsync(string? search, UserRole? role, Guid? dormitoryId, bool? isActive, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default)
+        public async Task<List<User>?> GetAllAsync(string? search, UserRole? role, Guid? dormitoryId, bool? isActive, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
             await using var command = new SqlCommand("usp_get_all_users", connection)
@@ -214,7 +214,24 @@ namespace YurttaYika.Repository.Concrete
             command.Parameters.Add("@p_page_size", SqlDbType.Int).Value = pageSize;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
-            return await UserMapper.MapPageAsync(reader, ct);
+            return await UserMapper.MapListWithDormitoryAsync(reader, ct);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<int> GetCountAsync(string? search, UserRole? role, Guid? dormitoryId, bool? isActive, CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_user_count", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_search", SqlDbType.NVarChar, 100).Value = (object?)search ?? DBNull.Value;
+            command.Parameters.Add("@p_role", SqlDbType.NVarChar, 20).Value = (object?)role?.ToString() ?? DBNull.Value;
+            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = (object?)dormitoryId ?? DBNull.Value;
+            command.Parameters.Add("@p_is_active", SqlDbType.Bit).Value = (object?)isActive ?? DBNull.Value;
+
+            return (int)(await command.ExecuteScalarAsync(ct))!;
         }
 
 

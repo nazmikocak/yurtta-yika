@@ -114,7 +114,7 @@ namespace YurttaYika.Service.Concrete
             await _unitOfWork.BeginAsync(ct);
             try
             {
-                await _repository.User.UpdateLastLoginAsync(user.Id, DateTime.UtcNow, _unitOfWork, ct);
+                await _repository.User.UpdateLastLoginAsync(user.Id, _unitOfWork, ct);
 
                 await _unitOfWork.CommitAsync(ct);
             }
@@ -183,6 +183,7 @@ namespace YurttaYika.Service.Concrete
 
                 var user = await _repository.User.CreateAsync(new User
                 {
+                    Id = Guid.NewGuid(),
                     Role = UserRole.Student,
                     FirstName = request.FirstName.Trim(),
                     LastName = request.LastName.Trim(),
@@ -193,6 +194,7 @@ namespace YurttaYika.Service.Concrete
                 }, _unitOfWork, ct);
                 await _repository.DormitoryMembership.CreateAsync(new DormitoryMembership
                 {
+                    Id = Guid.NewGuid(),
                     UserId = user.Id,
                     DormitoryId = request.DormitoryId!.Value,
                     Status = MembershipStatus.Pending,
@@ -201,6 +203,7 @@ namespace YurttaYika.Service.Concrete
 
                 await _repository.VerificationToken.CreateAsync(new VerificationToken
                 {
+                    Id = Guid.NewGuid(),
                     UserId = user.Id,
                     Purpose = VerificationPurpose.EmailVerification,
                     TokenHash = TokenHasher.Hash(token),
@@ -269,6 +272,7 @@ namespace YurttaYika.Service.Concrete
             {
                 await _repository.VerificationToken.CreateAsync(new VerificationToken
                 {
+                    Id = Guid.NewGuid(),
                     UserId = user.Id,
                     Purpose = VerificationPurpose.EmailVerification,
                     TokenHash = TokenHasher.Hash(token),
@@ -298,11 +302,10 @@ namespace YurttaYika.Service.Concrete
         /// <inheritdoc />
         public async Task VerifyEmailAsync(VerifyEmailRequestDto request, CancellationToken ct = default)
         {
-            var now = DateTime.UtcNow;
             await _unitOfWork.BeginAsync(ct);
             try
             {
-                var token = await _repository.VerificationToken.UseAsync(TokenHasher.Hash(request.Token), VerificationPurpose.EmailVerification, now, _unitOfWork, ct)
+                var token = await _repository.VerificationToken.UseAsync(TokenHasher.Hash(request.Token), VerificationPurpose.EmailVerification, _unitOfWork, ct)
                     ?? throw new BadRequestException("Bağlantının süresi dolmuş veya bağlantı daha önce kullanılmış.", ErrorCodes.InvalidLink);
                 await _repository.User.VerifyEmailAsync(token.UserId, _unitOfWork, ct);
 
@@ -340,6 +343,7 @@ namespace YurttaYika.Service.Concrete
             {
                 await _repository.VerificationToken.CreateAsync(new VerificationToken
                 {
+                    Id = Guid.NewGuid(),
                     UserId = user.Id,
                     Purpose = VerificationPurpose.PasswordReset,
                     TokenHash = TokenHasher.Hash(token),
@@ -369,13 +373,12 @@ namespace YurttaYika.Service.Concrete
         /// <inheritdoc />
         public async Task ResetPasswordAsync(ResetPasswordRequestDto request, CancellationToken ct = default)
         {
-            var now = DateTime.UtcNow;
             var passwordHash = _passwordHasher.HashPassword(request.Password);
             User user;
             await _unitOfWork.BeginAsync(ct);
             try
             {
-                var token = await _repository.VerificationToken.UseAsync(TokenHasher.Hash(request.Token), VerificationPurpose.PasswordReset, now, _unitOfWork, ct)
+                var token = await _repository.VerificationToken.UseAsync(TokenHasher.Hash(request.Token), VerificationPurpose.PasswordReset, _unitOfWork, ct)
                     ?? throw new BadRequestException("Bağlantının süresi dolmuş veya bağlantı daha önce kullanılmış.", ErrorCodes.InvalidLink);
                 await _repository.User.UpdatePasswordAsync(token.UserId, passwordHash, _unitOfWork, ct);
 
@@ -397,12 +400,11 @@ namespace YurttaYika.Service.Concrete
         /// <inheritdoc />
         public async Task AcceptInvitationAsync(ResetPasswordRequestDto request, CancellationToken ct = default)
         {
-            var now = DateTime.UtcNow;
             var passwordHash = _passwordHasher.HashPassword(request.Password);
             await _unitOfWork.BeginAsync(ct);
             try
             {
-                var token = await _repository.VerificationToken.UseAsync(TokenHasher.Hash(request.Token), VerificationPurpose.Invitation, now, _unitOfWork, ct)
+                var token = await _repository.VerificationToken.UseAsync(TokenHasher.Hash(request.Token), VerificationPurpose.Invitation, _unitOfWork, ct)
                     ?? throw new BadRequestException("Davetin süresi dolmuş veya davet daha önce kullanılmış.", ErrorCodes.InvalidLink);
                 await _repository.User.UpdatePasswordAsync(token.UserId, passwordHash, _unitOfWork, ct);
                 await _repository.User.VerifyEmailAsync(token.UserId, _unitOfWork, ct);
@@ -464,7 +466,6 @@ namespace YurttaYika.Service.Concrete
                 throw new ConflictException("Önce davet e-postanızdaki bağlantıyı açıp şifrenizi belirleyin.", ErrorCodes.EmailNotVerified);
             }
 
-            var now = DateTime.UtcNow;
             var token = TokenHasher.CreateToken();
             await _unitOfWork.BeginAsync(ct);
             try
@@ -481,6 +482,7 @@ namespace YurttaYika.Service.Concrete
                     var names = (info.FullName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     user = await _repository.User.CreateAsync(new User
                     {
+                        Id = Guid.NewGuid(),
                         Role = UserRole.Student,
                         FirstName = names.Length > 1 ? string.Join(' ', names[..^1]) : names.FirstOrDefault() ?? string.Empty,
                         LastName = names.Length > 1 ? names[^1] : string.Empty,
@@ -493,10 +495,11 @@ namespace YurttaYika.Service.Concrete
                 {
                     await _repository.VerificationToken.CreateAsync(new VerificationToken
                     {
+                        Id = Guid.NewGuid(),
                         UserId = user.Id,
                         Purpose = VerificationPurpose.EmailVerification,
                         TokenHash = TokenHasher.Hash(token),
-                        ExpiresAt = now.Add(VerificationLinkLifetime)
+                        ExpiresAt = DateTime.UtcNow.Add(VerificationLinkLifetime)
                     }, _unitOfWork, ct);
                 }
 
@@ -504,6 +507,7 @@ namespace YurttaYika.Service.Concrete
                 {
                     await _repository.ExternalLogin.CreateAsync(new ExternalLogin
                     {
+                        Id = Guid.NewGuid(),
                         UserId = user.Id,
                         Provider = provider,
                         ProviderUserId = info.ProviderUserId
@@ -512,7 +516,7 @@ namespace YurttaYika.Service.Concrete
 
                 if (user.IsEmailVerified)
                 {
-                    await _repository.User.UpdateLastLoginAsync(user.Id, now, _unitOfWork, ct);
+                    await _repository.User.UpdateLastLoginAsync(user.Id, _unitOfWork, ct);
                 }
 
                 await _unitOfWork.CommitAsync(ct);
