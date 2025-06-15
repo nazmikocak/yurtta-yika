@@ -1,0 +1,27 @@
+@model PaginationResponseDto<AppointmentResponseDto>
+@{
+    ViewData["Title"] = "Geçmiş Randevular";
+}
+<div class="page__narrow">
+    <app-page-header title="Biletlerim" />
+    <nav class="tabs__list" aria-label="Biletler">
+        <a class="tabs__tab" href="/biletlerim">Yaklaşan</a>
+        <a class="tabs__tab" href="/biletlerim/gecmis" aria-current="page">Geçmiş</a>
+    </nav>
+    <app-card>
+        @if (Model.Items.Count is 0)
+        {
+            <app-empty icon="calendar" title="Geçmiş Randevunuz Bulunmuyor" text="Tamamlanan ve iptal edilen randevularınız burada görünür." />
+        }
+        else
+        {
+            <div>
+                @foreach (var appointment in Model.Items)
+                {
+                    <div class="list-item"><partial name="_AppointmentItem" model="appointment" /></div>
+                }
+            </div>
+        }
+    </app-card>
+    <app-pagination page="@Model.Pagination.Page" page-size="@Model.Pagination.PageSize" total-count="@Model.Pagination.TotalCount" href-format="?page={0}" />
+</div>

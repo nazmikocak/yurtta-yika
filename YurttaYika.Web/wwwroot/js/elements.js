@@ -77,6 +77,12 @@ export function formatDate(value, withTime = false) {
 }
 
 
+/** The clock of a date the server sent, as 09.00. */
+export function formatClock(value) {
+    return formatTime(value.slice(11));
+}
+
+
 /** "09:00:00" as 09.00. */
 export function formatTime(value) {
     return value.slice(0, 5).replace(':', '.');

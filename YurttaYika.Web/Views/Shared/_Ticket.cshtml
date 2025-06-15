@@ -1,0 +1,28 @@
+@model TicketResponseDto
+@{
+    var appointment = Model.Appointment;
+}
+<article class="ticket" aria-label="Bilet">
+    <div class="ticket__top"><img src="~/img/logo-white.svg" alt="Yurtta Yıka"></div>
+    <div class="ticket__body">
+        <strong class="ticket__dormitory">@appointment.DormitoryName</strong>
+        <span class="muted">@appointment.LaundryRoomName</span>
+        <span class="ticket__time">@appointment.StartsAt.ToString("HH.mm") – @appointment.EndsAt.ToString("HH.mm")</span>
+        <span class="muted">@appointment.StartsAt.ToString("d MMMM yyyy, dddd")</span>
+    </div>
+    <dl class="ticket__details">
+        <div><dt>Makine</dt><dd>@appointment.MachineName</dd></div>
+        <div><dt>Öğrenci</dt><dd>@appointment.FirstName @appointment.LastName</dd></div>
+    </dl>
+    @if (appointment.Status is AppointmentStatus.Booked or AppointmentStatus.CheckedIn)
+    {
+        <div class="ticket__code">
+            <img src="data:image/png;base64,@Model.QrCode" alt="Biletin QR kodu">
+            <strong>@appointment.TicketCode</strong>
+        </div>
+    }
+    else
+    {
+        <div class="ticket__code"><partial name="_AppointmentStatus" model="appointment.Status" /></div>
+    }
+</article>

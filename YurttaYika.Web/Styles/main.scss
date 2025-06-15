@@ -18,6 +18,8 @@
 @use "components/stepper";
 @use "components/empty";
 @use "components/floor-plan";
+@use "components/option";
+@use "components/ticket";
 @use "components/menu";
 @use "components/modal";
 @use "components/toast";
@@ -26,6 +28,7 @@
 @use "layouts/top-bar";
 @use "layouts/management";
 
+@use "pages/booking";
 @use "pages/id-card";
 @use "pages/laundry-room";
 @use "pages/showcase";

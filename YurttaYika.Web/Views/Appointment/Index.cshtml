@@ -1,0 +1,103 @@
+@model BookingResponseDto
+@{
+    ViewData["Title"] = "Randevu Al";
+    (AppointmentOperation Value, string Icon, Tone Tone, string Name)[] operations =
+    [
+        (AppointmentOperation.Washing, "washer", Tone.Primary, "Yıkama"),
+        (AppointmentOperation.Drying, "dryer", Tone.Orange, "Kurutma"),
+        (AppointmentOperation.WashingAndDrying, "swap", Tone.Teal, "Yıkama ve Kurutma")
+    ];
+}
+@if (Model.BlockedUntil is not null)
+{
+    <div class="page__narrow">
+        <app-page-header title="Randevu Al" />
+        <app-notice tone="Danger"><strong>@Model.BlockedUntil.Value.ToString("d MMMM HH.mm") tarihine kadar randevu alamazsınız.</strong><br>Son 30 günde randevularınıza gelmediniz. Bir yanlışlık olduğunu düşünüyorsanız yurt yönetimine başvurun.</app-notice>
+        <app-card title="Gelinmeyen Randevular">
+            <div>
+                @foreach (var appointment in Model.MissedAppointments)
+                {
+                    <div class="list-item">
+                        <app-avatar icon="@(appointment.MachineType is MachineType.Washing ? "washer" : "dryer")" tone="@(appointment.MachineType is MachineType.Washing ? Tone.Primary : Tone.Orange)" name="@appointment.MachineName" detail="@appointment.StartsAt.ToString("d MMMM, HH.mm")" />
+                        <partial name="_AppointmentStatus" model="appointment.Status" />
+                    </div>
+                }
+            </div>
+        </app-card>
+    </div>
+    return;
+}
+@if (Model.LaundryRooms.Count is 0)
+{
+    <div class="page__narrow">
+        <app-card>
+            <app-empty icon="washer" title="Açık Çamaşırhane Bulunmuyor" text="Yurdunuzda şu an randevuya açık bir çamaşırhane yok. Lütfen daha sonra yeniden bakın." />
+        </app-card>
+    </div>
+    return;
+}
+<app-page-header title="Randevu Al" />
+<app-card>
+    <div class="booking" id="booking">
+        <app-stepper steps="@(["Çamaşırhane", "Tarih ve Saat", "Makine", "Onay"])" current="1" />
+        <div class="booking__body">
+            <div class="booking__main">
+                <section class="stack" data-step="1" tabindex="-1" aria-label="Çamaşırhane ve İşlem">
+                    <h2>Çamaşırhane</h2>
+                    <div class="options">
+                        @foreach (var laundryRoom in Model.LaundryRooms)
+                        {
+                            <button type="button" class="option" data-room="@laundryRoom.Id" data-name="@laundryRoom.Name" data-washing="@laundryRoom.WashingMachineCount" data-drying="@laundryRoom.DryingMachineCount" data-wash-duration="@laundryRoom.WashDurationMinutes" data-dry-duration="@laundryRoom.DryDurationMinutes" aria-pressed="false" disabled="@(laundryRoom.WashingMachineCount + laundryRoom.DryingMachineCount is 0)">
+                                <app-avatar icon="pin" tone="Teal" name="@laundryRoom.Name" detail="@(laundryRoom.TodayOpensAt is null ? "Bugün Kapalı" : $"{laundryRoom.TodayOpensAt:HH.mm} – {laundryRoom.TodayClosesAt:HH.mm}")" />
+                                <small>@(laundryRoom.WashingMachineCount + laundryRoom.DryingMachineCount is 0 ? "Makine yok" : $"{laundryRoom.WashingMachineCount} yıkama, {laundryRoom.DryingMachineCount} kurutma")</small>
+                            </button>
+                        }
+                    </div>
+                    <h2>İşlem</h2>
+                    <div class="options options--three">
+                        @foreach (var operation in operations)
+                        {
+                            <button type="button" class="option" data-operation="@operation.Value" data-name="@operation.Name" aria-pressed="false">
+                                <app-avatar icon="@operation.Icon" tone="@operation.Tone" name="@operation.Name" detail="Art arda iki seans" />
+                            </button>
+                        }
+                    </div>
+                </section>
+                <section class="stack" data-step="2" tabindex="-1" aria-label="Tarih ve Saat" hidden>
+                    <h2>Tarih</h2>
+                    <div class="chips" data-days></div>
+                    <div class="stack" data-slots aria-live="polite"></div>
+                </section>
+                <section class="stack" data-step="3" tabindex="-1" aria-label="Makine" hidden>
+                    <h2 data-machine-title>Makine Seçin</h2>
+                    <div data-plan></div>
+                    <ul class="floor-plan-legend">
+                        <li>Boş Yıkama</li>
+                        <li class="floor-plan-legend--drying">Boş Kurutma</li>
+                        <li class="floor-plan-legend--selected">Seçili</li>
+                        <li class="floor-plan-legend--busy">Dolu</li>
+                        <li class="floor-plan-legend--broken">Arızalı veya Bakımda</li>
+                    </ul>
+                </section>
+            </div>
+            <aside class="booking__summary stack">
+                <h2 data-summary-title tabindex="-1">Randevu Özeti</h2>
+                <dl class="booking__details">
+                    <div><dt>Çamaşırhane</dt><dd data-summary="room"></dd></div>
+                    <div><dt>İşlem</dt><dd data-summary="operation"></dd></div>
+                    <div><dt>Tarih</dt><dd data-summary="date"></dd></div>
+                    <div><dt>Saat</dt><dd data-summary="time"></dd></div>
+                    <div><dt>Makine</dt><dd data-summary="machine"></dd></div>
+                </dl>
+                <div data-rules hidden><app-notice><span data-rules-text></span></app-notice></div>
+            </aside>
+        </div>
+        <div class="booking__footer">
+            <app-button variant="Secondary" id="booking-back" hidden>Geri</app-button>
+            <app-button id="booking-next" loading-text="Kaydediliyor" disabled="true">Devam Et</app-button>
+        </div>
+    </div>
+</app-card>
+@section Scripts {
+    <script type="module" src="~/js/pages/booking.js" asp-append-version="true"></script>
+}

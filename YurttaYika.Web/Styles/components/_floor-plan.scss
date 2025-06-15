@@ -98,6 +98,24 @@ $wall-size: 11px;
     .icon { color: $color-danger; }
 }
 
+.floor-plan__machine:disabled:not(.floor-plan__machine--broken) {
+    border-color: $color-line;
+    background: $color-disabled;
+    color: $color-disabled-ink;
+
+    .icon { color: $color-control-line; }
+}
+
+.floor-plan__machine:disabled { cursor: default; }
+
+.floor-plan__machine--choice[aria-pressed="true"] {
+    background: $color-primary;
+    color: $color-white;
+
+    &.floor-plan__machine--drying { background: $color-dryer-strong; }
+    .icon { color: $color-white; }
+}
+
 .floor-plan__cell--stacked .floor-plan__machine {
     flex-direction: row;
     gap: 5px;
@@ -143,6 +161,8 @@ $wall-size: 11px;
 }
 
 li.floor-plan-legend--drying::before { border-color: $color-dryer; }
+li.floor-plan-legend--selected::before { background: $color-primary; }
+li.floor-plan-legend--busy::before { border-color: $color-control-line; background: $color-disabled; }
 li.floor-plan-legend--broken::before { border-color: $color-danger; background: $color-danger-soft; }
 
 li.floor-plan-legend--door::before,

@@ -1,0 +1,36 @@
+@model PaginationResponseDto<AppointmentResponseDto>
+@{
+    ViewData["Title"] = "Biletlerim";
+}
+<div class="page__narrow">
+    <app-page-header title="Biletlerim" />
+    <nav class="tabs__list" aria-label="Biletler">
+        <a class="tabs__tab" href="/biletlerim" aria-current="page">Yaklaşan</a>
+        <a class="tabs__tab" href="/biletlerim/gecmis">Geçmiş</a>
+    </nav>
+    @if (Model.Items.Count is 0)
+    {
+        <app-card>
+            <app-empty icon="washer" title="Yaklaşan Randevunuz Bulunmuyor" text="Uygun makineleri görüntüleyip size uyan saati seçebilirsiniz.">
+                <app-button href="/randevu-al">Randevu Al</app-button>
+            </app-empty>
+        </app-card>
+    }
+    @foreach (var appointment in Model.Items)
+    {
+        <app-card>
+            <partial name="_AppointmentItem" model="appointment" />
+            <div class="columns columns--keep">
+                <app-button href="@($"/biletlerim/{appointment.Id}")" small="true">Bileti Aç</app-button>
+                @if (appointment.CanCancel)
+                {
+                    <app-button variant="Secondary" small="true" data-cancel="@appointment.Id" data-cancel-text="@($"{appointment.MachineName}, {appointment.StartsAt:d MMMM HH.mm}")">İptal Et</app-button>
+                }
+            </div>
+        </app-card>
+    }
+    <app-pagination page="@Model.Pagination.Page" page-size="@Model.Pagination.PageSize" total-count="@Model.Pagination.TotalCount" href-format="?page={0}" />
+</div>
+@section Scripts {
+    <script type="module" src="~/js/pages/tickets.js" asp-append-version="true"></script>
+}

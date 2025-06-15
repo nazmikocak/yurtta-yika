@@ -1,0 +1,21 @@
+@model TicketResponseDto
+@{
+    ViewData["Title"] = "Bilet";
+    var appointment = Model.Appointment;
+    var deadline = appointment.CancelUntil.ToString(appointment.CancelUntil.Date.Equals(appointment.StartsAt.Date) ? "HH.mm" : "d MMMM HH.mm");
+}
+<div class="page__narrow">
+    <app-page-header title="Bilet" parent-title="Biletlerim" parent-href="/biletlerim" />
+    <div class="tickets"><partial name="_Ticket" model="Model" /></div>
+    @if (appointment.Status is AppointmentStatus.Booked)
+    {
+        <app-notice>QR kod, @appointment.CheckInOpensAt.ToString("HH.mm") ile @appointment.CheckInClosesAt.ToString("HH.mm") arasında okutulabilir. @(appointment.CanCancel ? $"Randevunuzu saat {deadline} olana kadar iptal edebilirsiniz." : "Randevunuzun iptal süresi doldu.")</app-notice>
+    }
+    @if (appointment.CanCancel)
+    {
+        <app-button variant="Secondary" wide="true" data-cancel="@appointment.Id" data-cancel-text="@($"{appointment.MachineName}, {appointment.StartsAt:d MMMM HH.mm}")">Randevuyu İptal Et</app-button>
+    }
+</div>
+@section Scripts {
+    <script type="module" src="~/js/pages/tickets.js" asp-append-version="true"></script>
+}

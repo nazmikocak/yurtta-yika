@@ -1,0 +1,57 @@
+@use "../variables" as *;
+
+.tickets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 330px));
+    justify-content: center;
+    gap: $space-5;
+}
+
+.ticket {
+    overflow: hidden;
+    border: 1px solid $color-line;
+    border-radius: $radius-xl;
+    background: $color-white;
+    text-align: center;
+}
+
+.ticket__top {
+    display: grid;
+    place-items: center;
+    padding: 17px;
+    background: $color-primary;
+
+    img { width: auto; height: 34px; }
+}
+
+.ticket__body { display: grid; gap: 3px; padding: $space-5 $space-5 $space-4; }
+.ticket__dormitory { font-size: $text-lg; }
+
+.ticket__time {
+    margin-top: $space-3;
+    font-size: $text-2xl;
+    font-weight: $weight-extrabold;
+    letter-spacing: -.02em;
+    line-height: 1.15;
+}
+
+.ticket__details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-3;
+    margin: 0 $space-5;
+    padding-bottom: $space-5;
+    border-bottom: 2px dashed $color-line;
+
+    dt { color: $color-muted; font-size: $text-sm; }
+    dd { font-weight: $weight-bold; overflow-wrap: anywhere; }
+}
+
+.ticket__code {
+    display: grid;
+    justify-items: center;
+    padding: $space-4 $space-5 $space-5;
+
+    img { width: 190px; height: 190px; }
+    strong { font-size: $text-xl; font-weight: $weight-extrabold; letter-spacing: .08em; line-height: 1.2; }
+}

@@ -1,0 +1,61 @@
+@use "../variables" as *;
+
+.booking { display: grid; gap: $space-6; padding: $space-2; }
+.booking [tabindex="-1"]:focus { outline: none; }
+
+.booking__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    align-items: start;
+    gap: $space-6;
+}
+
+.booking__summary {
+    padding: $space-5;
+    border-radius: $radius-lg;
+    background: $color-surface-soft;
+}
+
+.booking__details {
+    display: grid;
+    gap: $space-3;
+
+    dt { color: $color-muted; font-size: $text-sm; }
+    dd { font-weight: $weight-semibold; overflow-wrap: anywhere; white-space: pre-line; }
+    dd.is-empty { color: $color-disabled-ink; font-weight: $weight-medium; }
+}
+
+.booking__footer {
+    display: flex;
+    gap: $space-3;
+    padding-top: $space-5;
+    border-top: 1px solid $color-line-soft;
+
+    > :last-child { margin-left: auto; }
+}
+
+// The last step shows only the summary.
+.booking--confirm {
+    .booking__body { grid-template-columns: minmax(0, 620px); justify-content: center; }
+    .booking__main { display: none; }
+}
+
+.next-appointment {
+    display: grid;
+    justify-items: start;
+    gap: $space-1;
+    padding: $space-5;
+    border-radius: $radius-xl;
+    background: $color-primary;
+    color: $color-white;
+
+    > strong { font-size: $text-2xl; font-weight: $weight-extrabold; letter-spacing: -.02em; line-height: 1.15; }
+    > .button { margin-top: $space-3; }
+}
+
+@media (max-width: $screen-tablet) {
+    .booking { padding: 0; }
+    .booking__body { grid-template-columns: minmax(0, 1fr); }
+    .booking:not(.booking--confirm) .booking__summary { display: none; }
+    .booking__footer > * { flex: 1; }
+}

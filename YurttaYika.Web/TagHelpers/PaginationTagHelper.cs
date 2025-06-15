@@ -22,13 +22,19 @@ public sealed class PaginationTagHelper : TagHelper
     /// <inheritdoc />
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
+        if (TotalCount.Equals(0))
+        {
+            output.SuppressOutput();
+            return;
+        }
+
         output.TagName = "nav";
         output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("class", "pagination");
         output.Attributes.SetAttribute("aria-label", "Sayfalar");
 
         var pageCount = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
-        var first = TotalCount > 0 ? ((Page - 1) * PageSize) + 1 : 0;
+        var first = ((Page - 1) * PageSize) + 1;
         var last = Math.Min(Page * PageSize, TotalCount);
         output.Content.AppendHtml(Markup.Element("span", text: $"{TotalCount} kayıttan {first} – {last} arası gösteriliyor"));
 

@@ -60,5 +60,5 @@
 .stepper__step--done + .stepper__step::before { background: $color-success; }
 
 @media (max-width: $screen-phone) {
-    .stepper__step { font-size: $text-xs; }
+    .stepper__step { padding-inline: $space-2; font-size: $text-xs; }
 }

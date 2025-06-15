@@ -1,0 +1,19 @@
+@model AppointmentStatus
+@switch (Model)
+{
+    case AppointmentStatus.Booked:
+        <app-badge tone="Primary">Onaylı</app-badge>
+        break;
+    case AppointmentStatus.CheckedIn:
+        <app-badge tone="Teal">Giriş Yapıldı</app-badge>
+        break;
+    case AppointmentStatus.Completed:
+        <app-badge tone="Success">Tamamlandı</app-badge>
+        break;
+    case AppointmentStatus.Cancelled:
+        <app-badge>İptal Edildi</app-badge>
+        break;
+    case AppointmentStatus.NoShow:
+        <app-badge tone="Danger">Gelinmedi</app-badge>
+        break;
+}

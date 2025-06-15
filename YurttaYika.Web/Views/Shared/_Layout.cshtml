@@ -11,6 +11,11 @@
             {
                 <nav class="top-bar__nav" aria-label="Ana Menü">
                     <app-top-link icon="home" href="/">Ana Sayfa</app-top-link>
+                    @if (User.IsInRole(nameof(UserRole.Student)))
+                    {
+                        <app-top-link icon="calendar" href="/randevu-al">Randevu Al</app-top-link>
+                        <app-top-link icon="qr" href="/biletlerim">Biletlerim</app-top-link>
+                    }
                 </nav>
                 <div class="top-bar__tools">
                     <partial name="_UserTools" />

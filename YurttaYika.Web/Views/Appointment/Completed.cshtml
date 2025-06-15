@@ -1,0 +1,22 @@
+@model BookingCompletedResponseDto
+@{
+    ViewData["Title"] = "Randevunuz Oluşturuldu";
+    var isSingle = Model.Tickets.Count.Equals(1);
+}
+<div class="page__narrow">
+    <app-empty icon="check" tone="Success" title="Randevunuz Oluşturuldu" text="@(!Model.IsEmailSent ? null : isSingle ? "Biletiniz e-posta adresinize de gönderildi." : "Biletleriniz e-posta adresinize de gönderildi.")" />
+    @if (!Model.IsEmailSent)
+    {
+        <app-notice tone="Warning">Randevunuz kaydedildi ancak bilet e-postası gönderilemedi. Biletinize her zaman Biletlerim sayfasından ulaşabilirsiniz.</app-notice>
+    }
+</div>
+<div class="tickets">
+    @foreach (var ticket in Model.Tickets)
+    {
+        <partial name="_Ticket" model="ticket" />
+    }
+</div>
+<div class="row row--center">
+    <app-button variant="Secondary" href="/randevu-al">Yeni Randevu Al</app-button>
+    <app-button href="/biletlerim">Biletlerime Git</app-button>
+</div>

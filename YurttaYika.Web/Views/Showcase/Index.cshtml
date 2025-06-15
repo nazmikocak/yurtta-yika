@@ -4,6 +4,30 @@
     ViewData["Title"] = "Tasarım";
     string[] icons = ["mail", "bell", "user", "home", "washer", "dryer", "users", "badge", "clock", "megaphone", "building", "qr", "list", "warning", "eye", "edit", "trash", "print", "close", "plus", "lock", "logout", "search", "sort", "chevron-down", "download", "check", "info", "tool", "calendar", "pin", "door", "window", "table", "copy", "file", "swap", "settings", "arrow-left", "arrow-right"];
     var dormitories = new SelectList(new Dictionary<int, string> { [1] = "Deniz Kız Yurdu", [2] = "Çınar Erkek Yurdu" }, "Key", "Value");
+    var ticket = new TicketResponseDto
+    {
+        QrCode = string.Empty,
+        Appointment = new AppointmentResponseDto
+        {
+            Id = Guid.Empty,
+            StartsAt = new DateTime(2025, 6, 16, 14, 0, 0),
+            EndsAt = new DateTime(2025, 6, 16, 15, 0, 0),
+            CancelUntil = new DateTime(2025, 6, 16, 13, 30, 0),
+            CheckInOpensAt = new DateTime(2025, 6, 16, 13, 50, 0),
+            CheckInClosesAt = new DateTime(2025, 6, 16, 14, 15, 0),
+            CanCancel = false,
+            Status = AppointmentStatus.Completed,
+            MachineCode = "Y1",
+            MachineName = "Yıkama 1",
+            MachineType = MachineType.Washing,
+            TicketCode = "ABCD 2345",
+            LaundryRoomName = "A Blok Çamaşırhanesi",
+            DormitoryName = "Deniz Kız Yurdu",
+            FirstName = "Ayşe",
+            LastName = "Yılmaz",
+            Email = "ayse@example.com"
+        }
+    };
     var steps = new[] { "Tarih", "Saat", "Makine", "Onay" };
 }
 @section Menu {
@@ -13,6 +37,7 @@
     <app-side-link icon="edit" href="#form">Form</app-side-link>
     <app-side-link icon="megaphone" href="#messages" count="4">Mesajlar</app-side-link>
     <app-side-link icon="list" href="#content">İçerik</app-side-link>
+    <app-side-link icon="qr" href="#options">Seçenekler ve Bilet</app-side-link>
     <app-side-link icon="table" href="#table">Liste</app-side-link>
 }
 <app-page-header title="Ortak Bileşenler" description="Bütün sayfalar yalnızca buradaki parçaları kullanır." parent-title="Ana Sayfa" parent-href="/">
@@ -162,6 +187,20 @@
         </tbody>
     </app-table>
     <app-pagination page="4" page-size="10" total-count="94" href-format="?sayfa={0}#content" />
+</app-card>
+
+<app-card title="Seçenekler ve Bilet" id="options">
+    <div class="options">
+        <button type="button" class="option" aria-pressed="true"><app-avatar icon="washer" name="Yıkama" detail="60 dakika" /></button>
+        <button type="button" class="option" aria-pressed="false"><app-avatar icon="dryer" tone="Orange" name="Kurutma" detail="60 dakika" /></button>
+        <button type="button" class="option" aria-pressed="false" disabled><app-avatar icon="swap" tone="Teal" name="Yıkama ve Kurutma" detail="Art arda iki seans" /></button>
+    </div>
+    <div class="chips">
+        <button type="button" class="option option--chip" aria-pressed="true">09.00<small>3 Boş</small></button>
+        <button type="button" class="option option--chip" aria-pressed="false">10.00<small>1 Boş</small></button>
+        <button type="button" class="option option--chip" aria-pressed="false" disabled>11.00<small>Dolu</small></button>
+    </div>
+    <div class="columns"><partial name="_Ticket" model="ticket" /></div>
 </app-card>
 
 <app-card title="Filtreler" id="table">
