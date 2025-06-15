@@ -1,0 +1,37 @@
+@model LayoutResponseDto
+@{
+    ViewData["Title"] = "Yerleşim Düzeni";
+}
+<app-page-header title="Yerleşim Düzeni" description="@Model.Name" parent-title="Çamaşırhaneler" parent-href="/camasirhaneler">
+    <app-button variant="Secondary" href="/camasirhaneler">Vazgeç</app-button>
+    <app-button id="layout-save" loading-text="Kaydediliyor" disabled="true">Kaydet</app-button>
+</app-page-header>
+<app-card>
+    <div class="layout-editor" id="layout-editor" data-room-id="@Model.Id">
+        <div class="layout-editor__palette">
+            <h2>Öge Ekle</h2>
+            <button type="button" class="layout-editor__new" data-new="Washing"><app-icon name="washer" />Yıkama</button>
+            <button type="button" class="layout-editor__new layout-editor__new--orange" data-new="Drying"><app-icon name="dryer" />Kurutma</button>
+            <button type="button" class="layout-editor__new layout-editor__new--neutral" data-new="Table"><app-icon name="table" />Masa</button>
+            <button type="button" class="layout-editor__new layout-editor__new--orange" data-new="Door"><app-icon name="door" />Kapı</button>
+            <button type="button" class="layout-editor__new layout-editor__new--window" data-new="Window"><app-icon name="window" />Pencere</button>
+        </div>
+        <div class="stack">
+            <div data-plan></div>
+            <ul class="floor-plan-legend">
+                <li>Yıkama</li>
+                <li class="floor-plan-legend--drying">Kurutma</li>
+                <li class="floor-plan-legend--broken">Arızalı veya Bakımda</li>
+                <li class="floor-plan-legend--door">Kapı</li>
+                <li class="floor-plan-legend--window">Pencere</li>
+            </ul>
+        </div>
+        <div class="layout-editor__selected stack stack--small" data-selected aria-live="polite"></div>
+    </div>
+    <app-notice>Makineyi boş bir kareye taşıyın veya başka bir makinenin üzerine bırakarak üst üste yerleştirin. Kapı ve pencereler yalnızca duvar üzerinde yer alır. Klavyede seçili ögeyi ok tuşlarıyla taşıyabilir, Delete ile silebilirsiniz.</app-notice>
+</app-card>
+
+<partial name="_MachineModal" model="new UpdateMachineRequestDto()" />
+@section Scripts {
+    <script type="module" src="~/js/pages/laundry-layout.js" asp-append-version="true"></script>
+}

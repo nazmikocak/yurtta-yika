@@ -1,6 +1,7 @@
 import { bindForm } from '../api.js';
 import { createTable } from '../data-table.js';
 import { avatar, badge, iconButton } from '../elements.js';
+import { createMachine, drawLayout, getMachineName } from '../layout-view.js';
 import { confirmAction } from '../modal.js';
 import { showToast } from '../toast.js';
 
@@ -33,3 +34,19 @@ createTable('#showcase-table', {
         }
     ]
 });
+
+document.getElementById('showcase-plan').append(drawLayout({
+    columnCount: 5,
+    rowCount: 3,
+    machines: [
+        { code: 'Y1', type: 'Washing', status: 'Available', columnIndex: 0, rowIndex: 0, stackLevel: 0 },
+        { code: 'Y2', type: 'Washing', status: 'Faulty', columnIndex: 1, rowIndex: 0, stackLevel: 0 },
+        { code: 'Y3', type: 'Washing', status: 'Available', columnIndex: 4, rowIndex: 0, stackLevel: 0 },
+        { code: 'K1', type: 'Drying', status: 'Available', columnIndex: 4, rowIndex: 0, stackLevel: 1 }
+    ],
+    items: [
+        { type: 'Table', columnIndex: 2, rowIndex: 1 },
+        { type: 'Window', wall: 'Top', wallIndex: 2 },
+        { type: 'Door', wall: 'Bottom', wallIndex: 1 }
+    ]
+}, machine => createMachine(machine, { onclick: () => showToast('info', getMachineName(machine), `Kod ${machine.code}`) })));

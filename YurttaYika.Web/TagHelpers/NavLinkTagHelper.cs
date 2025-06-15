@@ -34,7 +34,10 @@ public sealed class NavLinkTagHelper : TagHelper
         output.Attributes.SetAttribute("class", isSide ? "side-menu__link" : "top-bar__link");
         output.Attributes.SetAttribute("href", Href);
 
-        if (string.Equals(ViewContext.HttpContext.Request.Path, Href, StringComparison.OrdinalIgnoreCase))
+        // The pages under an address keep its link marked; every address is under "/".
+        var path = ViewContext.HttpContext.Request.Path;
+        if (string.Equals(path, Href, StringComparison.OrdinalIgnoreCase)
+            || (Href.StartsWith('/') && Href.Length > 1 && path.StartsWithSegments(Href, StringComparison.OrdinalIgnoreCase)))
         {
             output.Attributes.SetAttribute("aria-current", "page");
         }

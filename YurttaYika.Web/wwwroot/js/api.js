@@ -1,9 +1,12 @@
 // The only place that calls fetch: adds the anti-forgery token, reads the response shape and shows failures.
 
 import { setLoading } from './elements.js';
+import { confirmAction } from './modal.js';
 import { showToast } from './toast.js';
 import { showServerErrors } from './validation.js';
 
+// ErrorCodes.AppointmentsAffected: the change would cancel bookings, and the server waits for a clear yes.
+const APPOINTMENTS_AFFECTED = 'YY-3010';
 const CONNECTION_ERROR = {
     code: null,
     message: 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'
@@ -17,6 +20,7 @@ export class ApiError extends Error {
         this.status = status;
         this.code = error.code;
         this.details = error.details;
+        this.isDeclined = false;
     }
 }
 
@@ -45,7 +49,16 @@ async function request(method, url, body) {
 
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.isSuccess) {
-        throw new ApiError(response.status, result?.error ?? { code: null, message: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.' });
+        const error = new ApiError(response.status, result?.error ?? { code: null, message: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.' });
+        if (error.code === APPOINTMENTS_AFFECTED) {
+            if (await confirmAction({ title: 'Randevular İptal Edilsin mi?', text: error.message, action: 'Devam Et' })) {
+                return request(method, `${url}?cancelAppointments=true`, body);
+            }
+
+            error.isDeclined = true;
+        }
+
+        throw error;
     }
 
     return result;
@@ -70,7 +83,7 @@ export function showError(error, title = 'İşlem Tamamlanamadı') {
         throw error;
     }
 
-    if (error.status !== 401) {
+    if (error.status !== 401 && !error.isDeclined) {
         showToast('error', title, error.message);
     }
 }

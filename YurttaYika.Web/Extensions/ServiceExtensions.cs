@@ -209,12 +209,18 @@ public static class ServiceExtensions
 
     public static void RegisterRepositories(this IServiceCollection services)
     {
+        services.AddScoped<IAppointmentRepository, AppointmentRepository>();
         services.AddScoped<IAttendantRepository, AttendantRepository>();
         services.AddScoped<ICityRepository, CityRepository>();
         services.AddScoped<IDistrictRepository, DistrictRepository>();
-        services.AddScoped<IDormitoryMembershipRepository, DormitoryMembershipRepository>();
         services.AddScoped<IDormitoryRepository, DormitoryRepository>();
+        services.AddScoped<IDormitoryMembershipRepository, DormitoryMembershipRepository>();
         services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();
+        services.AddScoped<ILaundryRoomRepository, LaundryRoomRepository>();
+        services.AddScoped<ILaundryRoomClosureRepository, LaundryRoomClosureRepository>();
+        services.AddScoped<ILaundryRoomHourRepository, LaundryRoomHourRepository>();
+        services.AddScoped<ILayoutItemRepository, LayoutItemRepository>();
+        services.AddScoped<IMachineRepository, MachineRepository>();
         services.AddScoped<IStudentRepository, StudentRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IVerificationTokenRepository, VerificationTokenRepository>();
@@ -228,7 +234,9 @@ public static class ServiceExtensions
         services.AddScoped<IAttendantService, AttendantService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IDormitoryService, DormitoryService>();
+        services.AddScoped<ILaundryRoomService, LaundryRoomService>();
         services.AddScoped<ILocationService, LocationService>();
+        services.AddScoped<IMachineService, MachineService>();
         services.AddScoped<IStudentService, StudentService>();
         services.AddScoped<IUserService, UserService>();
     }

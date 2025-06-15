@@ -55,7 +55,14 @@ export function bindModalForm(modalId, { method, table }) {
     return (url, values = {}) => {
         address = url;
         for (const [name, value] of Object.entries(values)) {
-            form.elements[name].value = value ?? '';
+            // A switch shares its name with the hidden field beside it.
+            const field = form.elements[name];
+            const control = field instanceof RadioNodeList ? field[0] : field;
+            if (control.type === 'checkbox') {
+                control.checked = value;
+            } else {
+                control.value = value ?? '';
+            }
         }
 
         openModal(modalId);

@@ -6,6 +6,7 @@
 }
 @if (User.IsInRole(nameof(UserRole.DormitoryManager)))
 {
+    <app-side-link icon="washer" href="/camasirhaneler">Çamaşırhaneler</app-side-link>
     <app-side-link icon="users" href="/ogrenciler">Öğrenciler</app-side-link>
     <app-side-link icon="badge" href="/gorevliler">Görevliler</app-side-link>
 }

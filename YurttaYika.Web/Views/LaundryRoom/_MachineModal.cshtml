@@ -1,0 +1,17 @@
+@model UpdateMachineRequestDto
+<app-modal id="machine-update" title="Makineyi Düzenle" icon="washer">
+    <form id="machine-update-form" class="stack">
+        <div class="columns columns--keep">
+            <app-input asp-for="Code" autocomplete="off" />
+            <app-select asp-for="Type" items="@([new("Yıkama", "Washing"), new("Kurutma", "Drying")])" />
+            <app-input asp-for="BrandModel" autocomplete="off" />
+            <app-input asp-for="CapacityKg" />
+        </div>
+        <app-select asp-for="Status" items="@([new("Kullanılabilir", "Available"), new("Arızalı", "Faulty"), new("Bakımda", "Maintenance")])" />
+        <app-input asp-for="Note" rows="2" />
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="machine-update-form" loading-text="Kaydediliyor">Kaydet</app-button>
+    </app-modal-footer>
+</app-modal>

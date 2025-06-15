@@ -1,0 +1,11 @@
+@model CreateLaundryRoomClosureRequestDto
+<app-modal id="closure-create" title="Kapalı Gün Ekle" icon="calendar">
+    <form id="closure-create-form" class="stack">
+        <app-input asp-for="ClosedOn" />
+        <app-input asp-for="Reason" placeholder="Örnek: Bakım çalışması" autocomplete="off" />
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="closure-create-form" loading-text="Kaydediliyor">Kaydet</app-button>
+    </app-modal-footer>
+</app-modal>

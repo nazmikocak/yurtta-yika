@@ -19,6 +19,7 @@ $color-dryer: #E8722A;
 $color-dryer-strong: #B94A0C;
 $color-dryer-ink: #A8430A;
 $color-dryer-soft: #FDE9DC;
+$color-window: #3F9FD8;
 $color-danger: #C23440;
 $color-danger-ink: #96222C;
 $color-danger-soft: #FBE5E7;
@@ -34,6 +35,7 @@ $color-placeholder: #6A7683;
 $color-line: #D5DBE3;
 $color-line-soft: #E8ECF1;
 $color-field-line: #C9D0D8;
+$color-wall: #64717F;
 $color-control-line: #8693A1;
 $color-on-dark: #CFD7E2;
 $color-on-dark-muted: #A3B0C0;
@@ -92,6 +94,7 @@ $width-side-menu: 236px;
 // Layers
 $layer-sticky: 10;
 $layer-menu: 20;
+$layer-drag: 30;
 $layer-toast: 40;
 
 // Breakpoints

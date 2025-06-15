@@ -77,6 +77,12 @@ export function formatDate(value, withTime = false) {
 }
 
 
+/** "09:00:00" as 09.00. */
+export function formatTime(value) {
+    return value.slice(0, 5).replace(':', '.');
+}
+
+
 /** Closes a button while its request runs and shows the waiting text; the returned function opens it again. */
 export function setLoading(button) {
     const content = [...button.childNodes];

@@ -1,0 +1,155 @@
+@use "../variables" as *;
+
+$wall-size: 11px;
+
+.floor-plan {
+    display: grid;
+    grid-template-columns: $wall-size repeat(var(--floor-plan-columns), minmax(0, 1fr)) $wall-size;
+    overflow: hidden;
+    border-radius: 6px;
+    background: $color-neutral-soft;
+    container-type: inline-size;
+}
+
+.floor-plan__wall {
+    position: relative;
+    min-height: $wall-size;
+    background: $color-wall;
+}
+
+.floor-plan__opening {
+    position: absolute;
+    inset: 0 16%;
+    padding: 0;
+    border: 0 solid $color-dryer;
+    border-bottom-width: 4px;
+    background: $color-neutral-soft;
+}
+
+.floor-plan__opening--window {
+    border-color: $color-window;
+    border-width: 3px 0;
+    background: $color-white;
+}
+
+.floor-plan__wall--side .floor-plan__opening {
+    inset: 16% 0;
+    border-width: 0 0 0 4px;
+}
+
+.floor-plan__wall--side .floor-plan__opening--window { border-width: 0 3px; }
+
+.floor-plan__cell {
+    position: relative;
+    display: grid;
+    gap: $space-1;
+    min-width: 0;
+    padding: $space-1;
+    aspect-ratio: 1 / 1.08;
+}
+
+// The door opens into this square.
+.floor-plan__cell--entrance::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 16%;
+    width: 68%;
+    aspect-ratio: 1;
+    border: 1.5px dashed $color-dryer;
+    border-width: 1.5px 1.5px 0 0;
+    border-radius: 0 100% 0 0;
+    opacity: .5;
+    pointer-events: none;
+}
+
+.floor-plan__machine {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid $color-primary;
+    border-radius: $radius-md;
+    background: $color-white;
+    color: $color-dark;
+    font-size: $text-sm;
+    font-weight: $weight-bold;
+    line-height: 1.1;
+
+    .icon { width: clamp(19px, 42%, 30px); height: auto; aspect-ratio: 1; color: $color-primary; }
+}
+
+.floor-plan__machine--drying {
+    border-color: $color-dryer;
+
+    .icon { color: $color-dryer; }
+}
+
+.floor-plan__machine--broken {
+    border-color: $color-danger;
+    background: $color-danger-soft;
+    color: $color-danger-ink;
+
+    .icon { color: $color-danger; }
+}
+
+.floor-plan__cell--stacked .floor-plan__machine {
+    flex-direction: row;
+    gap: 5px;
+    border-radius: 7px;
+    font-size: $text-xs;
+
+    .icon { width: 16px; }
+}
+
+.floor-plan__table {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: $radius-sm;
+    background: $color-line;
+    color: $color-neutral-ink;
+    font-size: $text-xs;
+    font-weight: $weight-semibold;
+}
+
+.floor-plan-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2 $space-4;
+    margin: 0;
+    padding: 0;
+    color: $color-muted;
+    font-size: $text-sm;
+    list-style: none;
+
+    li { display: flex; align-items: center; gap: 7px; }
+
+    li::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border: 2px solid $color-primary;
+        border-radius: $space-1;
+        background: $color-white;
+    }
+}
+
+li.floor-plan-legend--drying::before { border-color: $color-dryer; }
+li.floor-plan-legend--broken::before { border-color: $color-danger; background: $color-danger-soft; }
+
+li.floor-plan-legend--door::before,
+li.floor-plan-legend--window::before { width: 18px; height: 5px; border: 0; border-radius: 1px; background: $color-dryer; }
+li.floor-plan-legend--window::before { background: $color-window; }
+
+@container (max-width: 480px) {
+    .floor-plan__cell { gap: 2px; padding: 2px; aspect-ratio: 1 / 1.24; }
+    .floor-plan__cell--stacked .icon { display: none; }
+}

@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Çamaşırhaneler";
+}
+<app-page-header title="Çamaşırhaneler" description="Çalışma saatlerini, makineleri ve yerleşimi düzenleyin." parent-title="Genel Bakış" parent-href="/">
+    <app-button icon="plus" data-modal-open="laundry-room-create">Çamaşırhane Ekle</app-button>
+</app-page-header>
+<div class="room-cards" id="laundry-rooms" aria-live="polite"></div>
+<app-card id="laundry-rooms-empty" hidden>
+    <app-empty icon="washer" title="Henüz Çamaşırhane Yok" text="İlk çamaşırhaneyi ekleyin, ardından makinelerini yerleştirin." />
+</app-card>
+
+<partial name="_CreateModal" model="new CreateLaundryRoomRequestDto { ColumnCount = 6, RowCount = 4 }" />
+<partial name="_UpdateModal" model="new UpdateLaundryRoomRequestDto()" />
+@section Scripts {
+    <script type="module" src="~/js/pages/laundry-rooms.js" asp-append-version="true"></script>
+}

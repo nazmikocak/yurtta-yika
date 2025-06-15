@@ -1,0 +1,57 @@
+@model LaundryRoomRulesResponseDto
+@{
+    ViewData["Title"] = "Saatler ve Kurallar";
+}
+<app-page-header title="Saatler ve Kurallar" description="@Model.Name" parent-title="Çamaşırhaneler" parent-href="/camasirhaneler" />
+<div class="columns columns--main" id="laundry-room-rules" data-room-id="@Model.Id">
+    <app-card>
+        <form id="rules-form" class="stack">
+            <h2>Çalışma Saatleri</h2>
+            <fieldset class="opening-hours" data-opening-hours>
+                <legend class="visually-hidden">Hafta İçi</legend>
+                <app-switch asp-for="IsWeekdayOpen" />
+                <app-input asp-for="WeekdayOpensAt" />
+                <app-input asp-for="WeekdayClosesAt" />
+            </fieldset>
+            <fieldset class="opening-hours" data-opening-hours>
+                <legend class="visually-hidden">Cumartesi</legend>
+                <app-switch asp-for="IsSaturdayOpen" />
+                <app-input asp-for="SaturdayOpensAt" />
+                <app-input asp-for="SaturdayClosesAt" />
+            </fieldset>
+            <fieldset class="opening-hours" data-opening-hours>
+                <legend class="visually-hidden">Pazar</legend>
+                <app-switch asp-for="IsSundayOpen" />
+                <app-input asp-for="SundayOpensAt" />
+                <app-input asp-for="SundayClosesAt" />
+            </fieldset>
+            <h2>Randevu Kuralları</h2>
+            <div class="columns columns--keep">
+                <app-input asp-for="WashDurationMinutes" />
+                <app-input asp-for="DryDurationMinutes" />
+                <app-input asp-for="MaxDaysAhead" />
+                <app-input asp-for="DailyLimit" />
+                <app-input asp-for="CancelLimitMinutes" />
+                <app-input asp-for="CheckInBeforeMinutes" />
+                <app-input asp-for="CheckInAfterMinutes" />
+            </div>
+            <h2>Randevuya Gelmeme</h2>
+            <div class="columns columns--keep">
+                <app-input asp-for="NoShowLimit" hint="Son 30 gün içinde" />
+                <app-input asp-for="BlockDays" />
+            </div>
+            <app-notice>Randevuya gelmeme kuralı yurdunuzdaki bütün çamaşırhanelerde geçerlidir.</app-notice>
+            <div class="row row--end"><app-button type="submit" loading-text="Kaydediliyor">Kaydet</app-button></div>
+        </form>
+    </app-card>
+    <app-card title="Kapalı Günler">
+        <app-card-actions><app-button small="true" variant="Secondary" icon="plus" data-modal-open="closure-create">Ekle</app-button></app-card-actions>
+        <div id="closures"></div>
+        <p class="muted" id="closures-empty" hidden>Kapalı gün yok. Bakım veya tatil günlerini buradan ekleyebilirsiniz.</p>
+    </app-card>
+</div>
+
+<partial name="_ClosureModal" model="new CreateLaundryRoomClosureRequestDto()" />
+@section Scripts {
+    <script type="module" src="~/js/pages/laundry-room-rules.js" asp-append-version="true"></script>
+}

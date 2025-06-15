@@ -1,0 +1,15 @@
+@model UpdateLaundryRoomRequestDto
+<app-modal id="laundry-room-update" title="Çamaşırhaneyi Düzenle" icon="edit">
+    <form id="laundry-room-update-form" class="stack">
+        <app-input asp-for="Name" id="update-Name" autocomplete="off" />
+        <div class="columns columns--keep">
+            <app-input asp-for="ColumnCount" id="update-ColumnCount" />
+            <app-input asp-for="RowCount" id="update-RowCount" />
+        </div>
+        <app-switch asp-for="IsActive" id="update-IsActive" />
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="laundry-room-update-form" loading-text="Kaydediliyor">Kaydet</app-button>
+    </app-modal-footer>
+</app-modal>
