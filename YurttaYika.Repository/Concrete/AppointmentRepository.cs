@@ -20,6 +20,86 @@ public sealed class AppointmentRepository : IAppointmentRepository
 
 
     /// <inheritdoc />
+    public async Task<Appointment> CreateAsync(Appointment appointment, DateTime now, IUnitOfWork unitOfWork, CancellationToken ct = default)
+    {
+        await using var command = new SqlCommand("usp_insert_appointment", unitOfWork.Connection, unitOfWork.Transaction)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@p_user_id", SqlDbType.UniqueIdentifier).Value = appointment.UserId;
+        command.Parameters.Add("@p_machine_id", SqlDbType.UniqueIdentifier).Value = appointment.MachineId;
+        command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = appointment.DormitoryId;
+        command.Parameters.Add("@p_local_date", SqlDbType.Date).Value = appointment.LocalDate;
+        command.Parameters.Add("@p_starts_at", SqlDbType.DateTime2).Value = appointment.StartsAt;
+        command.Parameters.Add("@p_ends_at", SqlDbType.DateTime2).Value = appointment.EndsAt;
+        command.Parameters.Add("@p_cancel_until", SqlDbType.DateTime2).Value = appointment.CancelUntil;
+        command.Parameters.Add("@p_check_in_opens_at", SqlDbType.DateTime2).Value = appointment.CheckInOpensAt;
+        command.Parameters.Add("@p_check_in_closes_at", SqlDbType.DateTime2).Value = appointment.CheckInClosesAt;
+        command.Parameters.Add("@p_ticket_key", SqlDbType.NVarChar, 64).Value = appointment.TicketKey;
+        command.Parameters.Add("@p_ticket_code", SqlDbType.NVarChar, 8).Value = appointment.TicketCode;
+        command.Parameters.Add("@p_now", SqlDbType.DateTime2).Value = now;
+
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return (await AppointmentMapper.MapSingleAsync(reader, ct))!;
+    }
+
+
+    /// <inheritdoc />
+    public async Task<Appointment?> GetByIdAsync(Guid id, Guid dormitoryId, DateTime now, CancellationToken ct = default)
+    {
+        await using var connection = await _connectionFactory.OpenAsync(ct);
+        await using var command = new SqlCommand("usp_get_appointment_by_id", connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = id;
+        command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
+        command.Parameters.Add("@p_now", SqlDbType.DateTime2).Value = now;
+
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return await AppointmentMapper.MapSingleWithDetailsAsync(reader, ct);
+    }
+
+
+    /// <inheritdoc />
+    public async Task<(List<Appointment> Items, int TotalCount)?> GetAllByUserIdAsync(Guid userId, bool? isUpcoming, AppointmentStatus? status, DateTime now, int page, int pageSize, CancellationToken ct = default)
+    {
+        await using var connection = await _connectionFactory.OpenAsync(ct);
+        await using var command = new SqlCommand("usp_get_all_appointments_by_user_id", connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@p_user_id", SqlDbType.UniqueIdentifier).Value = userId;
+        command.Parameters.Add("@p_is_upcoming", SqlDbType.Bit).Value = (object?)isUpcoming ?? DBNull.Value;
+        command.Parameters.Add("@p_status", SqlDbType.NVarChar, 20).Value = (object?)status?.ToString() ?? DBNull.Value;
+        command.Parameters.Add("@p_now", SqlDbType.DateTime2).Value = now;
+        command.Parameters.Add("@p_page", SqlDbType.Int).Value = page;
+        command.Parameters.Add("@p_page_size", SqlDbType.Int).Value = pageSize;
+
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return await AppointmentMapper.MapPageAsync(reader, ct);
+    }
+
+
+    /// <inheritdoc />
+    public async Task<List<Appointment>?> GetAllBusyByLaundryRoomIdAsync(Guid laundryRoomId, Guid dormitoryId, DateTime startsFrom, DateTime startsTo, CancellationToken ct = default)
+    {
+        await using var connection = await _connectionFactory.OpenAsync(ct);
+        await using var command = new SqlCommand("usp_get_all_busy_appointments_by_laundry_room_id", connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@p_laundry_room_id", SqlDbType.UniqueIdentifier).Value = laundryRoomId;
+        command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
+        command.Parameters.Add("@p_starts_from", SqlDbType.DateTime2).Value = startsFrom;
+        command.Parameters.Add("@p_starts_to", SqlDbType.DateTime2).Value = startsTo;
+
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return await AppointmentMapper.MapListBusyAsync(reader, ct);
+    }
+
+
+    /// <inheritdoc />
     public async Task<List<Appointment>?> GetAllUpcomingAsync(Guid dormitoryId, Guid? laundryRoomId, Guid? machineId, Guid? userId, DateOnly? localDate, DateTime now, CancellationToken ct = default)
     {
         await using var connection = await _connectionFactory.OpenAsync(ct);
@@ -36,6 +116,22 @@ public sealed class AppointmentRepository : IAppointmentRepository
 
         await using var reader = await command.ExecuteReaderAsync(ct);
         return await AppointmentMapper.MapListWithDetailsAsync(reader, ct);
+    }
+
+
+    /// <inheritdoc />
+    public async Task<Appointment?> CancelAsync(Guid id, Guid userId, DateTime now, IUnitOfWork unitOfWork, CancellationToken ct = default)
+    {
+        await using var command = new SqlCommand("usp_cancel_appointment", unitOfWork.Connection, unitOfWork.Transaction)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = id;
+        command.Parameters.Add("@p_user_id", SqlDbType.UniqueIdentifier).Value = userId;
+        command.Parameters.Add("@p_now", SqlDbType.DateTime2).Value = now;
+
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return await AppointmentMapper.MapSingleAsync(reader, ct);
     }
 
 

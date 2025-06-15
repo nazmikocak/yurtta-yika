@@ -23,4 +23,10 @@ public interface IStudentRepository
     /// Returns the number of students by status.
     /// </summary>
     Task<StudentStatsResponseDto> GetStatsByDormitoryIdAsync(Guid dormitoryId, DateTime now, CancellationToken ct = default);
+
+
+    /// <summary>
+    /// Returns until when a student cannot book, or null when there is no block.
+    /// </summary>
+    Task<DateTime?> GetBlockAsync(Guid userId, DateTime now, CancellationToken ct = default);
 }

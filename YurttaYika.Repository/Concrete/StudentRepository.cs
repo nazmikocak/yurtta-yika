@@ -82,4 +82,19 @@ public sealed class StudentRepository : IStudentRepository
             BlockedCount = reader.GetInt32(reader.GetOrdinal("blocked_count"))
         };
     }
+
+
+    /// <inheritdoc />
+    public async Task<DateTime?> GetBlockAsync(Guid userId, DateTime now, CancellationToken ct = default)
+    {
+        await using var connection = await _connectionFactory.OpenAsync(ct);
+        await using var command = new SqlCommand("usp_get_student_block", connection)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@p_user_id", SqlDbType.UniqueIdentifier).Value = userId;
+        command.Parameters.Add("@p_now", SqlDbType.DateTime2).Value = now;
+
+        return await command.ExecuteScalarAsync(ct) is DateTime blockedUntil ? DateTime.SpecifyKind(blockedUntil, DateTimeKind.Utc) : null;
+    }
 }
