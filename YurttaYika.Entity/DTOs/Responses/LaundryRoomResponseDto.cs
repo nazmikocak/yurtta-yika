@@ -9,6 +9,8 @@ public sealed record LaundryRoomResponseDto
     public required int RowCount { get; init; }
     public required int WashingMachineCount { get; init; }
     public required int DryingMachineCount { get; init; }
+    public required int WashDurationMinutes { get; init; }
+    public required int DryDurationMinutes { get; init; }
     public TimeOnly? TodayOpensAt { get; init; }
     public TimeOnly? TodayClosesAt { get; init; }
 }
