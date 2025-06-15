@@ -1,0 +1,95 @@
+using AutoMapper;
+using Microsoft.Data.SqlClient;
+using YurttaYika.Entity.DTOs.Requests;
+using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Enums;
+using YurttaYika.Infrastructure.Clients;
+using YurttaYika.Repository.Abstract;
+using YurttaYika.Service.Abstract;
+using YurttaYika.Service.Exceptions;
+using YurttaYika.Service.Exceptions.Types;
+
+namespace YurttaYika.Service.Concrete;
+
+public sealed class MachineService : IMachineService
+{
+    private readonly IRepositoryManager _repository;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IMapper _mapper;
+    private readonly IMailClient _mailClient;
+
+
+    public MachineService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, IMailClient mailClient)
+    {
+        _repository = repository;
+        _unitOfWork = unitOfWork;
+        _mapper = mapper;
+        _mailClient = mailClient;
+    }
+
+
+    /// <inheritdoc />
+    public async Task UpdateAsync(Guid userId, Guid id, UpdateMachineRequestDto request, bool cancelAppointments, CancellationToken ct = default)
+    {
+        var manager = await _repository.User.GetByIdAsync(userId, ct);
+        var dormitory = manager?.Membership is { Status: MembershipStatus.Approved } ? manager.Membership.Dormitory : null;
+        if (dormitory is null)
+        {
+            throw new NotFoundException("Yöneticisi olduğunuz yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
+        }
+
+        var machine = await _repository.Machine.GetByIdAsync(id, dormitory.Id, ct)
+            ?? throw new NotFoundException("Makine bulunamadı.", ErrorCodes.MachineNotFound);
+
+        // Students booked a working machine of one type; either change makes their bookings useless.
+        var isTypeChanged = !machine.Type.Equals(request.Type!.Value);
+        var reason = isTypeChanged ? CancellationReason.MachineRemoved : CancellationReason.MachineFault;
+        var now = DateTime.UtcNow;
+        var affected = isTypeChanged || !request.Status!.Value.Equals(MachineStatus.Available)
+            ? await _repository.Appointment.GetAllUpcomingAsync(dormitory.Id, null, id, null, null, now, ct) ?? []
+            : [];
+        if (affected.Count > 0 && !cancelAppointments)
+        {
+            throw new ConflictException($"Bu değişiklikle {affected.Count} gelecek randevu iptal edilecek ve öğrencilere e-posta gönderilecek.", ErrorCodes.AppointmentsAffected);
+        }
+
+        machine.Code = request.Code.Trim();
+        machine.Type = request.Type!.Value;
+        machine.Status = request.Status!.Value;
+        machine.BrandModel = string.IsNullOrWhiteSpace(request.BrandModel) ? null : request.BrandModel.Trim();
+        machine.CapacityKg = (byte?)request.CapacityKg;
+        machine.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+
+        await _unitOfWork.BeginAsync(ct);
+        try
+        {
+            await _repository.Machine.UpdateAsync(machine, dormitory.Id, _unitOfWork, ct);
+            if (affected.Count > 0)
+            {
+                var cancelled = await _repository.Appointment.CancelAllAsync(
+                    affected.Select(appointment => appointment.Id).ToList(), dormitory.Id, userId, reason, now, _unitOfWork, ct);
+                affected.RemoveAll(appointment => !cancelled.Exists(item => item.Id.Equals(appointment.Id)));
+            }
+
+            await _unitOfWork.CommitAsync(ct);
+        }
+        catch (SqlException ex) when (ex.Number is 2601 or 2627 && ex.Message.Contains("uq_machines_laundry_room_id_code"))
+        {
+            await _unitOfWork.RollbackAsync(ct);
+            throw new ConflictException("Bu kodu taşıyan başka bir makine var. Lütfen başka bir kod girin.", ErrorCodes.MachineCodeInUse);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackAsync(ct);
+            throw;
+        }
+
+        var unsentCount = affected.Count > 0
+            ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), reason)
+            : 0;
+        if (unsentCount > 0)
+        {
+            throw new BadGatewayException($"Değişiklik kaydedildi ancak randevusu iptal edilen {unsentCount} öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
+        }
+    }
+}

@@ -10,7 +10,9 @@ public sealed class ServiceManager : IServiceManager
         IAttendantService attendantService,
         IAuthService authService,
         IDormitoryService dormitoryService,
+        ILaundryRoomService laundryRoomService,
         ILocationService locationService,
+        IMachineService machineService,
         IStudentService studentService,
         IUserService userService)
     {
@@ -19,7 +21,9 @@ public sealed class ServiceManager : IServiceManager
         Attendant = attendantService;
         Auth = authService;
         Dormitory = dormitoryService;
+        LaundryRoom = laundryRoomService;
         Location = locationService;
+        Machine = machineService;
         Student = studentService;
         User = userService;
     }
@@ -30,7 +34,9 @@ public sealed class ServiceManager : IServiceManager
     public IAttendantService Attendant { get; }
     public IAuthService Auth { get; }
     public IDormitoryService Dormitory { get; }
+    public ILaundryRoomService LaundryRoom { get; }
     public ILocationService Location { get; }
+    public IMachineService Machine { get; }
     public IStudentService Student { get; }
     public IUserService User { get; }
 }

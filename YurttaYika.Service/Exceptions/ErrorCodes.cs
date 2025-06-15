@@ -36,4 +36,20 @@ public static class ErrorCodes
     public const string ApplicationNotPending = "YY-2011";
     public const string AttendantNotFound = "YY-2012";
     public const string InvitationAlreadyAccepted = "YY-2013";
+
+    public const string LaundryRoomNotFound = "YY-3001";
+    public const string LaundryRoomNameInUse = "YY-3002";
+    public const string LaundryRoomInUse = "YY-3003";
+    public const string LayoutOutOfBounds = "YY-3004";
+    public const string InvalidLayout = "YY-3005";
+    public const string LayoutChanged = "YY-3006";
+    public const string MachineNotFound = "YY-3007";
+    public const string MachineCodeInUse = "YY-3008";
+    public const string MachineInUse = "YY-3009";
+    public const string AppointmentsAffected = "YY-3010";
+    public const string InvalidHours = "YY-3011";
+    public const string InvalidCheckInWindow = "YY-3012";
+    public const string ClosureDateInUse = "YY-3013";
+    public const string ClosureNotFound = "YY-3014";
+    public const string ClosureInPast = "YY-3015";
 }

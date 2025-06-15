@@ -41,6 +41,14 @@ public sealed class MappingProfile : Profile
             .ForMember(dto => dto.LastLoginAt, options => options.MapFrom(attendant => TurkeyTimeConverter.FromUtc(attendant.LastLoginAt)))
             .ForMember(dto => dto.CreatedAt, options => options.MapFrom(attendant => TurkeyTimeConverter.FromUtc(attendant.CreatedAt)));
 
+        CreateMap<LaundryRoom, LaundryRoomResponseDto>();
+        CreateMap<LaundryRoomClosure, LaundryRoomClosureResponseDto>();
+        CreateMap<Machine, MachineResponseDto>();
+        CreateMap<LayoutItem, LayoutItemResponseDto>();
+        CreateMap<Appointment, AppointmentResponseDto>()
+            .ForMember(dto => dto.StartsAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.StartsAt)))
+            .ForMember(dto => dto.EndsAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.EndsAt)));
+
         CreateMap<User, UserResponseDto>()
             .ForMember(dto => dto.FullName, options => options.MapFrom(user => $"{user.FirstName} {user.LastName}"))
             .ForMember(dto => dto.DormitoryName, options => options.MapFrom(user => user.Membership!.Dormitory!.Name))
