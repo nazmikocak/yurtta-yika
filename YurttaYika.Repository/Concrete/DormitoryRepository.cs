@@ -132,6 +132,23 @@ public sealed class DormitoryRepository : IDormitoryRepository
 
 
     /// <inheritdoc />
+    public async Task<Dormitory> UpdateRulesAsync(Dormitory dormitory, IUnitOfWork unitOfWork, CancellationToken ct = default)
+    {
+        await using var command = new SqlCommand("usp_update_dormitory_rules", unitOfWork.Connection, unitOfWork.Transaction)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = dormitory.Id;
+        command.Parameters.Add("@p_no_show_limit", SqlDbType.TinyInt).Value = dormitory.NoShowLimit;
+        command.Parameters.Add("@p_block_days", SqlDbType.TinyInt).Value = dormitory.BlockDays;
+
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return await DormitoryMapper.MapSingleAsync(reader, ct)
+            ?? throw new InvalidOperationException("usp_update_dormitory_rules returned no row.");
+    }
+
+
+    /// <inheritdoc />
     public async Task DeleteAsync(Guid id, IUnitOfWork unitOfWork, CancellationToken ct = default)
     {
         await using var command = new SqlCommand("usp_delete_dormitory", unitOfWork.Connection, unitOfWork.Transaction)

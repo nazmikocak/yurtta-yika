@@ -40,6 +40,11 @@ public interface IDormitoryRepository
     Task<Dormitory> UpdateAsync(Dormitory dormitory, IUnitOfWork unitOfWork, CancellationToken ct = default);
 
     /// <summary>
+    /// Updates after how many missed bookings a student is blocked and for how long.
+    /// </summary>
+    Task<Dormitory> UpdateRulesAsync(Dormitory dormitory, IUnitOfWork unitOfWork, CancellationToken ct = default);
+
+    /// <summary>
     /// Deletes a dormitory; fails with <c>chk_dormitories_has_members</c> while it has members.
     /// </summary>
     Task DeleteAsync(Guid id, IUnitOfWork unitOfWork, CancellationToken ct = default);

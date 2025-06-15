@@ -1127,11 +1127,12 @@ GO
 
 -- ==============================================================================
 -- Method:      LaundryRoomRepository.GetAllByDormitoryIdAsync
--- Description: Returns the laundry rooms of a dormitory.
+-- Description: Returns the rooms of a dormitory with the hours of a day.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_all_laundry_rooms_by_dormitory_id
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_dormitory_id UNIQUEIDENTIFIER,
+    @p_local_date   DATE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1139,7 +1140,8 @@ BEGIN
     SELECT r.id, r.dormitory_id, r.name, r.is_active, r.column_count, r.row_count, r.wash_duration_minutes,
            r.dry_duration_minutes, r.max_days_ahead, r.daily_limit, r.cancel_limit_minutes,
            r.check_in_before_minutes, r.check_in_after_minutes, r.created_at, r.updated_at, r.deleted_at,
-           counts.washing_machine_count, counts.drying_machine_count
+           counts.washing_machine_count, counts.drying_machine_count,
+           h.opens_at AS today_opens_at, h.closes_at AS today_closes_at
     FROM laundry_rooms r
     CROSS APPLY
     (
@@ -1148,6 +1150,9 @@ BEGIN
         FROM machines ma
         WHERE ma.laundry_room_id = r.id AND ma.deleted_at IS NULL
     ) counts
+    LEFT JOIN laundry_room_hours h ON h.laundry_room_id = r.id AND h.deleted_at IS NULL
+        AND h.day_of_week = DATEDIFF(DAY, '19000107', @p_local_date) % 7
+        AND NOT EXISTS (SELECT 1 FROM laundry_room_closures c WHERE c.laundry_room_id = r.id AND c.closed_on = @p_local_date AND c.deleted_at IS NULL)
     WHERE r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL
     ORDER BY r.created_at, r.id;
 END;
