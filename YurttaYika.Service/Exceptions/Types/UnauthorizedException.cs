@@ -1,12 +1,13 @@
-namespace YurttaYika.Service.Exceptions.Types;
-
-public sealed class UnauthorizedException : Exception
+namespace YurttaYika.Service.Exceptions.Types
 {
-    public UnauthorizedException(string message, string code) : base(message)
+    public sealed class UnauthorizedException : Exception
     {
-        Code = code;
+        public UnauthorizedException(string message, string code) : base(message)
+        {
+            Code = code;
+        }
+
+
+        public string Code { get; }
     }
-
-
-    public string Code { get; }
 }

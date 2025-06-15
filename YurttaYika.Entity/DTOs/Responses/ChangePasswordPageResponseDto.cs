@@ -1,8 +1,9 @@
 using YurttaYika.Entity.DTOs.Requests;
 
-namespace YurttaYika.Entity.DTOs.Responses;
-
-public sealed record ChangePasswordPageResponseDto : ChangePasswordRequestDto
+namespace YurttaYika.Entity.DTOs.Responses
 {
-    public required bool HasPassword { get; init; }
+    public sealed record ChangePasswordPageResponseDto : ChangePasswordRequestDto
+    {
+        public required bool HasPassword { get; init; }
+    }
 }

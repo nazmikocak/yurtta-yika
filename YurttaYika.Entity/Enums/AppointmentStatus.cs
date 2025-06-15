@@ -1,10 +1,11 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum AppointmentStatus
+namespace YurttaYika.Entity.Enums
 {
-    Booked,
-    CheckedIn,
-    Completed,
-    Cancelled,
-    NoShow
+    public enum AppointmentStatus
+    {
+        Booked,
+        CheckedIn,
+        Completed,
+        Cancelled,
+        NoShow
+    }
 }

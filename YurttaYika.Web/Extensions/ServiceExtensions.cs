@@ -24,221 +24,222 @@ using YurttaYika.Service.Mappings;
 using YurttaYika.Web.Handlers;
 using YurttaYika.Web.Utilities;
 
-namespace YurttaYika.Web.Extensions;
-
-public static class ServiceExtensions
+namespace YurttaYika.Web.Extensions
 {
-    public static void ConfigureSettings(this IServiceCollection services, IConfiguration configuration)
+    public static class ServiceExtensions
     {
-        services.Configure<AppSettings>(configuration.GetSection(AppSettings.SectionName));
-        services.Configure<MailSettings>(configuration.GetSection(MailSettings.SectionName));
-        services.Configure<NationalIdSettings>(configuration.GetSection(NationalIdSettings.SectionName));
-        services.Configure<GoogleOAuthSettings>(configuration.GetSection(GoogleOAuthSettings.SectionName));
-        services.Configure<MicrosoftOAuthSettings>(configuration.GetSection(MicrosoftOAuthSettings.SectionName));
-    }
+        public static void ConfigureSettings(this IServiceCollection services, IConfiguration configuration)
+        {
+            services.Configure<AppSettings>(configuration.GetSection(AppSettings.SectionName));
+            services.Configure<MailSettings>(configuration.GetSection(MailSettings.SectionName));
+            services.Configure<NationalIdSettings>(configuration.GetSection(NationalIdSettings.SectionName));
+            services.Configure<GoogleOAuthSettings>(configuration.GetSection(GoogleOAuthSettings.SectionName));
+            services.Configure<MicrosoftOAuthSettings>(configuration.GetSection(MicrosoftOAuthSettings.SectionName));
+        }
 
 
-    public static void ConfigureDatabase(this IServiceCollection services)
-    {
-        services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
-    }
+        public static void ConfigureDatabase(this IServiceCollection services)
+        {
+            services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
+        }
 
 
-    public static void ConfigureCaching(this IServiceCollection services)
-    {
-        services.AddMemoryCache();
-        services.AddSingleton<ICacheProvider, CacheProvider>();
-    }
+        public static void ConfigureCaching(this IServiceCollection services)
+        {
+            services.AddMemoryCache();
+            services.AddSingleton<ICacheProvider, CacheProvider>();
+        }
 
 
-    public static void ConfigureAuthentication(this IServiceCollection services)
-    {
-        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-            .AddCookie(options =>
-            {
-                options.Cookie.Name = "YurttaYika.Auth";
-                options.Cookie.HttpOnly = true;
-                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-                options.Cookie.SameSite = SameSiteMode.Lax;
-                options.LoginPath = "/giris";
-                options.LogoutPath = "/cikis";
-                options.ExpireTimeSpan = TimeSpan.FromDays(7);
-                options.SlidingExpiration = true;
-
-                // A redirect would give JavaScript the HTML of the sign-in page instead of an error.
-                options.Events.OnRedirectToLogin = context =>
+        public static void ConfigureAuthentication(this IServiceCollection services)
+        {
+            services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+                .AddCookie(options =>
                 {
-                    if (context.Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase))
+                    options.Cookie.Name = "YurttaYika.Auth";
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.LoginPath = "/giris";
+                    options.LogoutPath = "/cikis";
+                    options.ExpireTimeSpan = TimeSpan.FromDays(7);
+                    options.SlidingExpiration = true;
+
+                    // A redirect would give JavaScript the HTML of the sign-in page instead of an error.
+                    options.Events.OnRedirectToLogin = context =>
                     {
-                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        if (context.Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase))
+                        {
+                            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                            return Task.CompletedTask;
+                        }
+
+                        context.Response.Redirect(context.RedirectUri);
                         return Task.CompletedTask;
-                    }
-
-                    context.Response.Redirect(context.RedirectUri);
-                    return Task.CompletedTask;
-                };
-                options.Events.OnValidatePrincipal = async context =>
-                {
-                    // Files are asked for with the same cookie; only the pages need the check.
-                    if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>() is null)
+                    };
+                    options.Events.OnValidatePrincipal = async context =>
                     {
-                        return;
-                    }
+                        // Files are asked for with the same cookie; only the pages need the check.
+                        if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>() is null)
+                        {
+                            return;
+                        }
 
-                    var service = context.HttpContext.RequestServices.GetRequiredService<IServiceManager>();
-                    var userId = Guid.Parse(context.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!);
-                    var session = await service.Auth.GetSessionAsync(userId, context.HttpContext.RequestAborted);
-                    if (session is null || !context.Principal!.IsInRole(session.Role.ToString()))
+                        var service = context.HttpContext.RequestServices.GetRequiredService<IServiceManager>();
+                        var userId = Guid.Parse(context.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!);
+                        var session = await service.Auth.GetSessionAsync(userId, context.HttpContext.RequestAborted);
+                        if (session is null || !context.Principal!.IsInRole(session.Role.ToString()))
+                        {
+                            context.RejectPrincipal();
+                            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                        }
+                    };
+                    options.Events.OnRedirectToAccessDenied = context =>
                     {
-                        context.RejectPrincipal();
-                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                    }
-                };
-                options.Events.OnRedirectToAccessDenied = context =>
-                {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    return Task.CompletedTask;
-                };
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        return Task.CompletedTask;
+                    };
+                });
+
+            services.AddAuthorization();
+        }
+
+
+        public static void ConfigureDataProtection(this IServiceCollection services, IWebHostEnvironment environment)
+        {
+            // Without lasting keys every restart signs all users out.
+            services.AddDataProtection()
+                .SetApplicationName("YurttaYika")
+                .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(environment.ContentRootPath, "App_Data", "keys")));
+        }
+
+
+        public static void ConfigureRateLimiting(this IServiceCollection services)
+        {
+            services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+                // A whole dormitory may share one address, so the limit is not for a single person.
+                options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
             });
-
-        services.AddAuthorization();
-    }
+        }
 
 
-    public static void ConfigureDataProtection(this IServiceCollection services, IWebHostEnvironment environment)
-    {
-        // Without lasting keys every restart signs all users out.
-        services.AddDataProtection()
-            .SetApplicationName("YurttaYika")
-            .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(environment.ContentRootPath, "App_Data", "keys")));
-    }
-
-
-    public static void ConfigureRateLimiting(this IServiceCollection services)
-    {
-        services.AddRateLimiter(options =>
+        public static void ConfigureCulture(this IServiceCollection services)
         {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            var culture = new CultureInfo("tr-TR");
 
-            // A whole dormitory may share one address, so the limit is not for a single person.
-            options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
-        });
-    }
+            services.Configure<RequestLocalizationOptions>(options =>
+            {
+                options.DefaultRequestCulture = new RequestCulture(culture);
+                options.SupportedCultures = [culture];
+                options.SupportedUICultures = [culture];
+            });
+        }
 
 
-    public static void ConfigureCulture(this IServiceCollection services)
-    {
-        var culture = new CultureInfo("tr-TR");
-
-        services.Configure<RequestLocalizationOptions>(options =>
+        public static void ConfigureControllers(this IServiceCollection services)
         {
-            options.DefaultRequestCulture = new RequestCulture(culture);
-            options.SupportedCultures = [culture];
-            options.SupportedUICultures = [culture];
-        });
-    }
+            services.AddControllersWithViews(options =>
+            {
+                options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>();
+            })
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            });
+        }
 
 
-    public static void ConfigureControllers(this IServiceCollection services)
-    {
-        services.AddControllersWithViews(options =>
+        public static void ConfigureValidation(this IServiceCollection services)
         {
-            options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>();
-        })
-        .AddJsonOptions(options =>
+            services.Configure<ApiBehaviorOptions>(options =>
+            {
+                options.SuppressMapClientErrors = true;
+                options.InvalidModelStateResponseFactory = context => context.ToValidationResponse(ErrorCodes.BadRequest);
+            });
+        }
+
+
+        public static void ConfigureExceptionHandling(this IServiceCollection services)
         {
-            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-        });
-    }
+            services.AddProblemDetails();
+            services.AddExceptionHandler<GlobalExceptionHandler>();
+        }
 
 
-    public static void ConfigureValidation(this IServiceCollection services)
-    {
-        services.Configure<ApiBehaviorOptions>(options =>
+        public static void ConfigureRepositoryManager(this IServiceCollection services)
         {
-            options.SuppressMapClientErrors = true;
-            options.InvalidModelStateResponseFactory = context => context.ToValidationResponse(ErrorCodes.BadRequest);
-        });
-    }
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<IRepositoryManager, RepositoryManager>();
+        }
 
 
-    public static void ConfigureExceptionHandling(this IServiceCollection services)
-    {
-        services.AddProblemDetails();
-        services.AddExceptionHandler<GlobalExceptionHandler>();
-    }
-
-
-    public static void ConfigureRepositoryManager(this IServiceCollection services)
-    {
-        services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IRepositoryManager, RepositoryManager>();
-    }
-
-
-    public static void RegisterInfrastructures(this IServiceCollection services)
-    {
-        services.AddSingleton<IPasswordHasher, PasswordHasher>();
-        services.AddSingleton<INationalIdHasher, NationalIdHasher>();
-        services.AddSingleton<IQrCodeGenerator, QrCodeGenerator>();
-        services.AddTransient<IMailClient, MailClient>();
-        services.AddHttpClient<GoogleOAuthProvider>();
-        services.AddHttpClient<MicrosoftOAuthProvider>();
-        services.AddTransient<Func<ExternalProvider, IOAuthProvider>>(provider => key => key switch
+        public static void RegisterInfrastructures(this IServiceCollection services)
         {
-            ExternalProvider.Google => provider.GetRequiredService<GoogleOAuthProvider>(),
-            ExternalProvider.Microsoft => provider.GetRequiredService<MicrosoftOAuthProvider>(),
-            _ => throw new ArgumentOutOfRangeException(nameof(key))
-        });
-    }
+            services.AddSingleton<IPasswordHasher, PasswordHasher>();
+            services.AddSingleton<INationalIdHasher, NationalIdHasher>();
+            services.AddSingleton<IQrCodeGenerator, QrCodeGenerator>();
+            services.AddTransient<IMailClient, MailClient>();
+            services.AddHttpClient<GoogleOAuthProvider>();
+            services.AddHttpClient<MicrosoftOAuthProvider>();
+            services.AddTransient<Func<ExternalProvider, IOAuthProvider>>(provider => key => key switch
+            {
+                ExternalProvider.Google => provider.GetRequiredService<GoogleOAuthProvider>(),
+                ExternalProvider.Microsoft => provider.GetRequiredService<MicrosoftOAuthProvider>(),
+                _ => throw new ArgumentOutOfRangeException(nameof(key))
+            });
+        }
 
 
-    public static void ConfigureMapping(this IServiceCollection services)
-    {
-        services.AddAutoMapper(options => options.AddMaps(typeof(MappingProfile).Assembly));
-    }
+        public static void ConfigureMapping(this IServiceCollection services)
+        {
+            services.AddAutoMapper(options => options.AddMaps(typeof(MappingProfile).Assembly));
+        }
 
 
-    public static void ConfigureServiceManager(this IServiceCollection services)
-    {
-        services.AddScoped<IServiceManager, ServiceManager>();
-    }
+        public static void ConfigureServiceManager(this IServiceCollection services)
+        {
+            services.AddScoped<IServiceManager, ServiceManager>();
+        }
 
 
-    public static void RegisterRepositories(this IServiceCollection services)
-    {
-        services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-        services.AddScoped<IAttendantRepository, AttendantRepository>();
-        services.AddScoped<ICityRepository, CityRepository>();
-        services.AddScoped<IDistrictRepository, DistrictRepository>();
-        services.AddScoped<IDormitoryRepository, DormitoryRepository>();
-        services.AddScoped<IDormitoryMembershipRepository, DormitoryMembershipRepository>();
-        services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();
-        services.AddScoped<ILaundryRoomRepository, LaundryRoomRepository>();
-        services.AddScoped<ILaundryRoomClosureRepository, LaundryRoomClosureRepository>();
-        services.AddScoped<ILaundryRoomHourRepository, LaundryRoomHourRepository>();
-        services.AddScoped<ILayoutItemRepository, LayoutItemRepository>();
-        services.AddScoped<IMachineRepository, MachineRepository>();
-        services.AddScoped<IStudentRepository, StudentRepository>();
-        services.AddScoped<IUserRepository, UserRepository>();
-        services.AddScoped<IVerificationTokenRepository, VerificationTokenRepository>();
-    }
+        public static void RegisterRepositories(this IServiceCollection services)
+        {
+            services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+            services.AddScoped<IAttendantRepository, AttendantRepository>();
+            services.AddScoped<ICityRepository, CityRepository>();
+            services.AddScoped<IDistrictRepository, DistrictRepository>();
+            services.AddScoped<IDormitoryRepository, DormitoryRepository>();
+            services.AddScoped<IDormitoryMembershipRepository, DormitoryMembershipRepository>();
+            services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();
+            services.AddScoped<ILaundryRoomRepository, LaundryRoomRepository>();
+            services.AddScoped<ILaundryRoomClosureRepository, LaundryRoomClosureRepository>();
+            services.AddScoped<ILaundryRoomHourRepository, LaundryRoomHourRepository>();
+            services.AddScoped<ILayoutItemRepository, LayoutItemRepository>();
+            services.AddScoped<IMachineRepository, MachineRepository>();
+            services.AddScoped<IStudentRepository, StudentRepository>();
+            services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IVerificationTokenRepository, VerificationTokenRepository>();
+        }
 
 
-    public static void RegisterServices(this IServiceCollection services)
-    {
-        services.AddScoped<IAccountService, AccountService>();
-        services.AddScoped<IApplicationService, ApplicationService>();
-        services.AddScoped<IAppointmentService, AppointmentService>();
-        services.AddScoped<IAttendantService, AttendantService>();
-        services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<IDormitoryService, DormitoryService>();
-        services.AddScoped<ILaundryRoomService, LaundryRoomService>();
-        services.AddScoped<ILocationService, LocationService>();
-        services.AddScoped<IMachineService, MachineService>();
-        services.AddScoped<IStudentService, StudentService>();
-        services.AddScoped<IUserService, UserService>();
+        public static void RegisterServices(this IServiceCollection services)
+        {
+            services.AddScoped<IAccountService, AccountService>();
+            services.AddScoped<IApplicationService, ApplicationService>();
+            services.AddScoped<IAppointmentService, AppointmentService>();
+            services.AddScoped<IAttendantService, AttendantService>();
+            services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IDormitoryService, DormitoryService>();
+            services.AddScoped<ILaundryRoomService, LaundryRoomService>();
+            services.AddScoped<ILocationService, LocationService>();
+            services.AddScoped<IMachineService, MachineService>();
+            services.AddScoped<IStudentService, StudentService>();
+            services.AddScoped<IUserService, UserService>();
+        }
     }
 }

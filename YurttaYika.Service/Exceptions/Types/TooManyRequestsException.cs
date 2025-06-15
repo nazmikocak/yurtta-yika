@@ -1,12 +1,13 @@
-namespace YurttaYika.Service.Exceptions.Types;
-
-public sealed class TooManyRequestsException : Exception
+namespace YurttaYika.Service.Exceptions.Types
 {
-    public TooManyRequestsException(string message, string code) : base(message)
+    public sealed class TooManyRequestsException : Exception
     {
-        Code = code;
+        public TooManyRequestsException(string message, string code) : base(message)
+        {
+            Code = code;
+        }
+
+
+        public string Code { get; }
     }
-
-
-    public string Code { get; }
 }

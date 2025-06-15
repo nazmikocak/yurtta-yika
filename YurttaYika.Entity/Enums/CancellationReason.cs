@@ -1,11 +1,12 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum CancellationReason
+namespace YurttaYika.Entity.Enums
 {
-    ByStudent,
-    ByManager,
-    MachineFault,
-    MachineRemoved,
-    RoomClosed,
-    ScheduleChanged
+    public enum CancellationReason
+    {
+        ByStudent,
+        ByManager,
+        MachineFault,
+        MachineRemoved,
+        RoomClosed,
+        ScheduleChanged
+    }
 }

@@ -1,8 +1,9 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum MachineStatus
+namespace YurttaYika.Entity.Enums
 {
-    Available,
-    Faulty,
-    Maintenance
+    public enum MachineStatus
+    {
+        Available,
+        Faulty,
+        Maintenance
+    }
 }

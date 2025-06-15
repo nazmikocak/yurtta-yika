@@ -1,9 +1,10 @@
-namespace YurttaYika.Entity.DTOs.Responses;
-
-public sealed record StudentStatsResponseDto
+namespace YurttaYika.Entity.DTOs.Responses
 {
-    public required int TotalCount { get; init; }
-    public required int ApprovedCount { get; init; }
-    public required int PendingCount { get; init; }
-    public required int BlockedCount { get; init; }
+    public sealed record StudentStatsResponseDto
+    {
+        public required int TotalCount { get; init; }
+        public required int ApprovedCount { get; init; }
+        public required int PendingCount { get; init; }
+        public required int BlockedCount { get; init; }
+    }
 }

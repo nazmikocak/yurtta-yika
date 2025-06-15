@@ -1,12 +1,13 @@
-namespace YurttaYika.Service.Exceptions.Types;
-
-public sealed class ForbiddenException : Exception
+namespace YurttaYika.Service.Exceptions.Types
 {
-    public ForbiddenException(string message, string code) : base(message)
+    public sealed class ForbiddenException : Exception
     {
-        Code = code;
+        public ForbiddenException(string message, string code) : base(message)
+        {
+            Code = code;
+        }
+
+
+        public string Code { get; }
     }
-
-
-    public string Code { get; }
 }

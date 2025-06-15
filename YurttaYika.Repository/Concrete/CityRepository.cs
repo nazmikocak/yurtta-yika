@@ -4,29 +4,30 @@ using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Repository.Mappers;
 
-namespace YurttaYika.Repository.Concrete;
-
-public sealed class CityRepository : ICityRepository
+namespace YurttaYika.Repository.Concrete
 {
-    private readonly ISqlConnectionFactory _connectionFactory;
-
-
-    public CityRepository(ISqlConnectionFactory connectionFactory)
+    public sealed class CityRepository : ICityRepository
     {
-        _connectionFactory = connectionFactory;
-    }
+        private readonly ISqlConnectionFactory _connectionFactory;
 
 
-    /// <inheritdoc />
-    public async Task<List<City>?> GetAllAsync(CancellationToken ct = default)
-    {
-        await using var connection = await _connectionFactory.OpenAsync(ct);
-        await using var command = new SqlCommand("usp_get_all_cities", connection)
+        public CityRepository(ISqlConnectionFactory connectionFactory)
         {
-            CommandType = CommandType.StoredProcedure
-        };
+            _connectionFactory = connectionFactory;
+        }
 
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        return await CityMapper.MapListAsync(reader, ct);
+
+        /// <inheritdoc />
+        public async Task<List<City>?> GetAllAsync(CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_all_cities", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            return await CityMapper.MapListAsync(reader, ct);
+        }
     }
 }

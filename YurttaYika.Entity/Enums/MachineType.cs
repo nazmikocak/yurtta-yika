@@ -1,7 +1,8 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum MachineType
+namespace YurttaYika.Entity.Enums
 {
-    Washing,
-    Drying
+    public enum MachineType
+    {
+        Washing,
+        Drying
+    }
 }

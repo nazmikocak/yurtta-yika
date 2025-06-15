@@ -1,9 +1,10 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum UserRole
+namespace YurttaYika.Entity.Enums
 {
-    SuperAdmin,
-    DormitoryManager,
-    LaundryAttendant,
-    Student
+    public enum UserRole
+    {
+        SuperAdmin,
+        DormitoryManager,
+        LaundryAttendant,
+        Student
+    }
 }

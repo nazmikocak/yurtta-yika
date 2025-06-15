@@ -1,113 +1,114 @@
 using Microsoft.Data.SqlClient;
 using YurttaYika.Repository.Abstract;
 
-namespace YurttaYika.Repository.Concrete;
-
-public sealed class UnitOfWork : IUnitOfWork
+namespace YurttaYika.Repository.Concrete
 {
-    private readonly ISqlConnectionFactory _connectionFactory;
-    private SqlConnection? _connection;
-    private SqlTransaction? _transaction;
-
-
-    public UnitOfWork(ISqlConnectionFactory connectionFactory)
+    public sealed class UnitOfWork : IUnitOfWork
     {
-        _connectionFactory = connectionFactory;
-    }
+        private readonly ISqlConnectionFactory _connectionFactory;
+        private SqlConnection? _connection;
+        private SqlTransaction? _transaction;
 
 
-    /// <inheritdoc />
-    public SqlConnection Connection
-        => _connection ?? throw new InvalidOperationException("Call BeginAsync first.");
-
-
-    /// <inheritdoc />
-    public SqlTransaction Transaction
-        => _transaction ?? throw new InvalidOperationException("Call BeginAsync first.");
-
-
-    /// <inheritdoc />
-    public async Task BeginAsync(CancellationToken ct = default)
-    {
-        if (_connection is not null)
+        public UnitOfWork(ISqlConnectionFactory connectionFactory)
         {
-            throw new InvalidOperationException("A transaction is already open.");
+            _connectionFactory = connectionFactory;
         }
 
-        var connection = await _connectionFactory.OpenAsync(ct);
-        try
-        {
-            _transaction = (SqlTransaction)await connection.BeginTransactionAsync(ct);
-        }
-        catch
-        {
-            await connection.DisposeAsync();
-            throw;
-        }
 
-        _connection = connection;
-    }
+        /// <inheritdoc />
+        public SqlConnection Connection
+            => _connection ?? throw new InvalidOperationException("Call BeginAsync first.");
 
 
-    /// <inheritdoc />
-    public async Task CommitAsync(CancellationToken ct = default)
-    {
-        try
-        {
-            await Transaction.CommitAsync(ct);
-        }
-        finally
-        {
-            await DisposeAsync();
-        }
-    }
+        /// <inheritdoc />
+        public SqlTransaction Transaction
+            => _transaction ?? throw new InvalidOperationException("Call BeginAsync first.");
 
 
-    /// <inheritdoc />
-    public async Task RollbackAsync(CancellationToken ct = default)
-    {
-        try
+        /// <inheritdoc />
+        public async Task BeginAsync(CancellationToken ct = default)
         {
-            if (_transaction is not null)
+            if (_connection is not null)
             {
-                await _transaction.RollbackAsync(ct);
+                throw new InvalidOperationException("A transaction is already open.");
+            }
+
+            var connection = await _connectionFactory.OpenAsync(ct);
+            try
+            {
+                _transaction = (SqlTransaction)await connection.BeginTransactionAsync(ct);
+            }
+            catch
+            {
+                await connection.DisposeAsync();
+                throw;
+            }
+
+            _connection = connection;
+        }
+
+
+        /// <inheritdoc />
+        public async Task CommitAsync(CancellationToken ct = default)
+        {
+            try
+            {
+                await Transaction.CommitAsync(ct);
+            }
+            finally
+            {
+                await DisposeAsync();
             }
         }
-        catch
-        {
-            // A rollback fails only when the connection is already broken or the call was cancelled; the database drops
-            // the transaction either way.
-        }
-        finally
-        {
-            await DisposeAsync();
-        }
-    }
 
 
-    /// <inheritdoc />
-    public async ValueTask DisposeAsync()
-    {
-        var transaction = _transaction;
-        var connection = _connection;
-        _transaction = null;
-        _connection = null;
-
-        try
+        /// <inheritdoc />
+        public async Task RollbackAsync(CancellationToken ct = default)
         {
-            if (transaction is not null)
+            try
             {
-                await transaction.DisposeAsync();
+                if (_transaction is not null)
+                {
+                    await _transaction.RollbackAsync(ct);
+                }
+            }
+            catch
+            {
+                // A rollback fails only when the connection is already broken or the call was cancelled; the database drops
+                // the transaction either way.
+            }
+            finally
+            {
+                await DisposeAsync();
             }
         }
-        catch
-        {
-            // Disposing an unfinished transaction tries a rollback, which fails on a broken connection.
-        }
 
-        if (connection is not null)
+
+        /// <inheritdoc />
+        public async ValueTask DisposeAsync()
         {
-            await connection.DisposeAsync();
+            var transaction = _transaction;
+            var connection = _connection;
+            _transaction = null;
+            _connection = null;
+
+            try
+            {
+                if (transaction is not null)
+                {
+                    await transaction.DisposeAsync();
+                }
+            }
+            catch
+            {
+                // Disposing an unfinished transaction tries a rollback, which fails on a broken connection.
+            }
+
+            if (connection is not null)
+            {
+                await connection.DisposeAsync();
+            }
         }
     }
 }

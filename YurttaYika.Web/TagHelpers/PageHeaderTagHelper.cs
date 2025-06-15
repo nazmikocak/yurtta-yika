@@ -1,50 +1,51 @@
 using Microsoft.AspNetCore.Razor.TagHelpers;
 
-namespace YurttaYika.Web.TagHelpers;
-
-/// <summary>
-/// The title of a page, with a link to the page above it; buttons are written as content.
-/// </summary>
-[HtmlTargetElement("app-page-header", Attributes = "title")]
-public sealed class PageHeaderTagHelper : TagHelper
+namespace YurttaYika.Web.TagHelpers
 {
-    public string Title { get; set; } = string.Empty;
-    public string? Description { get; set; }
-    public string? ParentTitle { get; set; }
-    public string? ParentHref { get; set; }
-
-
-    /// <inheritdoc />
-    public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
+    /// <summary>
+    /// The title of a page, with a link to the page above it; buttons are written as content.
+    /// </summary>
+    [HtmlTargetElement("app-page-header", Attributes = "title")]
+    public sealed class PageHeaderTagHelper : TagHelper
     {
-        var actions = await output.GetChildContentAsync();
-        var text = Markup.Element("div", "page-header__text");
+        public string Title { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public string? ParentTitle { get; set; }
+        public string? ParentHref { get; set; }
 
-        if (ParentTitle is not null)
+
+        /// <inheritdoc />
+        public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
         {
-            var parent = Markup.Element("a", "page-header__parent");
-            parent.Attributes["href"] = ParentHref;
-            parent.InnerHtml.AppendHtml(Markup.Icon("arrow-left"));
-            parent.InnerHtml.Append(ParentTitle);
-            text.InnerHtml.AppendHtml(parent);
-        }
+            var actions = await output.GetChildContentAsync();
+            var text = Markup.Element("div", "page-header__text");
 
-        text.InnerHtml.AppendHtml(Markup.Element("h1", text: Title));
-        if (Description is not null)
-        {
-            text.InnerHtml.AppendHtml(Markup.Element("p", text: Description));
-        }
+            if (ParentTitle is not null)
+            {
+                var parent = Markup.Element("a", "page-header__parent");
+                parent.Attributes["href"] = ParentHref;
+                parent.InnerHtml.AppendHtml(Markup.Icon("arrow-left"));
+                parent.InnerHtml.Append(ParentTitle);
+                text.InnerHtml.AppendHtml(parent);
+            }
 
-        output.TagName = "header";
-        output.TagMode = TagMode.StartTagAndEndTag;
-        output.Attributes.SetAttribute("class", "page-header");
-        output.Content.AppendHtml(text);
+            text.InnerHtml.AppendHtml(Markup.Element("h1", text: Title));
+            if (Description is not null)
+            {
+                text.InnerHtml.AppendHtml(Markup.Element("p", text: Description));
+            }
 
-        if (!actions.IsEmptyOrWhiteSpace)
-        {
-            var side = Markup.Element("div", "row");
-            side.InnerHtml.AppendHtml(actions);
-            output.Content.AppendHtml(side);
+            output.TagName = "header";
+            output.TagMode = TagMode.StartTagAndEndTag;
+            output.Attributes.SetAttribute("class", "page-header");
+            output.Content.AppendHtml(text);
+
+            if (!actions.IsEmptyOrWhiteSpace)
+            {
+                var side = Markup.Element("div", "row");
+                side.InnerHtml.AppendHtml(actions);
+                output.Content.AppendHtml(side);
+            }
         }
     }
 }

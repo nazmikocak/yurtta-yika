@@ -1,8 +1,9 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum AppointmentOperation
+namespace YurttaYika.Entity.Enums
 {
-    Washing,
-    Drying,
-    WashingAndDrying
+    public enum AppointmentOperation
+    {
+        Washing,
+        Drying,
+        WashingAndDrying
+    }
 }

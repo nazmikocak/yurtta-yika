@@ -1,14 +1,15 @@
 using YurttaYika.Entity.Models;
 
-namespace YurttaYika.Repository.Abstract;
-
-/// <summary>
-/// Reads the districts.
-/// </summary>
-public interface IDistrictRepository
+namespace YurttaYika.Repository.Abstract
 {
     /// <summary>
-    /// Returns the districts of a province by name.
+    /// Reads the districts.
     /// </summary>
-    Task<List<District>?> GetAllByCityIdAsync(Guid cityId, CancellationToken ct = default);
+    public interface IDistrictRepository
+    {
+        /// <summary>
+        /// Returns the districts of a province by name.
+        /// </summary>
+        Task<List<District>?> GetAllByCityIdAsync(Guid cityId, CancellationToken ct = default);
+    }
 }

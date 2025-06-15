@@ -1,8 +1,9 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum StudentStatus
+namespace YurttaYika.Entity.Enums
 {
-    Pending,
-    Approved,
-    Blocked
+    public enum StudentStatus
+    {
+        Pending,
+        Approved,
+        Blocked
+    }
 }

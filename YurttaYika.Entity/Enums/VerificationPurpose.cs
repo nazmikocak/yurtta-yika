@@ -1,8 +1,9 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum VerificationPurpose
+namespace YurttaYika.Entity.Enums
 {
-    EmailVerification,
-    PasswordReset,
-    Invitation
+    public enum VerificationPurpose
+    {
+        EmailVerification,
+        PasswordReset,
+        Invitation
+    }
 }

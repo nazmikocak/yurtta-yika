@@ -1,7 +1,8 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum ExternalProvider
+namespace YurttaYika.Entity.Enums
 {
-    Google,
-    Microsoft
+    public enum ExternalProvider
+    {
+        Google,
+        Microsoft
+    }
 }

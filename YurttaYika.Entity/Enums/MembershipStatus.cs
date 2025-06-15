@@ -1,8 +1,9 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum MembershipStatus
+namespace YurttaYika.Entity.Enums
 {
-    Pending,
-    Approved,
-    Rejected
+    public enum MembershipStatus
+    {
+        Pending,
+        Approved,
+        Rejected
+    }
 }

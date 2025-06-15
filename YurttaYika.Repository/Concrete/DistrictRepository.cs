@@ -4,30 +4,31 @@ using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Repository.Mappers;
 
-namespace YurttaYika.Repository.Concrete;
-
-public sealed class DistrictRepository : IDistrictRepository
+namespace YurttaYika.Repository.Concrete
 {
-    private readonly ISqlConnectionFactory _connectionFactory;
-
-
-    public DistrictRepository(ISqlConnectionFactory connectionFactory)
+    public sealed class DistrictRepository : IDistrictRepository
     {
-        _connectionFactory = connectionFactory;
-    }
+        private readonly ISqlConnectionFactory _connectionFactory;
 
 
-    /// <inheritdoc />
-    public async Task<List<District>?> GetAllByCityIdAsync(Guid cityId, CancellationToken ct = default)
-    {
-        await using var connection = await _connectionFactory.OpenAsync(ct);
-        await using var command = new SqlCommand("usp_get_all_districts_by_city_id", connection)
+        public DistrictRepository(ISqlConnectionFactory connectionFactory)
         {
-            CommandType = CommandType.StoredProcedure
-        };
-        command.Parameters.Add("@p_city_id", SqlDbType.UniqueIdentifier).Value = cityId;
+            _connectionFactory = connectionFactory;
+        }
 
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        return await DistrictMapper.MapListAsync(reader, ct);
+
+        /// <inheritdoc />
+        public async Task<List<District>?> GetAllByCityIdAsync(Guid cityId, CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_all_districts_by_city_id", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_city_id", SqlDbType.UniqueIdentifier).Value = cityId;
+
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            return await DistrictMapper.MapListAsync(reader, ct);
+        }
     }
 }

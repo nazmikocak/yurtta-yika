@@ -1,11 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace YurttaYika.Entity.DTOs.Requests;
-
-public sealed record RejectApplicationRequestDto
+namespace YurttaYika.Entity.DTOs.Requests
 {
-    [Display(Name = "Ret Nedeni")]
-    [Required(ErrorMessage = "Ret nedenini girin.")]
-    [StringLength(500, ErrorMessage = "Ret nedeni en fazla 500 karakter olabilir.")]
-    public string Reason { get; init; } = string.Empty;
+    public sealed record RejectApplicationRequestDto
+    {
+        [Display(Name = "Ret Nedeni")]
+        [Required(ErrorMessage = "Ret nedenini girin.")]
+        [StringLength(500, ErrorMessage = "Ret nedeni en fazla 500 karakter olabilir.")]
+        public string Reason { get; init; } = string.Empty;
+    }
 }

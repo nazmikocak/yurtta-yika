@@ -1,8 +1,9 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum DormitoryStatus
+namespace YurttaYika.Entity.Enums
 {
-    Setup,
-    Active,
-    Passive
+    public enum DormitoryStatus
+    {
+        Setup,
+        Active,
+        Passive
+    }
 }

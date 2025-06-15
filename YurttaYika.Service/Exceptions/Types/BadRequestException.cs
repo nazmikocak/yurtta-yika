@@ -1,12 +1,13 @@
-namespace YurttaYika.Service.Exceptions.Types;
-
-public sealed class BadRequestException : Exception
+namespace YurttaYika.Service.Exceptions.Types
 {
-    public BadRequestException(string message, string code) : base(message)
+    public sealed class BadRequestException : Exception
     {
-        Code = code;
+        public BadRequestException(string message, string code) : base(message)
+        {
+            Code = code;
+        }
+
+
+        public string Code { get; }
     }
-
-
-    public string Code { get; }
 }

@@ -4,123 +4,124 @@ using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.Enums;
 using YurttaYika.Service.Abstract;
 
-namespace YurttaYika.Web.Controllers;
-
-/// <summary>
-/// The laundry rooms of the manager's dormitory: their rules, closed days and drawing.
-/// </summary>
-[Route("camasirhaneler")]
-[Authorize(Roles = nameof(UserRole.DormitoryManager))]
-public sealed class LaundryRoomController : BaseController
+namespace YurttaYika.Web.Controllers
 {
-    private readonly IServiceManager _service;
-
-
-    public LaundryRoomController(IServiceManager service)
+    /// <summary>
+    /// The laundry rooms of the manager's dormitory: their rules, closed days and drawing.
+    /// </summary>
+    [Route("camasirhaneler")]
+    [Authorize(Roles = nameof(UserRole.DormitoryManager))]
+    public sealed class LaundryRoomController : BaseController
     {
-        _service = service;
-    }
+        private readonly IServiceManager _service;
 
 
-    [HttpGet]
-    public IActionResult Index()
-    {
-        return View();
-    }
+        public LaundryRoomController(IServiceManager service)
+        {
+            _service = service;
+        }
 
 
-    [HttpGet("liste")]
-    public async Task<IActionResult> GetAll(CancellationToken ct)
-    {
-        var response = await _service.LaundryRoom.GetAllAsync(UserId, ct);
-        return OkResponse(response);
-    }
+        [HttpGet]
+        public IActionResult Index()
+        {
+            return View();
+        }
 
 
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateLaundryRoomRequestDto request, CancellationToken ct)
-    {
-        await _service.LaundryRoom.CreateAsync(UserId, request, ct);
-        return OkResponse("Çamaşırhane kaydedildi.");
-    }
+        [HttpGet("liste")]
+        public async Task<IActionResult> GetAll(CancellationToken ct)
+        {
+            var response = await _service.LaundryRoom.GetAllAsync(UserId, ct);
+            return OkResponse(response);
+        }
 
 
-    [HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateLaundryRoomRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
-    {
-        await _service.LaundryRoom.UpdateAsync(UserId, id, request, cancelAppointments, ct);
-        return OkResponse("Çamaşırhane güncellendi.");
-    }
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateLaundryRoomRequestDto request, CancellationToken ct)
+        {
+            await _service.LaundryRoom.CreateAsync(UserId, request, ct);
+            return OkResponse("Çamaşırhane kaydedildi.");
+        }
 
 
-    [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete([FromRoute] Guid id, [FromQuery] bool cancelAppointments, CancellationToken ct)
-    {
-        await _service.LaundryRoom.DeleteAsync(UserId, id, cancelAppointments, ct);
-        return OkResponse("Çamaşırhane silindi.");
-    }
+        [HttpPut("{id:guid}")]
+        public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateLaundryRoomRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
+        {
+            await _service.LaundryRoom.UpdateAsync(UserId, id, request, cancelAppointments, ct);
+            return OkResponse("Çamaşırhane güncellendi.");
+        }
 
 
-    [HttpGet("{id:guid}/kurallar")]
-    public async Task<IActionResult> Rules([FromRoute] Guid id, CancellationToken ct)
-    {
-        var response = await _service.LaundryRoom.GetRulesAsync(UserId, id, ct);
-        return View(response);
-    }
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> Delete([FromRoute] Guid id, [FromQuery] bool cancelAppointments, CancellationToken ct)
+        {
+            await _service.LaundryRoom.DeleteAsync(UserId, id, cancelAppointments, ct);
+            return OkResponse("Çamaşırhane silindi.");
+        }
 
 
-    [HttpPut("{id:guid}/kurallar")]
-    public async Task<IActionResult> UpdateRules([FromRoute] Guid id, [FromBody] UpdateLaundryRoomRulesRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
-    {
-        await _service.LaundryRoom.UpdateRulesAsync(UserId, id, request, cancelAppointments, ct);
-        return OkResponse("Kurallar kaydedildi. Yeni randevularda geçerli olacak.");
-    }
+        [HttpGet("{id:guid}/kurallar")]
+        public async Task<IActionResult> Rules([FromRoute] Guid id, CancellationToken ct)
+        {
+            var response = await _service.LaundryRoom.GetRulesAsync(UserId, id, ct);
+            return View(response);
+        }
 
 
-    [HttpGet("{id:guid}/kapali-gunler")]
-    public async Task<IActionResult> GetAllClosures([FromRoute] Guid id, CancellationToken ct)
-    {
-        var response = await _service.LaundryRoom.GetAllClosuresAsync(UserId, id, ct);
-        return OkResponse(response);
-    }
+        [HttpPut("{id:guid}/kurallar")]
+        public async Task<IActionResult> UpdateRules([FromRoute] Guid id, [FromBody] UpdateLaundryRoomRulesRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
+        {
+            await _service.LaundryRoom.UpdateRulesAsync(UserId, id, request, cancelAppointments, ct);
+            return OkResponse("Kurallar kaydedildi. Yeni randevularda geçerli olacak.");
+        }
 
 
-    [HttpPost("{id:guid}/kapali-gunler")]
-    public async Task<IActionResult> CreateClosure([FromRoute] Guid id, [FromBody] CreateLaundryRoomClosureRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
-    {
-        await _service.LaundryRoom.CreateClosureAsync(UserId, id, request, cancelAppointments, ct);
-        return OkResponse("Kapalı gün eklendi.");
-    }
+        [HttpGet("{id:guid}/kapali-gunler")]
+        public async Task<IActionResult> GetAllClosures([FromRoute] Guid id, CancellationToken ct)
+        {
+            var response = await _service.LaundryRoom.GetAllClosuresAsync(UserId, id, ct);
+            return OkResponse(response);
+        }
 
 
-    [HttpDelete("{id:guid}/kapali-gunler/{closureId:guid}")]
-    public async Task<IActionResult> DeleteClosure([FromRoute] Guid id, [FromRoute] Guid closureId, CancellationToken ct)
-    {
-        await _service.LaundryRoom.DeleteClosureAsync(UserId, id, closureId, ct);
-        return OkResponse("Gün yeniden açıldı.");
-    }
+        [HttpPost("{id:guid}/kapali-gunler")]
+        public async Task<IActionResult> CreateClosure([FromRoute] Guid id, [FromBody] CreateLaundryRoomClosureRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
+        {
+            await _service.LaundryRoom.CreateClosureAsync(UserId, id, request, cancelAppointments, ct);
+            return OkResponse("Kapalı gün eklendi.");
+        }
 
 
-    [HttpGet("{id:guid}/yerlesim")]
-    public async Task<IActionResult> Layout([FromRoute] Guid id, CancellationToken ct)
-    {
-        var response = await _service.LaundryRoom.GetLayoutAsync(UserId, id, ct);
-        return View(response);
-    }
+        [HttpDelete("{id:guid}/kapali-gunler/{closureId:guid}")]
+        public async Task<IActionResult> DeleteClosure([FromRoute] Guid id, [FromRoute] Guid closureId, CancellationToken ct)
+        {
+            await _service.LaundryRoom.DeleteClosureAsync(UserId, id, closureId, ct);
+            return OkResponse("Gün yeniden açıldı.");
+        }
 
 
-    [HttpGet("{id:guid}/yerlesim/ogeler")]
-    public async Task<IActionResult> GetLayout([FromRoute] Guid id, CancellationToken ct)
-    {
-        var response = await _service.LaundryRoom.GetLayoutAsync(UserId, id, ct);
-        return OkResponse(response);
-    }
+        [HttpGet("{id:guid}/yerlesim")]
+        public async Task<IActionResult> Layout([FromRoute] Guid id, CancellationToken ct)
+        {
+            var response = await _service.LaundryRoom.GetLayoutAsync(UserId, id, ct);
+            return View(response);
+        }
 
 
-    [HttpPut("{id:guid}/yerlesim")]
-    public async Task<IActionResult> UpdateLayout([FromRoute] Guid id, [FromBody] UpdateLayoutRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
-    {
-        await _service.LaundryRoom.UpdateLayoutAsync(UserId, id, request, cancelAppointments, ct);
-        return OkResponse("Yerleşim kaydedildi. Öğrenciler yeni düzeni görecek.");
+        [HttpGet("{id:guid}/yerlesim/ogeler")]
+        public async Task<IActionResult> GetLayout([FromRoute] Guid id, CancellationToken ct)
+        {
+            var response = await _service.LaundryRoom.GetLayoutAsync(UserId, id, ct);
+            return OkResponse(response);
+        }
+
+
+        [HttpPut("{id:guid}/yerlesim")]
+        public async Task<IActionResult> UpdateLayout([FromRoute] Guid id, [FromBody] UpdateLayoutRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
+        {
+            await _service.LaundryRoom.UpdateLayoutAsync(UserId, id, request, cancelAppointments, ct);
+            return OkResponse("Yerleşim kaydedildi. Öğrenciler yeni düzeni görecek.");
+        }
     }
 }

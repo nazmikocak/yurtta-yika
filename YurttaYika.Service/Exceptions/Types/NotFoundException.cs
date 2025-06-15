@@ -1,12 +1,13 @@
-namespace YurttaYika.Service.Exceptions.Types;
-
-public sealed class NotFoundException : Exception
+namespace YurttaYika.Service.Exceptions.Types
 {
-    public NotFoundException(string message, string code) : base(message)
+    public sealed class NotFoundException : Exception
     {
-        Code = code;
+        public NotFoundException(string message, string code) : base(message)
+        {
+            Code = code;
+        }
+
+
+        public string Code { get; }
     }
-
-
-    public string Code { get; }
 }

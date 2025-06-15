@@ -1,8 +1,9 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum LayoutItemType
+namespace YurttaYika.Entity.Enums
 {
-    Table,
-    Door,
-    Window
+    public enum LayoutItemType
+    {
+        Table,
+        Door,
+        Window
+    }
 }

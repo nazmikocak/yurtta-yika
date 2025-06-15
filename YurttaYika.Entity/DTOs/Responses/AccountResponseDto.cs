@@ -1,13 +1,14 @@
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.Enums;
 
-namespace YurttaYika.Entity.DTOs.Responses;
-
-public sealed record AccountResponseDto : UpdateAccountRequestDto
+namespace YurttaYika.Entity.DTOs.Responses
 {
-    public required string Email { get; init; }
-    public required UserRole Role { get; init; }
-    public string? NationalIdLastTwo { get; init; }
-    public required bool HasPassword { get; init; }
-    public MembershipResponseDto? Membership { get; init; }
+    public sealed record AccountResponseDto : UpdateAccountRequestDto
+    {
+        public required string Email { get; init; }
+        public required UserRole Role { get; init; }
+        public string? NationalIdLastTwo { get; init; }
+        public required bool HasPassword { get; init; }
+        public MembershipResponseDto? Membership { get; init; }
+    }
 }

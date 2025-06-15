@@ -1,25 +1,26 @@
-namespace YurttaYika.Service.Utilities;
-
-/// <summary>
-/// Divides the opening hours of a day into bookable times.
-/// </summary>
-public static class SlotGenerator
+namespace YurttaYika.Service.Utilities
 {
     /// <summary>
-    /// Returns the times of a day from the opening on; a time that would end after the closing is left out.
+    /// Divides the opening hours of a day into bookable times.
     /// </summary>
-    public static List<TimeSlot> Generate(DateOnly date, TimeOnly opensAt, TimeOnly closesAt, int durationMinutes)
+    public static class SlotGenerator
     {
-        var slots = new List<TimeSlot>();
-        var closing = date.ToDateTime(closesAt);
-        var startsAt = date.ToDateTime(opensAt);
-        while (startsAt.AddMinutes(durationMinutes) <= closing)
+        /// <summary>
+        /// Returns the times of a day from the opening on; a time that would end after the closing is left out.
+        /// </summary>
+        public static List<TimeSlot> Generate(DateOnly date, TimeOnly opensAt, TimeOnly closesAt, int durationMinutes)
         {
-            var endsAt = startsAt.AddMinutes(durationMinutes);
-            slots.Add(new TimeSlot(startsAt, endsAt));
-            startsAt = endsAt;
-        }
+            var slots = new List<TimeSlot>();
+            var closing = date.ToDateTime(closesAt);
+            var startsAt = date.ToDateTime(opensAt);
+            while (startsAt.AddMinutes(durationMinutes) <= closing)
+            {
+                var endsAt = startsAt.AddMinutes(durationMinutes);
+                slots.Add(new TimeSlot(startsAt, endsAt));
+                startsAt = endsAt;
+            }
 
-        return slots;
+            return slots;
+        }
     }
 }

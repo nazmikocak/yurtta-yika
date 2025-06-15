@@ -1,8 +1,9 @@
-namespace YurttaYika.Entity.DTOs.Responses;
-
-public sealed record ApiPaginationDto
+namespace YurttaYika.Entity.DTOs.Responses
 {
-    public required int Page { get; init; }
-    public required int PageSize { get; init; }
-    public required int TotalCount { get; init; }
+    public sealed record ApiPaginationDto
+    {
+        public required int Page { get; init; }
+        public required int PageSize { get; init; }
+        public required int TotalCount { get; init; }
+    }
 }

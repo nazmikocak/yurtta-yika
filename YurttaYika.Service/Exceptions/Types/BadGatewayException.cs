@@ -1,12 +1,13 @@
-namespace YurttaYika.Service.Exceptions.Types;
-
-public sealed class BadGatewayException : Exception
+namespace YurttaYika.Service.Exceptions.Types
 {
-    public BadGatewayException(string message, string code) : base(message)
+    public sealed class BadGatewayException : Exception
     {
-        Code = code;
+        public BadGatewayException(string message, string code) : base(message)
+        {
+            Code = code;
+        }
+
+
+        public string Code { get; }
     }
-
-
-    public string Code { get; }
 }

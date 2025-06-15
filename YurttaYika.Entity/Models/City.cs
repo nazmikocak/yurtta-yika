@@ -1,6 +1,7 @@
-namespace YurttaYika.Entity.Models;
-
-public sealed class City : BaseEntity
+namespace YurttaYika.Entity.Models
 {
-    public string Name { get; set; } = string.Empty;
+    public sealed class City : BaseEntity
+    {
+        public string Name { get; set; } = string.Empty;
+    }
 }

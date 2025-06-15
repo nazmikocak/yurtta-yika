@@ -1,9 +1,10 @@
-namespace YurttaYika.Entity.Enums;
-
-public enum LayoutWall
+namespace YurttaYika.Entity.Enums
 {
-    Top,
-    Right,
-    Bottom,
-    Left
+    public enum LayoutWall
+    {
+        Top,
+        Right,
+        Bottom,
+        Left
+    }
 }

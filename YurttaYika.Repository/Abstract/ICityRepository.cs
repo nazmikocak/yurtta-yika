@@ -1,14 +1,15 @@
 using YurttaYika.Entity.Models;
 
-namespace YurttaYika.Repository.Abstract;
-
-/// <summary>
-/// Reads the provinces.
-/// </summary>
-public interface ICityRepository
+namespace YurttaYika.Repository.Abstract
 {
     /// <summary>
-    /// Returns all provinces by name.
+    /// Reads the provinces.
     /// </summary>
-    Task<List<City>?> GetAllAsync(CancellationToken ct = default);
+    public interface ICityRepository
+    {
+        /// <summary>
+        /// Returns all provinces by name.
+        /// </summary>
+        Task<List<City>?> GetAllAsync(CancellationToken ct = default);
+    }
 }
