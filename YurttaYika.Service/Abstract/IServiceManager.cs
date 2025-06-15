@@ -7,6 +7,7 @@ public interface IServiceManager
 {
     IAccountService Account { get; }
     IApplicationService Application { get; }
+    IAppointmentService Appointment { get; }
     IAttendantService Attendant { get; }
     IAuthService Auth { get; }
     IDormitoryService Dormitory { get; }

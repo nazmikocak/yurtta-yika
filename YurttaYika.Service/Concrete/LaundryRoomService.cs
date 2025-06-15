@@ -4,6 +4,7 @@ using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
 using YurttaYika.Entity.Models;
+using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
@@ -21,14 +22,16 @@ public sealed class LaundryRoomService : ILaundryRoomService
     private readonly IRepositoryManager _repository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
+    private readonly ICacheProvider _cache;
     private readonly IMailClient _mailClient;
 
 
-    public LaundryRoomService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, IMailClient mailClient)
+    public LaundryRoomService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ICacheProvider cache, IMailClient mailClient)
     {
         _repository = repository;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _cache = cache;
         _mailClient = mailClient;
     }
 
@@ -155,6 +158,8 @@ public sealed class LaundryRoomService : ILaundryRoomService
             throw;
         }
 
+        _cache.Remove($"laundry:layout:{id}");
+
         var unsentCount = affected.Count > 0
             ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.RoomClosed)
             : 0;
@@ -209,6 +214,8 @@ public sealed class LaundryRoomService : ILaundryRoomService
             await _unitOfWork.RollbackAsync(ct);
             throw;
         }
+
+        _cache.Remove($"laundry:layout:{id}");
 
         var unsentCount = affected.Count > 0
             ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.RoomClosed)
@@ -623,6 +630,8 @@ public sealed class LaundryRoomService : ILaundryRoomService
             await _unitOfWork.RollbackAsync(ct);
             throw;
         }
+
+        _cache.Remove($"laundry:layout:{id}");
 
         var unsentCount = affected.Count > 0
             ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.MachineRemoved)

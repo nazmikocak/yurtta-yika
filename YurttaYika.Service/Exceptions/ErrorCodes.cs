@@ -52,4 +52,14 @@ public static class ErrorCodes
     public const string ClosureDateInUse = "YY-3013";
     public const string ClosureNotFound = "YY-3014";
     public const string ClosureInPast = "YY-3015";
+
+    public const string AppointmentNotFound = "YY-4001";
+    public const string BookingBlocked = "YY-4002";
+    public const string SlotTaken = "YY-4003";
+    public const string SlotNotBookable = "YY-4004";
+    public const string DailyLimitReached = "YY-4005";
+    public const string MachineNotAvailable = "YY-4006";
+    public const string CancelDeadlinePassed = "YY-4007";
+    public const string AppointmentNotOpen = "YY-4008";
+    public const string NotApprovedStudent = "YY-4009";
 }

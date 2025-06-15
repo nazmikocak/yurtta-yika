@@ -195,7 +195,7 @@ public sealed class StudentService : IStudentService
 
 
     /// <inheritdoc />
-    public async Task DeleteAsync(Guid userId, Guid id, CancellationToken ct = default)
+    public async Task DeleteAsync(Guid userId, Guid id, bool cancelAppointments, CancellationToken ct = default)
     {
         var manager = await _repository.User.GetByIdAsync(userId, ct);
         var dormitory = manager?.Membership is { Status: MembershipStatus.Approved } ? manager.Membership.Dormitory : null;
@@ -207,9 +207,23 @@ public sealed class StudentService : IStudentService
         _ = await _repository.Student.GetByIdAsync(id, dormitory.Id, DateTime.UtcNow, ct)
             ?? throw new NotFoundException("Öğrenci bulunamadı.", ErrorCodes.StudentNotFound);
 
+        var now = DateTime.UtcNow;
+        var affected = await _repository.Appointment.GetAllUpcomingAsync(dormitory.Id, null, null, id, null, now, ct) ?? [];
+        if (affected.Count > 0 && !cancelAppointments)
+        {
+            throw new ConflictException($"Bu öğrencinin {affected.Count} gelecek randevusu iptal edilecek ve kendisine e-posta gönderilecek.", ErrorCodes.AppointmentsAffected);
+        }
+
         await _unitOfWork.BeginAsync(ct);
         try
         {
+            if (affected.Count > 0)
+            {
+                var cancelled = await _repository.Appointment.CancelAllAsync(
+                    affected.Select(appointment => appointment.Id).ToList(), dormitory.Id, userId, CancellationReason.ByManager, now, _unitOfWork, ct);
+                affected.RemoveAll(appointment => !cancelled.Exists(item => item.Id.Equals(appointment.Id)));
+            }
+
             await _repository.DormitoryMembership.DeleteAsync(id, dormitory.Id, _unitOfWork, ct);
 
             await _unitOfWork.CommitAsync(ct);
@@ -218,6 +232,14 @@ public sealed class StudentService : IStudentService
         {
             await _unitOfWork.RollbackAsync(ct);
             throw;
+        }
+
+        var unsentCount = affected.Count > 0
+            ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.ByManager)
+            : 0;
+        if (unsentCount > 0)
+        {
+            throw new BadGatewayException("Değişiklik kaydedildi ancak iptal edilen randevular için öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
         }
     }
 }

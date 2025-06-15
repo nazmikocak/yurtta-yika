@@ -7,6 +7,7 @@ public sealed class ServiceManager : IServiceManager
     public ServiceManager(
         IAccountService accountService,
         IApplicationService applicationService,
+        IAppointmentService appointmentService,
         IAttendantService attendantService,
         IAuthService authService,
         IDormitoryService dormitoryService,
@@ -18,6 +19,7 @@ public sealed class ServiceManager : IServiceManager
     {
         Account = accountService;
         Application = applicationService;
+        Appointment = appointmentService;
         Attendant = attendantService;
         Auth = authService;
         Dormitory = dormitoryService;
@@ -31,6 +33,7 @@ public sealed class ServiceManager : IServiceManager
 
     public IAccountService Account { get; }
     public IApplicationService Application { get; }
+    public IAppointmentService Appointment { get; }
     public IAttendantService Attendant { get; }
     public IAuthService Auth { get; }
     public IDormitoryService Dormitory { get; }

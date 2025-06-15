@@ -2,6 +2,7 @@ using AutoMapper;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Infrastructure.Clients;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Exceptions;
@@ -14,16 +15,19 @@ public sealed class UserService : IUserService
     private readonly IRepositoryManager _repository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
+    private readonly IMailClient _mailClient;
 
 
     public UserService(
         IRepositoryManager repository,
         IUnitOfWork unitOfWork,
-        IMapper mapper)
+        IMapper mapper,
+        IMailClient mailClient)
     {
         _repository = repository;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _mailClient = mailClient;
     }
 
 
@@ -42,7 +46,7 @@ public sealed class UserService : IUserService
 
 
     /// <inheritdoc />
-    public async Task UpdateActiveAsync(Guid id, UpdateUserActiveRequestDto request, CancellationToken ct = default)
+    public async Task UpdateActiveAsync(Guid userId, Guid id, UpdateUserActiveRequestDto request, bool cancelAppointments, CancellationToken ct = default)
     {
         var user = await _repository.User.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Kullanıcı bulunamadı.", ErrorCodes.UserNotFound);
@@ -51,9 +55,25 @@ public sealed class UserService : IUserService
             throw new ConflictException("Süper admin hesabı buradan değiştirilemez.", ErrorCodes.ProtectedAccount);
         }
 
+        var now = DateTime.UtcNow;
+        var affected = !request.IsActive!.Value && user is { Role: UserRole.Student, Membership.Status: MembershipStatus.Approved }
+            ? await _repository.Appointment.GetAllUpcomingAsync(user.Membership.DormitoryId, null, null, id, null, now, ct) ?? []
+            : [];
+        if (affected.Count > 0 && !cancelAppointments)
+        {
+            throw new ConflictException($"Bu öğrencinin {affected.Count} gelecek randevusu iptal edilecek ve kendisine e-posta gönderilecek.", ErrorCodes.AppointmentsAffected);
+        }
+
         await _unitOfWork.BeginAsync(ct);
         try
         {
+            if (affected.Count > 0)
+            {
+                var cancelled = await _repository.Appointment.CancelAllAsync(
+                    affected.Select(appointment => appointment.Id).ToList(), user.Membership!.DormitoryId, userId, CancellationReason.ByManager, now, _unitOfWork, ct);
+                affected.RemoveAll(appointment => !cancelled.Exists(item => item.Id.Equals(appointment.Id)));
+            }
+
             await _repository.User.UpdateActiveAsync(user.Id, request.IsActive!.Value, _unitOfWork, ct);
 
             await _unitOfWork.CommitAsync(ct);
@@ -63,11 +83,19 @@ public sealed class UserService : IUserService
             await _unitOfWork.RollbackAsync(ct);
             throw;
         }
+
+        var unsentCount = affected.Count > 0
+            ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.ByManager)
+            : 0;
+        if (unsentCount > 0)
+        {
+            throw new BadGatewayException("Değişiklik kaydedildi ancak iptal edilen randevular için öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
+        }
     }
 
 
     /// <inheritdoc />
-    public async Task DeleteAsync(Guid id, CancellationToken ct = default)
+    public async Task DeleteAsync(Guid userId, Guid id, bool cancelAppointments, CancellationToken ct = default)
     {
         var user = await _repository.User.GetByIdAsync(id, ct)
             ?? throw new NotFoundException("Kullanıcı bulunamadı.", ErrorCodes.UserNotFound);
@@ -76,9 +104,25 @@ public sealed class UserService : IUserService
             throw new ConflictException("Süper admin hesabı buradan değiştirilemez.", ErrorCodes.ProtectedAccount);
         }
 
+        var now = DateTime.UtcNow;
+        var affected = user is { Role: UserRole.Student, Membership.Status: MembershipStatus.Approved }
+            ? await _repository.Appointment.GetAllUpcomingAsync(user.Membership.DormitoryId, null, null, id, null, now, ct) ?? []
+            : [];
+        if (affected.Count > 0 && !cancelAppointments)
+        {
+            throw new ConflictException($"Bu öğrencinin {affected.Count} gelecek randevusu iptal edilecek ve kendisine e-posta gönderilecek.", ErrorCodes.AppointmentsAffected);
+        }
+
         await _unitOfWork.BeginAsync(ct);
         try
         {
+            if (affected.Count > 0)
+            {
+                var cancelled = await _repository.Appointment.CancelAllAsync(
+                    affected.Select(appointment => appointment.Id).ToList(), user.Membership!.DormitoryId, userId, CancellationReason.ByManager, now, _unitOfWork, ct);
+                affected.RemoveAll(appointment => !cancelled.Exists(item => item.Id.Equals(appointment.Id)));
+            }
+
             await _repository.User.DeleteAsync(user.Id, _unitOfWork, ct);
 
             await _unitOfWork.CommitAsync(ct);
@@ -87,6 +131,14 @@ public sealed class UserService : IUserService
         {
             await _unitOfWork.RollbackAsync(ct);
             throw;
+        }
+
+        var unsentCount = affected.Count > 0
+            ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.ByManager)
+            : 0;
+        if (unsentCount > 0)
+        {
+            throw new BadGatewayException("Değişiklik kaydedildi ancak iptal edilen randevular için öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
         }
     }
 }

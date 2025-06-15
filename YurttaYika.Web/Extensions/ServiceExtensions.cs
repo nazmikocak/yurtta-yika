@@ -231,6 +231,7 @@ public static class ServiceExtensions
     {
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IApplicationService, ApplicationService>();
+        services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<IAttendantService, AttendantService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IDormitoryService, DormitoryService>();

@@ -3,6 +3,7 @@ using Microsoft.Data.SqlClient;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
@@ -16,14 +17,16 @@ public sealed class MachineService : IMachineService
     private readonly IRepositoryManager _repository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
+    private readonly ICacheProvider _cache;
     private readonly IMailClient _mailClient;
 
 
-    public MachineService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, IMailClient mailClient)
+    public MachineService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ICacheProvider cache, IMailClient mailClient)
     {
         _repository = repository;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _cache = cache;
         _mailClient = mailClient;
     }
 
@@ -83,6 +86,8 @@ public sealed class MachineService : IMachineService
             await _unitOfWork.RollbackAsync(ct);
             throw;
         }
+
+        _cache.Remove($"laundry:layout:{machine.LaundryRoomId}");
 
         var unsentCount = affected.Count > 0
             ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), reason)

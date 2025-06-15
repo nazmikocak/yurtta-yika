@@ -36,17 +36,17 @@ public sealed class UserController : BaseController
 
 
     [HttpPut("{id:guid}/durum")]
-    public async Task<IActionResult> UpdateActive([FromRoute] Guid id, [FromBody] UpdateUserActiveRequestDto request, CancellationToken ct)
+    public async Task<IActionResult> UpdateActive([FromRoute] Guid id, [FromBody] UpdateUserActiveRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
     {
-        await _service.User.UpdateActiveAsync(id, request, ct);
+        await _service.User.UpdateActiveAsync(UserId, id, request, cancelAppointments, ct);
         return OkResponse(request.IsActive is true ? "Hesap açıldı." : "Hesap kapatıldı.");
     }
 
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken ct)
+    public async Task<IActionResult> Delete([FromRoute] Guid id, [FromQuery] bool cancelAppointments, CancellationToken ct)
     {
-        await _service.User.DeleteAsync(id, ct);
+        await _service.User.DeleteAsync(UserId, id, cancelAppointments, ct);
         return OkResponse("Hesap silindi.");
     }
 }

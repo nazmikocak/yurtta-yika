@@ -30,7 +30,14 @@ public sealed class AccountService : IAccountService
         var user = await _repository.User.GetByIdAsync(userId, ct)
             ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
 
-        return _mapper.Map<HomeResponseDto>(user);
+        var upcoming = user.Role is UserRole.Student
+            ? await _repository.Appointment.GetAllByUserIdAsync(userId, true, null, DateTime.UtcNow, 1, 1, ct)
+            : null;
+
+        return _mapper.Map<HomeResponseDto>(user) with
+        {
+            NextAppointment = _mapper.Map<AppointmentResponseDto?>(upcoming?.Items.FirstOrDefault())
+        };
     }
 
 

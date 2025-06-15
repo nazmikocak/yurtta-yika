@@ -16,10 +16,12 @@ public interface IUserService
     /// <summary>
     /// Opens or closes an account; a closed account is signed out with its next request.
     /// </summary>
-    Task UpdateActiveAsync(Guid id, UpdateUserActiveRequestDto request, CancellationToken ct = default);
+    /// <remarks>Future bookings are cancelled when it is allowed; otherwise nothing is saved and a conflict is thrown.</remarks>
+    Task UpdateActiveAsync(Guid userId, Guid id, UpdateUserActiveRequestDto request, bool cancelAppointments, CancellationToken ct = default);
 
     /// <summary>
     /// Deletes an account with its membership.
     /// </summary>
-    Task DeleteAsync(Guid id, CancellationToken ct = default);
+    /// <remarks>Future bookings are cancelled when it is allowed; otherwise nothing is saved and a conflict is thrown.</remarks>
+    Task DeleteAsync(Guid userId, Guid id, bool cancelAppointments, CancellationToken ct = default);
 }

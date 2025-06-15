@@ -79,9 +79,9 @@ public sealed class StudentController : BaseController
 
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken ct)
+    public async Task<IActionResult> Delete([FromRoute] Guid id, [FromQuery] bool cancelAppointments, CancellationToken ct)
     {
-        await _service.Student.DeleteAsync(UserId, id, ct);
+        await _service.Student.DeleteAsync(UserId, id, cancelAppointments, ct);
         return OkResponse("Öğrenci yurttan çıkarıldı.");
     }
 }

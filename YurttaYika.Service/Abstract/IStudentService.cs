@@ -41,5 +41,6 @@ public interface IStudentService
     /// <summary>
     /// Removes a student from the dormitory; the account stays and can apply again.
     /// </summary>
-    Task DeleteAsync(Guid userId, Guid id, CancellationToken ct = default);
+    /// <remarks>Future bookings are cancelled when it is allowed; otherwise nothing is saved and a conflict is thrown.</remarks>
+    Task DeleteAsync(Guid userId, Guid id, bool cancelAppointments, CancellationToken ct = default);
 }

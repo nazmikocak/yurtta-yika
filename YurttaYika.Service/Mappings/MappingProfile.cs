@@ -47,7 +47,13 @@ public sealed class MappingProfile : Profile
         CreateMap<LayoutItem, LayoutItemResponseDto>();
         CreateMap<Appointment, AppointmentResponseDto>()
             .ForMember(dto => dto.StartsAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.StartsAt)))
-            .ForMember(dto => dto.EndsAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.EndsAt)));
+            .ForMember(dto => dto.EndsAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.EndsAt)))
+            .ForMember(dto => dto.CancelUntil, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.CancelUntil)))
+            .ForMember(dto => dto.CheckInOpensAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.CheckInOpensAt)))
+            .ForMember(dto => dto.CheckInClosesAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.CheckInClosesAt)))
+            .ForMember(dto => dto.CanCancel, options => options.MapFrom(appointment => appointment.Status == AppointmentStatus.Booked && appointment.CancelUntil >= DateTime.UtcNow))
+            .ForMember(dto => dto.MachineName, options => options.MapFrom(appointment => MachineNameFormatter.Format(appointment.MachineCode, appointment.MachineType)))
+            .ForMember(dto => dto.TicketCode, options => options.MapFrom(appointment => TicketCodeGenerator.Format(appointment.TicketCode)));
 
         CreateMap<User, UserResponseDto>()
             .ForMember(dto => dto.FullName, options => options.MapFrom(user => $"{user.FirstName} {user.LastName}"))
@@ -56,7 +62,8 @@ public sealed class MappingProfile : Profile
             .ForMember(dto => dto.CreatedAt, options => options.MapFrom(user => TurkeyTimeConverter.FromUtc(user.CreatedAt)));
         CreateMap<User, SessionResponseDto>()
             .ForMember(dto => dto.UserId, options => options.MapFrom(user => user.Id));
-        CreateMap<User, HomeResponseDto>();
+        CreateMap<User, HomeResponseDto>()
+            .ForMember(dto => dto.NextAppointment, options => options.Ignore());
         CreateMap<User, AccountResponseDto>()
             .ForMember(dto => dto.HasPassword, options => options.MapFrom(user => user.PasswordHash != null));
     }

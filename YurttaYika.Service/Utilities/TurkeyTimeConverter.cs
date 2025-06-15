@@ -14,4 +14,8 @@ public static class TurkeyTimeConverter
 
     public static DateTime? FromUtc(DateTime? utc)
         => utc is null ? null : FromUtc(utc.Value);
+
+
+    public static DateTime ToUtc(DateTime local)
+        => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), Zone);
 }
