@@ -17,6 +17,8 @@ public sealed partial class MailClient : IMailClient
 {
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(30);
 
+    private const string QrCodeImage = "qr-code.png";
+
     private readonly MailSettings _settings;
     private readonly string _baseUrl;
 
@@ -112,6 +114,48 @@ public sealed partial class MailClient : IMailClient
 
 
     /// <inheritdoc />
+    public async Task SendAppointmentBookedAsync(AppointmentResponseDto appointment, byte[] qrCode)
+    {
+        var culture = CultureInfo.GetCultureInfo("tr-TR");
+        // The deadline of an early booking can fall on the day before.
+        var cancelFormat = appointment.CancelUntil.Date.Equals(appointment.StartsAt.Date) ? "HH.mm" : "d MMMM HH.mm";
+        var (subject, body) = TemplateRenderer.Render("appointment-booked", new Dictionary<string, string>
+        {
+            ["displayName"] = appointment.FirstName,
+            ["dormitoryName"] = appointment.DormitoryName,
+            ["laundryRoomName"] = appointment.LaundryRoomName,
+            ["operation"] = appointment.MachineType.Equals(MachineType.Washing) ? "yıkama" : "kurutma",
+            ["timeRange"] = $"{appointment.StartsAt:HH.mm} – {appointment.EndsAt:HH.mm}",
+            ["date"] = appointment.StartsAt.ToString("d MMMM yyyy, dddd", culture),
+            ["machineName"] = appointment.MachineName,
+            ["studentName"] = $"{appointment.FirstName} {appointment.LastName}",
+            ["ticketCode"] = appointment.TicketCode,
+            ["cancelUrl"] = $"{_baseUrl}/biletlerim/{appointment.Id}",
+            ["checkInStart"] = appointment.CheckInOpensAt.ToString("HH.mm", culture),
+            ["checkInEnd"] = appointment.CheckInClosesAt.ToString("HH.mm", culture),
+            ["cancelDeadline"] = appointment.CancelUntil.ToString(cancelFormat, culture)
+        });
+
+        await SendAsync(appointment.Email, subject, body, qrCode);
+    }
+
+
+    /// <inheritdoc />
+    public async Task SendAppointmentCancelledAsync(AppointmentResponseDto appointment)
+    {
+        var (subject, body) = TemplateRenderer.Render("appointment-cancelled", new Dictionary<string, string>
+        {
+            ["displayName"] = appointment.FirstName,
+            ["appointmentTime"] = appointment.StartsAt.ToString("d MMMM HH.mm", CultureInfo.GetCultureInfo("tr-TR")),
+            ["operation"] = appointment.MachineType.Equals(MachineType.Washing) ? "yıkama" : "kurutma",
+            ["bookingUrl"] = $"{_baseUrl}/randevu-al"
+        });
+
+        await SendAsync(appointment.Email, subject, body);
+    }
+
+
+    /// <inheritdoc />
     public async Task<int> SendAppointmentsCancelledAsync(IReadOnlyList<AppointmentResponseDto> appointments, CancellationReason reason)
     {
         var culture = CultureInfo.GetCultureInfo("tr-TR");
@@ -165,9 +209,9 @@ public sealed partial class MailClient : IMailClient
     }
 
 
-    private async Task SendAsync(string toEmail, string subject, string body)
+    private async Task SendAsync(string toEmail, string subject, string body, byte[]? qrCode = null)
     {
-        using var message = CreateMessage(toEmail, subject, body);
+        using var message = CreateMessage(toEmail, subject, body, qrCode);
         using var timeout = new CancellationTokenSource(SendTimeout);
         using var client = new SmtpClient();
 
@@ -186,7 +230,7 @@ public sealed partial class MailClient : IMailClient
     }
 
 
-    private MimeMessage CreateMessage(string toEmail, string subject, string body)
+    private MimeMessage CreateMessage(string toEmail, string subject, string body, byte[]? qrCode = null)
     {
         var contentIds = new Dictionary<string, string>();
         var builder = new BodyBuilder();
@@ -197,7 +241,7 @@ public sealed partial class MailClient : IMailClient
             var name = match.Groups[1].Value;
             if (!contentIds.TryGetValue(name, out var contentId))
             {
-                var content = ReadTemplateImage(name);
+                var content = name.Equals(QrCodeImage) && qrCode is not null ? qrCode : ReadTemplateImage(name);
                 var part = builder.LinkedResources.Add(name, content, new ContentType("image", "png"));
                 part.ContentDisposition = new ContentDisposition(ContentDisposition.Inline) { FileName = name };
                 contentId = part.ContentId = MimeUtils.GenerateMessageId();

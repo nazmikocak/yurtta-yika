@@ -48,6 +48,17 @@ public interface IMailClient
 
 
     /// <summary>
+    /// Sends the ticket of a new booking.
+    /// </summary>
+    /// <param name="qrCode">The PNG image of the QR code on the ticket.</param>
+    Task SendAppointmentBookedAsync(AppointmentResponseDto appointment, byte[] qrCode);
+
+    /// <summary>
+    /// Confirms a booking that the student has cancelled.
+    /// </summary>
+    Task SendAppointmentCancelledAsync(AppointmentResponseDto appointment);
+
+    /// <summary>
     /// Tells every student whose booking the dormitory has cancelled why it did so.
     /// </summary>
     /// <remarks>
