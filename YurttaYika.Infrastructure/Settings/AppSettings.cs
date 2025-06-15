@@ -5,7 +5,7 @@ public sealed class AppSettings
     public const string SectionName = "AppSettings";
 
     /// <summary>
-    /// The public address of the site without a trailing slash; links in e-mails start with it.
+    /// The public address of the site without a trailing slash; links in e-mails and the OAuth callback addresses start with it.
     /// </summary>
     public string BaseUrl { get; init; } = string.Empty;
 }

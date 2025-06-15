@@ -11,12 +11,14 @@ namespace YurttaYika.Infrastructure.Providers;
 public sealed class MicrosoftOAuthProvider : IOAuthProvider
 {
     private readonly MicrosoftOAuthSettings _settings;
+    private readonly string _redirectUri;
     private readonly HttpClient _httpClient;
 
 
-    public MicrosoftOAuthProvider(IOptions<MicrosoftOAuthSettings> settings, HttpClient httpClient)
+    public MicrosoftOAuthProvider(IOptions<MicrosoftOAuthSettings> settings, IOptions<AppSettings> appSettings, HttpClient httpClient)
     {
         _settings = settings.Value;
+        _redirectUri = $"{appSettings.Value.BaseUrl}{_settings.RedirectUri}";
         _httpClient = httpClient;
     }
 
@@ -27,7 +29,7 @@ public sealed class MicrosoftOAuthProvider : IOAuthProvider
         var query = new Dictionary<string, string>
         {
             ["client_id"] = _settings.ClientId,
-            ["redirect_uri"] = _settings.RedirectUri,
+            ["redirect_uri"] = _redirectUri,
             ["response_type"] = "code",
             ["scope"] = "openid profile email User.Read",
             ["state"] = state,
@@ -72,7 +74,7 @@ public sealed class MicrosoftOAuthProvider : IOAuthProvider
             ["client_id"] = _settings.ClientId,
             ["client_secret"] = _settings.ClientSecret,
             ["code"] = code,
-            ["redirect_uri"] = _settings.RedirectUri,
+            ["redirect_uri"] = _redirectUri,
             ["grant_type"] = "authorization_code"
         });
 

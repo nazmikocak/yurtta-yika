@@ -11,12 +11,14 @@ namespace YurttaYika.Infrastructure.Providers;
 public sealed class GoogleOAuthProvider : IOAuthProvider
 {
     private readonly GoogleOAuthSettings _settings;
+    private readonly string _redirectUri;
     private readonly HttpClient _httpClient;
 
 
-    public GoogleOAuthProvider(IOptions<GoogleOAuthSettings> settings, HttpClient httpClient)
+    public GoogleOAuthProvider(IOptions<GoogleOAuthSettings> settings, IOptions<AppSettings> appSettings, HttpClient httpClient)
     {
         _settings = settings.Value;
+        _redirectUri = $"{appSettings.Value.BaseUrl}{_settings.RedirectUri}";
         _httpClient = httpClient;
     }
 
@@ -27,7 +29,7 @@ public sealed class GoogleOAuthProvider : IOAuthProvider
         var query = new Dictionary<string, string>
         {
             ["client_id"] = _settings.ClientId,
-            ["redirect_uri"] = _settings.RedirectUri,
+            ["redirect_uri"] = _redirectUri,
             ["response_type"] = "code",
             ["scope"] = "openid profile email",
             ["state"] = state,
@@ -67,7 +69,7 @@ public sealed class GoogleOAuthProvider : IOAuthProvider
             ["client_id"] = _settings.ClientId,
             ["client_secret"] = _settings.ClientSecret,
             ["code"] = code,
-            ["redirect_uri"] = _settings.RedirectUri,
+            ["redirect_uri"] = _redirectUri,
             ["grant_type"] = "authorization_code"
         });
 
