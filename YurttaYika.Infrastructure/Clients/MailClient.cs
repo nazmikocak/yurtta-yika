@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using MailKit;
 using MailKit.Net.Smtp;
@@ -5,6 +6,8 @@ using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using MimeKit.Utils;
+using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Enums;
 using YurttaYika.Infrastructure.Settings;
 using YurttaYika.Infrastructure.Utilities;
 
@@ -105,6 +108,60 @@ public sealed partial class MailClient : IMailClient
         });
 
         await SendAsync(toEmail, subject, body);
+    }
+
+
+    /// <inheritdoc />
+    public async Task<int> SendAppointmentsCancelledAsync(IReadOnlyList<AppointmentResponseDto> appointments, CancellationReason reason)
+    {
+        var culture = CultureInfo.GetCultureInfo("tr-TR");
+        var reasonText = reason switch
+        {
+            CancellationReason.MachineFault => "Seçtiğiniz makine kullanıma kapatıldığı",
+            CancellationReason.MachineRemoved => "Seçtiğiniz makine kaldırıldığı",
+            CancellationReason.RoomClosed => "Çamaşırhane kullanıma kapatıldığı",
+            CancellationReason.ScheduleChanged => "Çamaşırhanenin çalışma saatleri değiştiği",
+            _ => "Yurt yönetimi iptal ettiği"
+        };
+
+        var sentCount = 0;
+        using var client = new SmtpClient();
+        foreach (var appointment in appointments)
+        {
+            var (subject, body) = TemplateRenderer.Render("appointment-cancelled-by-dormitory", new Dictionary<string, string>
+            {
+                ["displayName"] = appointment.FirstName,
+                ["reason"] = reasonText,
+                ["appointmentTime"] = appointment.StartsAt.ToString("d MMMM HH.mm", culture),
+                ["operation"] = appointment.MachineType.Equals(MachineType.Washing) ? "yıkama" : "kurutma",
+                ["bookingUrl"] = $"{_baseUrl}/randevu-al"
+            });
+
+            try
+            {
+                using var message = CreateMessage(appointment.Email, subject, body);
+                using var timeout = new CancellationTokenSource(SendTimeout);
+                if (!client.IsConnected)
+                {
+                    await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls, timeout.Token);
+                    await client.AuthenticateAsync(_settings.SenderEmail, _settings.AppPassword, timeout.Token);
+                }
+
+                await client.SendAsync(message, timeout.Token);
+                sentCount++;
+            }
+            catch when (!client.IsConnected || !client.IsAuthenticated)
+            {
+                // The server cannot be reached; waiting for it again for every other student would take minutes.
+                break;
+            }
+            catch
+            {
+                // One wrong address must not keep the other students from hearing about it.
+            }
+        }
+
+        return appointments.Count - sentCount;
     }
 
 

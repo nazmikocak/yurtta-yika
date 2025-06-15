@@ -1,3 +1,6 @@
+using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Enums;
+
 namespace YurttaYika.Infrastructure.Clients;
 
 /// <summary>
@@ -42,4 +45,14 @@ public interface IMailClient
     /// Tells a student why the dormitory has rejected the application.
     /// </summary>
     Task SendApplicationRejectedAsync(string toEmail, string toName, string dormitoryName, string reason);
+
+
+    /// <summary>
+    /// Tells every student whose booking the dormitory has cancelled why it did so.
+    /// </summary>
+    /// <remarks>
+    /// All messages share one connection. A message that fails does not stop the others and does not throw.
+    /// </remarks>
+    /// <returns>The number of messages that could not be sent.</returns>
+    Task<int> SendAppointmentsCancelledAsync(IReadOnlyList<AppointmentResponseDto> appointments, CancellationReason reason);
 }
