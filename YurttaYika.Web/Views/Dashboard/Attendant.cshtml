@@ -1,0 +1,7 @@
+@model AttendantDashboardResponseDto
+@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+<div class="page__narrow">
+    <app-page-header title="@($"Merhaba, {Model.FirstName}")" description="@Model.DormitoryName" />
+</div>

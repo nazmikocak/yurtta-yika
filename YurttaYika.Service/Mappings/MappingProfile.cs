@@ -79,7 +79,12 @@ namespace YurttaYika.Service.Mappings
                 .ForMember(dto => dto.CreatedAt, options => options.MapFrom(user => TurkeyTimeConverter.FromUtc(user.CreatedAt)));
             CreateMap<User, SessionResponseDto>()
                 .ForMember(dto => dto.UserId, options => options.MapFrom(user => user.Id));
-            CreateMap<User, DashboardResponseDto>()
+            CreateMap<User, SuperAdminDashboardResponseDto>();
+            CreateMap<User, ManagerDashboardResponseDto>()
+                .ForMember(dto => dto.DormitoryName, options => options.MapFrom(user => user.Membership!.Dormitory!.Name));
+            CreateMap<User, AttendantDashboardResponseDto>()
+                .ForMember(dto => dto.DormitoryName, options => options.MapFrom(user => user.Membership!.Dormitory!.Name));
+            CreateMap<User, StudentDashboardResponseDto>()
                 .ForMember(dto => dto.NextAppointment, options => options.Ignore());
             CreateMap<User, UserAccountResponseDto>()
                 .ForMember(dto => dto.HasPassword, options => options.MapFrom(user => user.PasswordHash != null));

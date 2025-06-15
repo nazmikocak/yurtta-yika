@@ -1,6 +1,5 @@
 using AutoMapper;
 using YurttaYika.Entity.DTOs.Responses;
-using YurttaYika.Entity.Enums;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Exceptions;
@@ -24,16 +23,44 @@ namespace YurttaYika.Service.Concrete
 
 
         /// <inheritdoc />
-        public async Task<DashboardResponseDto> GetAsync(Guid userId, CancellationToken ct = default)
+        public async Task<SuperAdminDashboardResponseDto> GetSuperAdminAsync(Guid userId, CancellationToken ct = default)
         {
             var user = await _repository.User.GetByIdAsync(userId, ct)
                 ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
 
-            var upcoming = user.Role is UserRole.Student
-                ? await _repository.Appointment.GetAllByUserIdAsync(userId, true, null, 1, 1, ct)
-                : null;
+            return _mapper.Map<SuperAdminDashboardResponseDto>(user);
+        }
 
-            return _mapper.Map<DashboardResponseDto>(user) with
+
+        /// <inheritdoc />
+        public async Task<ManagerDashboardResponseDto> GetManagerAsync(Guid userId, CancellationToken ct = default)
+        {
+            var user = await _repository.User.GetByIdAsync(userId, ct)
+                ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
+
+            return _mapper.Map<ManagerDashboardResponseDto>(user);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<AttendantDashboardResponseDto> GetAttendantAsync(Guid userId, CancellationToken ct = default)
+        {
+            var user = await _repository.User.GetByIdAsync(userId, ct)
+                ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
+
+            return _mapper.Map<AttendantDashboardResponseDto>(user);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<StudentDashboardResponseDto> GetStudentAsync(Guid userId, CancellationToken ct = default)
+        {
+            var user = await _repository.User.GetByIdAsync(userId, ct)
+                ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
+
+            var upcoming = await _repository.Appointment.GetAllByUserIdAsync(userId, true, null, 1, 1, ct);
+
+            return _mapper.Map<StudentDashboardResponseDto>(user) with
             {
                 NextAppointment = _mapper.Map<AppointmentResponseDto?>(upcoming?.FirstOrDefault())
             };

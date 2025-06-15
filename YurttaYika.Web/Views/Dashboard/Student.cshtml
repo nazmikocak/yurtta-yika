@@ -1,10 +1,10 @@
-@model DashboardResponseDto
+@model StudentDashboardResponseDto
 @{
     ViewData["Title"] = "Ana Sayfa";
-    var membership = Model.Membership;
+    var membership = Model.Membership!;
 }
 <div class="page__narrow">
-    @if (Model.Role is UserRole.Student && membership!.Status is MembershipStatus.Pending)
+    @if (membership.Status is MembershipStatus.Pending)
     {
         <app-card>
             <app-empty icon="clock" tone="Warning" title="Başvurunuz İnceleniyor" text="Yurt yönetimi başvurunuzu onayladığında e-posta ile bilgilendirilir ve randevu almaya başlayabilirsiniz." />
@@ -16,7 +16,7 @@
             <app-button href="/basvuru" variant="Secondary" wide="true">Bilgileri Düzenle</app-button>
         </app-card>
     }
-    else if (Model.Role is UserRole.Student && membership!.Status is MembershipStatus.Rejected)
+    else if (membership.Status is MembershipStatus.Rejected)
     {
         <app-card>
             <app-empty icon="close" tone="Danger" title="Başvurunuz Reddedildi" text="@(membership.RejectionReason ?? "Bilgilerinizi kontrol edip yeniden başvurabilirsiniz.")">
@@ -26,7 +26,7 @@
     }
     else
     {
-        <app-page-header title="@($"Merhaba, {Model.FirstName}")" description="@membership?.DormitoryName" />
+        <app-page-header title="@($"Merhaba, {Model.FirstName}")" description="@membership.DormitoryName" />
         @if (Model.NextAppointment is { } next)
         {
             <section class="next-appointment">
@@ -36,7 +36,7 @@
                 <app-button variant="Secondary" icon="qr" href="@($"/biletlerim/{next.Id}")">Bileti Aç</app-button>
             </section>
         }
-        else if (Model.Role is UserRole.Student)
+        else
         {
             <app-card>
                 <app-empty icon="washer" title="Yaklaşan Randevunuz Bulunmuyor" text="Uygun makineleri görüntüleyip size uyan saati seçebilirsiniz.">
