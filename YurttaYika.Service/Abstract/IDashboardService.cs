@@ -8,22 +8,22 @@ namespace YurttaYika.Service.Abstract
     public interface IDashboardService
     {
         /// <summary>
-        /// Returns the dashboard of a super admin.
+        /// Returns the totals of all dormitories and the ones that need attention.
         /// </summary>
-        Task<SuperAdminDashboardResponseDto> GetSuperAdminAsync(Guid userId, CancellationToken ct = default);
+        Task<SuperAdminDashboardResponseDto> GetSuperAdminAsync(CancellationToken ct = default);
 
         /// <summary>
-        /// Returns the dashboard of a dormitory manager.
+        /// Returns the bookings of today, the state of the machines and the waiting students of a dormitory.
         /// </summary>
         Task<ManagerDashboardResponseDto> GetManagerAsync(Guid userId, CancellationToken ct = default);
 
         /// <summary>
-        /// Returns the dashboard of a laundry attendant.
+        /// Returns the bookings of today and the next students of a dormitory.
         /// </summary>
         Task<AttendantDashboardResponseDto> GetAttendantAsync(Guid userId, CancellationToken ct = default);
 
         /// <summary>
-        /// Returns the dashboard of a student with the next booking.
+        /// Returns the next booking, the idle machines and the last announcement of a student.
         /// </summary>
         Task<StudentDashboardResponseDto> GetStudentAsync(Guid userId, CancellationToken ct = default);
     }

@@ -34,7 +34,10 @@ namespace YurttaYika.Repository.Mappers
             var items = new List<Dormitory>();
             while (await reader.ReadAsync(ct))
             {
-                items.Add(MapDetails(reader));
+                var dormitory = MapDetails(reader);
+                dormitory.FaultyMachineCount = reader.GetInt32(reader.GetOrdinal("faulty_machine_count"));
+                dormitory.MonthlyAppointmentCount = reader.GetInt32(reader.GetOrdinal("monthly_appointment_count"));
+                items.Add(dormitory);
             }
 
             return items.Count > 0 ? items : null;

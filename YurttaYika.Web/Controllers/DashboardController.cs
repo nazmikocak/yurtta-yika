@@ -35,7 +35,7 @@ namespace YurttaYika.Web.Controllers
         [Authorize(Roles = nameof(UserRole.SuperAdmin))]
         public async Task<IActionResult> SuperAdmin(CancellationToken ct)
         {
-            var response = await _service.Dashboard.GetSuperAdminAsync(UserId, ct);
+            var response = await _service.Dashboard.GetSuperAdminAsync(ct);
             return View(response);
         }
 

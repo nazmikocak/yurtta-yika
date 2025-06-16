@@ -42,6 +42,25 @@ namespace YurttaYika.Repository.Mappers
         }
 
 
+        internal static async Task<List<User>?> MapRecipientListAsync(SqlDataReader reader, CancellationToken ct)
+        {
+            var items = new List<User>();
+            while (await reader.ReadAsync(ct))
+            {
+                items.Add(new User
+                {
+                    Id = reader.GetGuid(reader.GetOrdinal("id")),
+                    Role = Enum.Parse<UserRole>(reader.GetString(reader.GetOrdinal("role"))),
+                    FirstName = reader.GetString(reader.GetOrdinal("first_name")),
+                    LastName = reader.GetString(reader.GetOrdinal("last_name")),
+                    Email = reader.GetString(reader.GetOrdinal("email"))
+                });
+            }
+
+            return items.Count > 0 ? items : null;
+        }
+
+
         private static User MapListed(SqlDataReader reader)
         {
             var user = new User

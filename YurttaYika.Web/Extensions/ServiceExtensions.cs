@@ -130,6 +130,11 @@ namespace YurttaYika.Web.Extensions
                 options.AddPolicy("ticket", context => RateLimitPartition.GetFixedWindowLimiter(
                     context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
+
+                // Anyone can send the contact form, so its limit is much lower.
+                options.AddPolicy("contact", context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
             });
         }
 
@@ -221,8 +226,11 @@ namespace YurttaYika.Web.Extensions
 
         public static void RegisterRepositories(this IServiceCollection services)
         {
+            services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
+            services.AddScoped<IAnnouncementReadRepository, AnnouncementReadRepository>();
             services.AddScoped<IAppointmentRepository, AppointmentRepository>();
             services.AddScoped<ICityRepository, CityRepository>();
+            services.AddScoped<IContactMessageRepository, ContactMessageRepository>();
             services.AddScoped<IDistrictRepository, DistrictRepository>();
             services.AddScoped<IDormitoryRepository, DormitoryRepository>();
             services.AddScoped<IDormitoryMembershipRepository, DormitoryMembershipRepository>();
@@ -240,9 +248,11 @@ namespace YurttaYika.Web.Extensions
 
         public static void RegisterServices(this IServiceCollection services)
         {
+            services.AddScoped<IAnnouncementService, AnnouncementService>();
             services.AddScoped<IAppointmentService, AppointmentService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<ICityService, CityService>();
+            services.AddScoped<IContactMessageService, ContactMessageService>();
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IDistrictService, DistrictService>();
             services.AddScoped<IDormitoryService, DormitoryService>();

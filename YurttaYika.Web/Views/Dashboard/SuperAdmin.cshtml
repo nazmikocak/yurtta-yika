@@ -1,7 +1,52 @@
 @model SuperAdminDashboardResponseDto
 @{
-    ViewData["Title"] = "Ana Sayfa";
+    ViewData["Title"] = "Genel Bakış";
+    (string Icon, Tone Tone, string Name, int Count, string Href)[] tasks =
+    [
+        ("message", Tone.Primary, "Okunmamış Mesaj", Model.UnreadMessageCount, "/mesajlar"),
+        ("building", Tone.Danger, "Yöneticisi Olmayan Yurt", Model.UnmanagedDormitoryCount, "/yurtlar"),
+        ("mail", Tone.Warning, "Yanıt Bekleyen Davet", Model.PendingInvitationCount, "/yurtlar"),
+        ("tool", Tone.Orange, "Arızalı Makine", Model.FaultyMachineCount, "/yurtlar")
+    ];
 }
-<div class="page__narrow">
-    <app-page-header title="@($"Merhaba, {Model.FirstName}")" />
+<app-page-header title="Genel Bakış" description="Bütün yurtların durumu.">
+    <app-button icon="building" href="/yurtlar">Yurtları Yönet</app-button>
+</app-page-header>
+<div class="stats">
+    <app-stat label="Yurt" value="@Model.DormitoryCount.ToString()" icon="building" />
+    <app-stat label="Öğrenci" value="@Model.StudentCount.ToString()" icon="users" tone="Teal" />
+    <app-stat label="Makine" value="@Model.MachineCount.ToString()" icon="washer" tone="Orange" />
+    <app-stat label="Bu Ayki Randevu" value="@Model.MonthlyAppointmentCount.ToString()" icon="calendar" tone="Success" />
+</div>
+<div class="dashboard__columns">
+    <app-card title="Bu Ay En Çok Randevu Alınan Yurtlar">
+        @if (Model.TopDormitories.Count > 0)
+        {
+            <ol class="dashboard__list">
+                @foreach (var dormitory in Model.TopDormitories)
+                {
+                    <li><app-avatar icon="building" name="@dormitory.Name" detail="@dormitory.CityName" /><strong>@dormitory.MonthlyAppointmentCount</strong></li>
+                }
+            </ol>
+        }
+        else
+        {
+            <app-empty icon="calendar" title="Randevu Bulunmuyor" text="Bu ay alınan randevular burada görünür." />
+        }
+    </app-card>
+    <app-card title="İlgilenilmesi Gerekenler">
+        @if (tasks.Any(task => task.Count > 0))
+        {
+            <ul class="dashboard__list">
+                @foreach (var task in tasks.Where(task => task.Count > 0))
+                {
+                    <li><app-avatar icon="@task.Icon" tone="@task.Tone" name="@task.Name" detail="@($"{task.Count} kayıt")" /><app-button small="true" variant="Secondary" href="@task.Href">Görüntüle</app-button></li>
+                }
+            </ul>
+        }
+        else
+        {
+            <app-empty icon="check" tone="Success" title="Bekleyen İş Yok" text="Yeni bir durum olduğunda burada görünür." />
+        }
+    </app-card>
 </div>

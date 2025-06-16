@@ -5,9 +5,11 @@ namespace YurttaYika.Service.Abstract
     /// </summary>
     public interface IServiceManager
     {
+        IAnnouncementService Announcement { get; }
         IAppointmentService Appointment { get; }
         IAuthService Auth { get; }
         ICityService City { get; }
+        IContactMessageService ContactMessage { get; }
         IDashboardService Dashboard { get; }
         IDistrictService District { get; }
         IDormitoryService Dormitory { get; }

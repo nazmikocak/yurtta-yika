@@ -5,9 +5,11 @@ namespace YurttaYika.Service.Concrete
     public sealed class ServiceManager : IServiceManager
     {
         public ServiceManager(
+            IAnnouncementService announcementService,
             IAppointmentService appointmentService,
             IAuthService authService,
             ICityService cityService,
+            IContactMessageService contactMessageService,
             IDashboardService dashboardService,
             IDistrictService districtService,
             IDormitoryService dormitoryService,
@@ -18,9 +20,11 @@ namespace YurttaYika.Service.Concrete
             IMachineFaultService machineFaultService,
             IUserService userService)
         {
+            Announcement = announcementService;
             Appointment = appointmentService;
             Auth = authService;
             City = cityService;
+            ContactMessage = contactMessageService;
             Dashboard = dashboardService;
             District = districtService;
             Dormitory = dormitoryService;
@@ -33,9 +37,11 @@ namespace YurttaYika.Service.Concrete
         }
 
 
+        public IAnnouncementService Announcement { get; }
         public IAppointmentService Appointment { get; }
         public IAuthService Auth { get; }
         public ICityService City { get; }
+        public IContactMessageService ContactMessage { get; }
         public IDashboardService Dashboard { get; }
         public IDistrictService District { get; }
         public IDormitoryService Dormitory { get; }

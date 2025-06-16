@@ -1,7 +1,95 @@
 @model ManagerDashboardResponseDto
 @{
-    ViewData["Title"] = "Ana Sayfa";
+    ViewData["Title"] = "Genel Bakış";
+    var counts = Model.HourlyAppointments.ToDictionary(item => item.Hour);
+    var firstHour = counts.Count > 0 ? counts.Keys.Min() : 0;
+    var hourCount = counts.Count > 0 ? counts.Keys.Max() - firstHour + 1 : 0;
+    var hours = Enumerable.Range(firstHour, hourCount)
+        .Select(hour => (Hour: hour, Washing: counts.GetValueOrDefault(hour)?.WashingCount ?? 0, Drying: counts.GetValueOrDefault(hour)?.DryingCount ?? 0))
+        .ToList();
+    var busiest = hours.Count > 0 ? hours.MaxBy(item => item.Washing + item.Drying) : default;
+    var highest = busiest.Washing + busiest.Drying;
 }
-<div class="page__narrow">
-    <app-page-header title="@($"Merhaba, {Model.FirstName}")" description="@Model.DormitoryName" />
+<app-page-header title="Genel Bakış" description="@Model.DormitoryName">
+    <app-button variant="Secondary" icon="badge" href="/gorevliler">Görevli Ekle</app-button>
+    <app-button icon="bell" href="/duyurular">Duyuru Ekle</app-button>
+</app-page-header>
+<div class="stats">
+    <app-stat label="Bugünkü Randevu" value="@Model.TodayAppointmentCount.ToString()" icon="calendar" note="@($"Geçen hafta aynı gün: {Model.LastWeekAppointmentCount}")" />
+    <app-stat label="Onay Bekleyen" value="@Model.PendingStudentCount.ToString()" icon="users" tone="Warning" />
+    <app-stat label="Arızalı Makine" value="@Model.FaultyMachineCount.ToString()" icon="tool" tone="Danger" note="@($"Toplam makine: {Model.MachineCount}")" />
+    <app-stat label="Bu Hafta Gelinmeyen" value="@Model.NoShowCount.ToString()" icon="clock" tone="Orange" note="@($"Geçen hafta bu güne kadar: {Model.LastWeekNoShowCount}")" />
+</div>
+<div class="dashboard__columns">
+    <app-card title="Bugünün Saatlere Göre Randevuları">
+        @if (hours.Count > 0)
+        {
+            <app-tabs id="hours" label="Görünüm">
+                <app-tab title="Grafik">
+                    <ul class="legend"><li class="tone-primary">Yıkama</li><li class="tone-orange">Kurutma</li></ul>
+                    <ol class="hour-chart">
+                        @foreach (var item in hours)
+                        {
+                            var washing = item.Washing * 100 / highest;
+                            var drying = item.Drying * 100 / highest;
+                            var gap = washing > 0 && drying > 0 ? 1 : 0;
+                            var text = $"{item.Hour:00}.00: {item.Washing} yıkama, {item.Drying} kurutma";
+                            <li title="@text">
+                                <svg viewBox="0 0 10 100" preserveAspectRatio="none" role="img" aria-label="@text">
+                                    <rect class="hour-chart__washing" x="0" y="@(100 - washing)" width="10" height="@washing" />
+                                    <rect class="hour-chart__drying" x="0" y="@(100 - washing - drying)" width="10" height="@Math.Max(drying - gap, 0)" />
+                                </svg>
+                                @item.Hour.ToString("00")
+                            </li>
+                        }
+                    </ol>
+                    <p>En yoğun saat @busiest.Hour.ToString("00").00, @highest randevu.</p>
+                </app-tab>
+                <app-tab title="Tablo">
+                    <app-table label="Saatlere Göre Randevular">
+                        <thead><tr><th scope="col">Saat</th><th scope="col">Yıkama</th><th scope="col">Kurutma</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in hours)
+                            {
+                                <tr><td data-label="Saat">@item.Hour.ToString("00").00</td><td data-label="Yıkama">@item.Washing</td><td data-label="Kurutma">@item.Drying</td></tr>
+                            }
+                        </tbody>
+                    </app-table>
+                </app-tab>
+            </app-tabs>
+        }
+        else
+        {
+            <app-empty icon="calendar" title="Bugün Randevu Yok" text="Alınan randevuların saatlere dağılımı burada görünür." />
+        }
+    </app-card>
+    <app-card title="Makine Durumu">
+        <app-card-actions><app-button small="true" variant="Secondary" href="/arizalar">Arızalar</app-button></app-card-actions>
+        <dl class="details">
+            <div><dt>Şu An Dolu</dt><dd>@Model.BusyMachineCount</dd></div>
+            <div><dt>Şu An Boş</dt><dd>@Model.IdleMachineCount</dd></div>
+            <div><dt>Arızalı</dt><dd>@Model.FaultyMachineCount</dd></div>
+            <div><dt>Bakımda</dt><dd>@Model.MaintenanceMachineCount</dd></div>
+        </dl>
+    </app-card>
+    <app-card title="Sıradaki Randevular">
+        <app-card-actions><app-button small="true" variant="Secondary" href="/randevular">Tümü</app-button></app-card-actions>
+        <partial name="_NextAppointments" model="Model.NextAppointments" />
+    </app-card>
+    <app-card title="Onay Bekleyenler">
+        <app-card-actions><app-button small="true" variant="Secondary" href="/ogrenciler">Tümü</app-button></app-card-actions>
+        @if (Model.PendingStudents.Count > 0)
+        {
+            <ul class="dashboard__list">
+                @foreach (var student in Model.PendingStudents)
+                {
+                    <li><app-avatar name="@student.FullName" detail="@($"Oda {student.RequestedRoomNumber ?? student.RoomNumber}, {student.AppliedAt:d MMMM}")" /></li>
+                }
+            </ul>
+        }
+        else
+        {
+            <app-empty icon="check" tone="Success" title="Bekleyen Başvuru Yok" text="Yeni başvurular burada görünür." />
+        }
+    </app-card>
 </div>

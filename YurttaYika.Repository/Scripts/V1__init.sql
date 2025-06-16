@@ -441,6 +441,30 @@ CREATE TABLE announcement_reads
 GO
 
 -- ==============================================================================
+-- Table:       contact_messages
+-- Description: Messages that visitors send with the contact form.
+-- ==============================================================================
+
+CREATE TABLE contact_messages
+(
+    id             UNIQUEIDENTIFIER NOT NULL CONSTRAINT df_contact_messages_id DEFAULT NEWSEQUENTIALID(),
+    topic          NVARCHAR(20) NOT NULL,
+    full_name      NVARCHAR(100) NOT NULL,
+    email          NVARCHAR(254) NOT NULL,
+    dormitory_name NVARCHAR(150) NULL,
+    location       NVARCHAR(100) NULL,
+    message        NVARCHAR(1000) NOT NULL,
+    read_at        DATETIME2(3) NULL,
+    created_at     DATETIME2(3) NOT NULL CONSTRAINT df_contact_messages_created_at DEFAULT SYSUTCDATETIME(),
+    updated_at     DATETIME2(3) NULL,
+    deleted_at     DATETIME2(3) NULL,
+
+    CONSTRAINT pk_contact_messages PRIMARY KEY (id),
+    CONSTRAINT chk_contact_messages_topic CHECK (topic IN (N'NewDormitory', N'Account', N'Bug', N'Other'))
+);
+GO
+
+-- ==============================================================================
 -- Index:       uq_cities_name
 -- Description: A province is listed once.
 -- ==============================================================================
@@ -750,5 +774,15 @@ GO
 
 CREATE UNIQUE INDEX uq_announcement_reads_announcement_id_user_id
     ON announcement_reads (announcement_id, user_id)
+    WHERE deleted_at IS NULL;
+GO
+
+-- ==============================================================================
+-- Index:       ix_contact_messages_created_at
+-- Description: Lists the messages from the newest.
+-- ==============================================================================
+
+CREATE INDEX ix_contact_messages_created_at
+    ON contact_messages (created_at)
     WHERE deleted_at IS NULL;
 GO

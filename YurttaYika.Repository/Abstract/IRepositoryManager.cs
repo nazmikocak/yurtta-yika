@@ -5,8 +5,11 @@ namespace YurttaYika.Repository.Abstract
     /// </summary>
     public interface IRepositoryManager
     {
+        IAnnouncementRepository Announcement { get; }
+        IAnnouncementReadRepository AnnouncementRead { get; }
         IAppointmentRepository Appointment { get; }
         ICityRepository City { get; }
+        IContactMessageRepository ContactMessage { get; }
         IDistrictRepository District { get; }
         IDormitoryRepository Dormitory { get; }
         IDormitoryMembershipRepository DormitoryMembership { get; }

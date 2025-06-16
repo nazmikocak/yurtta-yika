@@ -5,8 +5,11 @@ namespace YurttaYika.Repository.Concrete
     public sealed class RepositoryManager : IRepositoryManager
     {
         public RepositoryManager(
+            IAnnouncementRepository announcementRepository,
+            IAnnouncementReadRepository announcementReadRepository,
             IAppointmentRepository appointmentRepository,
             ICityRepository cityRepository,
+            IContactMessageRepository contactMessageRepository,
             IDistrictRepository districtRepository,
             IDormitoryRepository dormitoryRepository,
             IDormitoryMembershipRepository dormitoryMembershipRepository,
@@ -20,8 +23,11 @@ namespace YurttaYika.Repository.Concrete
             IUserRepository userRepository,
             IVerificationTokenRepository verificationTokenRepository)
         {
+            Announcement = announcementRepository;
+            AnnouncementRead = announcementReadRepository;
             Appointment = appointmentRepository;
             City = cityRepository;
+            ContactMessage = contactMessageRepository;
             District = districtRepository;
             Dormitory = dormitoryRepository;
             DormitoryMembership = dormitoryMembershipRepository;
@@ -37,8 +43,11 @@ namespace YurttaYika.Repository.Concrete
         }
 
 
+        public IAnnouncementRepository Announcement { get; }
+        public IAnnouncementReadRepository AnnouncementRead { get; }
         public IAppointmentRepository Appointment { get; }
         public ICityRepository City { get; }
+        public IContactMessageRepository ContactMessage { get; }
         public IDistrictRepository District { get; }
         public IDormitoryRepository Dormitory { get; }
         public IDormitoryMembershipRepository DormitoryMembership { get; }

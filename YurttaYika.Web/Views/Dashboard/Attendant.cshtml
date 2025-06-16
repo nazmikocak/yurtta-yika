@@ -4,4 +4,13 @@
 }
 <div class="page__narrow">
     <app-page-header title="@($"Merhaba, {Model.FirstName}")" description="@Model.DormitoryName" />
+    <div class="stats stats--three">
+        <app-stat label="Bugünkü Randevu" value="@Model.TodayAppointmentCount.ToString()" icon="calendar" />
+        <app-stat label="Giriş Yapan" value="@Model.CheckedInCount.ToString()" icon="check" tone="Success" />
+        <app-stat label="Arızalı Makine" value="@Model.FaultyMachineCount.ToString()" icon="tool" tone="Danger" />
+    </div>
+    <app-button icon="qr" href="/giris-dogrulama" wide="true">Bilet Okut</app-button>
+    <app-card title="Sıradaki Randevular">
+        <partial name="_NextAppointments" model="Model.NextAppointments" />
+    </app-card>
 </div>

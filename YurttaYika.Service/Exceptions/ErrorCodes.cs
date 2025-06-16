@@ -70,5 +70,12 @@ namespace YurttaYika.Service.Exceptions
         public const string TicketAlreadyUsed = "YY-4012";
         public const string CheckInNotOpen = "YY-4013";
         public const string CheckInClosed = "YY-4014";
+
+        public const string AnnouncementNotFound = "YY-5001";
+        public const string InvalidAnnouncementDates = "YY-5002";
+        public const string AnnouncementEmailNotPossible = "YY-5003";
+
+        public const string ContactMessageNotFound = "YY-6001";
+        public const string ContactDormitoryMissing = "YY-6002";
     }
 }

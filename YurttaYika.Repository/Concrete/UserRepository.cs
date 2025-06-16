@@ -249,5 +249,20 @@ namespace YurttaYika.Repository.Concrete
             return await UserMapper.MapSingleAsync(reader, ct)
                 ?? throw new InvalidOperationException("usp_update_user_active returned no row.");
         }
+
+
+        /// <inheritdoc />
+        public async Task<List<User>?> GetAllAnnouncementRecipientsAsync(Guid? dormitoryId, CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_all_announcement_recipients", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = (object?)dormitoryId ?? DBNull.Value;
+
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            return await UserMapper.MapRecipientListAsync(reader, ct);
+        }
     }
 }

@@ -1,0 +1,17 @@
+@model IReadOnlyList<AppointmentResponseDto>
+@if (Model.Count > 0)
+{
+    <ul class="dashboard__list">
+        @foreach (var appointment in Model)
+        {
+            <li>
+                <app-avatar name="@($"{appointment.FirstName} {appointment.LastName}")" detail="@($"{appointment.MachineName}, {appointment.LaundryRoomName}")" />
+                <strong>@appointment.StartsAt.ToString("HH.mm")</strong>
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <app-empty icon="calendar" title="Bekleyen Randevu Yok" text="Bugün için beklenen başka randevu bulunmuyor." />
+}

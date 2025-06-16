@@ -55,12 +55,15 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    DECLARE @month_start DATE = DATEADD(DAY, 1, EOMONTH(SYSUTCDATETIME() AT TIME ZONE N'UTC' AT TIME ZONE N'Turkey Standard Time', -1));
+
     SELECT d.id, d.district_id, d.name, d.address, d.card_prefix, d.status, d.no_show_limit, d.block_days,
            d.created_at, d.updated_at, d.deleted_at,
            di.name AS district_name, c.id AS city_id, c.name AS city_name,
            manager.id AS manager_id, manager.first_name AS manager_first_name, manager.last_name AS manager_last_name,
            manager.email AS manager_email, CAST(IIF(manager.password_hash IS NULL, 0, 1) AS BIT) AS manager_has_joined,
-           students.student_count, rooms.laundry_room_count, rooms.machine_count
+           students.student_count, rooms.laundry_room_count, rooms.machine_count,
+           rooms.faulty_machine_count, bookings.monthly_appointment_count
     FROM dormitories d
     JOIN districts di ON di.id = d.district_id
     JOIN cities c ON c.id = di.city_id
@@ -81,11 +84,20 @@ BEGIN
     ) students
     CROSS APPLY
     (
-        SELECT COUNT(DISTINCT r.id) AS laundry_room_count, COUNT(ma.id) AS machine_count
+        SELECT COUNT(DISTINCT r.id) AS laundry_room_count, COUNT(ma.id) AS machine_count,
+               COUNT(IIF(ma.status = N'Faulty', 1, NULL)) AS faulty_machine_count
         FROM laundry_rooms r
         LEFT JOIN machines ma ON ma.laundry_room_id = r.id AND ma.deleted_at IS NULL
         WHERE r.dormitory_id = d.id AND r.deleted_at IS NULL
     ) rooms
+    CROSS APPLY
+    (
+        SELECT COUNT(*) AS monthly_appointment_count
+        FROM laundry_rooms r
+        JOIN machines ma ON ma.laundry_room_id = r.id
+        JOIN appointments a ON a.machine_id = ma.id AND a.status <> N'Cancelled' AND a.deleted_at IS NULL
+        WHERE r.dormitory_id = d.id AND a.local_date BETWEEN @month_start AND EOMONTH(@month_start)
+    ) bookings
     WHERE d.deleted_at IS NULL
       AND (@p_city_id IS NULL OR di.city_id = @p_city_id)
       AND (@p_district_id IS NULL OR d.district_id = @p_district_id)
@@ -2459,182 +2471,6 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      StatisticsRepository.GetByDormitoryIdAsync
--- Description: Returns the numbers on the home page of a manager.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_get_statistics_by_dormitory_id
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_local_date   DATE
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT days.today_count, days.last_week_count, days.no_show_count, days.last_week_no_show_count,
-           machines.machine_count, machines.faulty_count, machines.in_use_count,
-           applications.pending_count, applications.oldest_pending_at
-    FROM
-    (
-        SELECT COUNT(IIF(a.local_date = @p_local_date, 1, NULL)) AS today_count,
-               COUNT(IIF(a.local_date = DATEADD(DAY, -7, @p_local_date), 1, NULL)) AS last_week_count,
-               COUNT(IIF(a.local_date > DATEADD(DAY, -7, @p_local_date) AND s.status = N'NoShow', 1, NULL)) AS no_show_count,
-               COUNT(IIF(a.local_date <= DATEADD(DAY, -7, @p_local_date) AND s.status = N'NoShow', 1, NULL)) AS last_week_no_show_count
-        FROM appointments a
-        CROSS APPLY (VALUES (dbo.fn_get_appointment_status(a.status, a.check_in_closes_at, a.ends_at, SYSUTCDATETIME()))) s (status)
-        JOIN machines ma ON ma.id = a.machine_id
-        JOIN laundry_rooms r ON r.id = ma.laundry_room_id
-        WHERE r.dormitory_id = @p_dormitory_id AND a.local_date > DATEADD(DAY, -14, @p_local_date) AND a.local_date <= @p_local_date
-          AND a.status <> N'Cancelled' AND a.deleted_at IS NULL
-    ) days
-    CROSS JOIN
-    (
-        SELECT COUNT(*) AS machine_count, COUNT(IIF(ma.status <> N'Available', 1, NULL)) AS faulty_count,
-               COUNT(IIF(ma.status = N'Available' AND busy.machine_id IS NOT NULL, 1, NULL)) AS in_use_count
-        FROM machines ma
-        JOIN laundry_rooms r ON r.id = ma.laundry_room_id AND r.deleted_at IS NULL
-        OUTER APPLY (SELECT TOP (1) a.machine_id FROM appointments a
-                     WHERE a.machine_id = ma.id AND a.status = N'CheckedIn' AND a.starts_at <= SYSUTCDATETIME() AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL) busy
-        WHERE r.dormitory_id = @p_dormitory_id AND ma.deleted_at IS NULL
-    ) machines
-    CROSS JOIN
-    (
-        SELECT COUNT(*) AS pending_count, MIN(m.created_at) AS oldest_pending_at
-        FROM dormitory_memberships m
-        WHERE m.dormitory_id = @p_dormitory_id AND m.status = N'Pending' AND m.deleted_at IS NULL
-    ) applications;
-END;
-GO
-
--- ==============================================================================
--- Method:      StatisticsRepository.GetAllSlotsByDormitoryIdAsync
--- Description: Returns the bookings of a day by start time and type.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_get_all_slot_statistics_by_dormitory_id
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_local_date   DATE
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT a.starts_at, ma.type AS machine_type, COUNT(*) AS appointment_count
-    FROM appointments a
-    JOIN machines ma ON ma.id = a.machine_id
-    JOIN laundry_rooms r ON r.id = ma.laundry_room_id
-    WHERE r.dormitory_id = @p_dormitory_id AND a.local_date = @p_local_date AND a.status <> N'Cancelled' AND a.deleted_at IS NULL
-    GROUP BY a.starts_at, ma.type
-    ORDER BY a.starts_at, ma.type DESC;
-END;
-GO
-
--- ==============================================================================
--- Method:      StatisticsRepository.GetAllRoomsByDormitoryIdAsync
--- Description: Returns the booked minutes of each room on a day.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_get_all_room_statistics_by_dormitory_id
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_local_date   DATE
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT r.id AS laundry_room_id, COUNT(a.id) AS appointment_count,
-           COALESCE(SUM(DATEDIFF(MINUTE, a.starts_at, a.ends_at)), 0) AS booked_minutes
-    FROM laundry_rooms r
-    LEFT JOIN machines ma ON ma.laundry_room_id = r.id AND ma.deleted_at IS NULL
-    LEFT JOIN appointments a ON a.machine_id = ma.id AND a.local_date = @p_local_date AND a.status <> N'Cancelled' AND a.deleted_at IS NULL
-    WHERE r.dormitory_id = @p_dormitory_id AND r.deleted_at IS NULL
-    GROUP BY r.id;
-END;
-GO
-
--- ==============================================================================
--- Method:      StatisticsRepository.GetSystemAsync
--- Description: Returns the numbers on the home page of the super admin.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_get_system_statistics
-    @p_month_starts_on DATE,
-    @p_month_starts_at DATETIME2(3)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT dorms.dormitory_count, dorms.active_dormitory_count, dorms.setup_dormitory_count, dorms.city_count, dorms.new_dormitory_count,
-           dorms.unmanaged_dormitory_count, students.student_count, students.new_student_count, machine_totals.machine_count,
-           machine_totals.faulty_machine_count, machine_totals.faulty_dormitory_count,
-           bookings.month_appointment_count, bookings.last_month_appointment_count, invitations.pending_invitation_count
-    FROM
-    (
-        SELECT COUNT(*) AS dormitory_count, COUNT(IIF(d.status = N'Active', 1, NULL)) AS active_dormitory_count,
-               COUNT(IIF(d.status = N'Setup', 1, NULL)) AS setup_dormitory_count, COUNT(DISTINCT di.city_id) AS city_count,
-               COUNT(IIF(d.created_at >= @p_month_starts_at, 1, NULL)) AS new_dormitory_count,
-               COUNT(IIF(manager.found IS NULL, 1, NULL)) AS unmanaged_dormitory_count
-        FROM dormitories d
-        JOIN districts di ON di.id = d.district_id
-        OUTER APPLY (SELECT TOP (1) 1 AS found FROM dormitory_memberships m
-                     JOIN users u ON u.id = m.user_id AND u.role = N'DormitoryManager' AND u.deleted_at IS NULL
-                     WHERE m.dormitory_id = d.id AND m.status = N'Approved' AND m.deleted_at IS NULL) manager
-        WHERE d.deleted_at IS NULL
-    ) dorms
-    CROSS JOIN
-    (
-        SELECT COUNT(*) AS student_count, COUNT(IIF(m.reviewed_at >= @p_month_starts_at, 1, NULL)) AS new_student_count
-        FROM users u
-        JOIN dormitory_memberships m ON m.user_id = u.id AND m.status = N'Approved' AND m.deleted_at IS NULL
-        WHERE u.role = N'Student' AND u.deleted_at IS NULL
-    ) students
-    CROSS JOIN
-    (
-        SELECT COUNT(*) AS machine_count, COUNT(IIF(ma.status = N'Faulty', 1, NULL)) AS faulty_machine_count,
-               COUNT(DISTINCT IIF(ma.status = N'Faulty', r.dormitory_id, NULL)) AS faulty_dormitory_count
-        FROM machines ma
-        JOIN laundry_rooms r ON r.id = ma.laundry_room_id AND r.deleted_at IS NULL
-        WHERE ma.deleted_at IS NULL
-    ) machine_totals
-    CROSS JOIN
-    (
-        SELECT COUNT(IIF(a.local_date >= @p_month_starts_on, 1, NULL)) AS month_appointment_count,
-               COUNT(IIF(a.local_date < @p_month_starts_on, 1, NULL)) AS last_month_appointment_count
-        FROM appointments a
-        WHERE a.local_date >= DATEADD(MONTH, -1, @p_month_starts_on) AND a.local_date < DATEADD(MONTH, 1, @p_month_starts_on)
-          AND a.status <> N'Cancelled' AND a.deleted_at IS NULL
-    ) bookings
-    CROSS JOIN
-    (
-        SELECT COUNT(*) AS pending_invitation_count
-        FROM users u
-        WHERE u.role = N'DormitoryManager' AND u.password_hash IS NULL AND u.deleted_at IS NULL
-    ) invitations;
-END;
-GO
-
--- ==============================================================================
--- Method:      StatisticsRepository.GetAllTopDormitoriesAsync
--- Description: Returns the dormitories with the most bookings in a month.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_get_all_top_dormitory_statistics
-    @p_month_starts_on DATE,
-    @p_count           INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT TOP (@p_count) d.id, d.name, COUNT(*) AS appointment_count
-    FROM appointments a
-    JOIN machines ma ON ma.id = a.machine_id
-    JOIN laundry_rooms r ON r.id = ma.laundry_room_id
-    JOIN dormitories d ON d.id = r.dormitory_id AND d.deleted_at IS NULL
-    WHERE a.local_date >= @p_month_starts_on AND a.local_date < DATEADD(MONTH, 1, @p_month_starts_on)
-      AND a.status <> N'Cancelled' AND a.deleted_at IS NULL
-    GROUP BY d.id, d.name
-    ORDER BY appointment_count DESC, d.name;
-END;
-GO
-
--- ==============================================================================
 -- Method:      AnnouncementRepository.CreateAsync
 -- Description: Inserts an announcement; no dormitory means everyone.
 -- ==============================================================================
@@ -2662,16 +2498,15 @@ GO
 
 -- ==============================================================================
 -- Method:      AnnouncementRepository.UpdateAsync
--- Description: Updates an announcement of its owner and returns it.
+-- Description: Updates an announcement and returns it.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_announcement
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER,
-    @p_title        NVARCHAR(150),
-    @p_body         NVARCHAR(2000),
-    @p_starts_at    DATETIME2(3),
-    @p_ends_at      DATETIME2(3)
+    @p_id        UNIQUEIDENTIFIER,
+    @p_title     NVARCHAR(150),
+    @p_body      NVARCHAR(2000),
+    @p_starts_at DATETIME2(3),
+    @p_ends_at   DATETIME2(3)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2685,36 +2520,34 @@ BEGIN
     OUTPUT inserted.id, inserted.dormitory_id, inserted.author_id, inserted.title, inserted.body,
            inserted.starts_at, inserted.ends_at, inserted.sends_email, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
-    WHERE id = @p_id AND (dormitory_id = @p_dormitory_id OR (dormitory_id IS NULL AND @p_dormitory_id IS NULL)) AND deleted_at IS NULL;
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
 -- ==============================================================================
 -- Method:      AnnouncementRepository.DeleteAsync
--- Description: Soft deletes an announcement of its owner.
+-- Description: Soft deletes an announcement.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_delete_announcement
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE announcements
     SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
-    WHERE id = @p_id AND (dormitory_id = @p_dormitory_id OR (dormitory_id IS NULL AND @p_dormitory_id IS NULL)) AND deleted_at IS NULL;
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO
 
 -- ==============================================================================
 -- Method:      AnnouncementRepository.GetByIdAsync
--- Description: Returns an announcement of its owner.
+-- Description: Returns an announcement.
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_announcement_by_id
-    @p_id           UNIQUEIDENTIFIER,
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -2722,7 +2555,7 @@ BEGIN
     SELECT a.id, a.dormitory_id, a.author_id, a.title, a.body, a.starts_at, a.ends_at, a.sends_email, a.created_at,
            a.updated_at, a.deleted_at
     FROM announcements a
-    WHERE a.id = @p_id AND (a.dormitory_id = @p_dormitory_id OR (a.dormitory_id IS NULL AND @p_dormitory_id IS NULL)) AND a.deleted_at IS NULL;
+    WHERE a.id = @p_id AND a.deleted_at IS NULL;
 END;
 GO
 
@@ -2798,7 +2631,7 @@ BEGIN
     FROM announcements a
     LEFT JOIN dormitories d ON d.id = a.dormitory_id
     LEFT JOIN announcement_reads ar ON ar.announcement_id = a.id AND ar.user_id = @p_user_id AND ar.deleted_at IS NULL
-    WHERE a.starts_at <= SYSUTCDATETIME() AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL
+    WHERE a.starts_at <= SYSUTCDATETIME() AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL AND a.author_id <> @p_user_id
       AND (a.dormitory_id IS NULL OR EXISTS (SELECT 1 FROM dormitory_memberships m
                                              WHERE m.user_id = @p_user_id AND m.dormitory_id = a.dormitory_id AND m.status = N'Approved' AND m.deleted_at IS NULL))
     ORDER BY a.starts_at DESC, a.id;
@@ -2806,11 +2639,11 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      AnnouncementRepository.MarkAllReadAsync
+-- Method:      AnnouncementReadRepository.BulkCreateAsync
 -- Description: Marks the announcements a user can see as read.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_insert_announcement_reads
+CREATE OR ALTER PROCEDURE usp_bulk_insert_announcement_reads
     @p_user_id UNIQUEIDENTIFIER
 AS
 BEGIN
@@ -2819,7 +2652,7 @@ BEGIN
     INSERT INTO announcement_reads (announcement_id, user_id)
     SELECT a.id, @p_user_id
     FROM announcements a
-    WHERE a.starts_at <= SYSUTCDATETIME() AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL
+    WHERE a.starts_at <= SYSUTCDATETIME() AND a.ends_at > SYSUTCDATETIME() AND a.deleted_at IS NULL AND a.author_id <> @p_user_id
       AND (a.dormitory_id IS NULL OR EXISTS (SELECT 1 FROM dormitory_memberships m
                                              WHERE m.user_id = @p_user_id AND m.dormitory_id = a.dormitory_id AND m.status = N'Approved' AND m.deleted_at IS NULL))
       AND NOT EXISTS (SELECT 1 FROM announcement_reads ar WITH (UPDLOCK, HOLDLOCK)
@@ -2828,7 +2661,7 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      AnnouncementRepository.GetAllRecipientsAsync
+-- Method:      UserRepository.GetAllAnnouncementRecipientsAsync
 -- Description: Returns the users who want announcements by e-mail.
 -- ==============================================================================
 
@@ -2838,12 +2671,142 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT u.id, u.first_name, u.last_name, u.email
+    SELECT u.id, u.role, u.first_name, u.last_name, u.email
     FROM users u
     LEFT JOIN dormitory_memberships m ON m.user_id = u.id AND m.status = N'Approved' AND m.deleted_at IS NULL
     WHERE u.is_active = 1 AND u.deleted_at IS NULL AND u.role <> N'SuperAdmin'
       AND (@p_dormitory_id IS NULL OR (m.dormitory_id = @p_dormitory_id AND u.role = N'Student'))
       AND u.receives_announcement_emails = 1 AND u.is_email_verified = 1
     ORDER BY u.id;
+END;
+GO
+
+-- ==============================================================================
+-- Method:      ContactMessageRepository.GetAllAsync
+-- Description: Returns a filtered page of messages, the newest first.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_all_contact_messages
+    @p_search    NVARCHAR(100),
+    @p_topic     NVARCHAR(20),
+    @p_is_read   BIT,
+    @p_page      INT,
+    @p_page_size INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT c.id, c.topic, c.full_name, c.email, c.dormitory_name, c.location, c.message, c.read_at, c.created_at, c.updated_at,
+           c.deleted_at
+    FROM contact_messages c
+    WHERE c.deleted_at IS NULL
+      AND (@p_topic IS NULL OR c.topic = @p_topic)
+      AND (@p_is_read IS NULL OR IIF(c.read_at IS NULL, 0, 1) = @p_is_read)
+      AND (@p_search IS NULL OR CHARINDEX(@p_search, c.full_name) > 0 OR CHARINDEX(@p_search, c.email) > 0
+           OR CHARINDEX(@p_search, c.dormitory_name) > 0 OR CHARINDEX(@p_search, c.message) > 0)
+    ORDER BY c.created_at DESC, c.id
+    OFFSET (@p_page - 1) * @p_page_size ROWS FETCH NEXT @p_page_size ROWS ONLY;
+END;
+GO
+
+-- ==============================================================================
+-- Method:      ContactMessageRepository.GetCountAsync
+-- Description: Returns the number of messages that match the filters.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_contact_message_count
+    @p_search  NVARCHAR(100),
+    @p_topic   NVARCHAR(20),
+    @p_is_read BIT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT COUNT(*)
+    FROM contact_messages c
+    WHERE c.deleted_at IS NULL
+      AND (@p_topic IS NULL OR c.topic = @p_topic)
+      AND (@p_is_read IS NULL OR IIF(c.read_at IS NULL, 0, 1) = @p_is_read)
+      AND (@p_search IS NULL OR CHARINDEX(@p_search, c.full_name) > 0 OR CHARINDEX(@p_search, c.email) > 0
+           OR CHARINDEX(@p_search, c.dormitory_name) > 0 OR CHARINDEX(@p_search, c.message) > 0);
+END;
+GO
+
+-- ==============================================================================
+-- Method:      ContactMessageRepository.GetByIdAsync
+-- Description: Returns a message.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_contact_message_by_id
+    @p_id UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT c.id, c.topic, c.full_name, c.email, c.dormitory_name, c.location, c.message, c.read_at, c.created_at, c.updated_at,
+           c.deleted_at
+    FROM contact_messages c
+    WHERE c.id = @p_id AND c.deleted_at IS NULL;
+END;
+GO
+
+-- ==============================================================================
+-- Method:      ContactMessageRepository.CreateAsync
+-- Description: Inserts a message and returns it.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_insert_contact_message
+    @p_id             UNIQUEIDENTIFIER,
+    @p_topic          NVARCHAR(20),
+    @p_full_name      NVARCHAR(100),
+    @p_email          NVARCHAR(254),
+    @p_dormitory_name NVARCHAR(150),
+    @p_location       NVARCHAR(100),
+    @p_message        NVARCHAR(1000)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO contact_messages (id, topic, full_name, email, dormitory_name, location, message)
+    OUTPUT inserted.id, inserted.topic, inserted.full_name, inserted.email, inserted.dormitory_name, inserted.location,
+           inserted.message, inserted.read_at, inserted.created_at, inserted.updated_at, inserted.deleted_at
+    VALUES (@p_id, @p_topic, @p_full_name, @p_email, @p_dormitory_name, @p_location, @p_message);
+END;
+GO
+
+-- ==============================================================================
+-- Method:      ContactMessageRepository.UpdateAsync
+-- Description: Marks a message as read or unread and returns it.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_update_contact_message
+    @p_id      UNIQUEIDENTIFIER,
+    @p_read_at DATETIME2(3)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    UPDATE contact_messages
+    SET read_at = @p_read_at, updated_at = SYSUTCDATETIME()
+    OUTPUT inserted.id, inserted.topic, inserted.full_name, inserted.email, inserted.dormitory_name, inserted.location,
+           inserted.message, inserted.read_at, inserted.created_at, inserted.updated_at, inserted.deleted_at
+    WHERE id = @p_id AND deleted_at IS NULL;
+END;
+GO
+
+-- ==============================================================================
+-- Method:      ContactMessageRepository.DeleteAsync
+-- Description: Soft deletes a message.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_delete_contact_message
+    @p_id UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    UPDATE contact_messages
+    SET deleted_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME()
+    WHERE id = @p_id AND deleted_at IS NULL;
 END;
 GO

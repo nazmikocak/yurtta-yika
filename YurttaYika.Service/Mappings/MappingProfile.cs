@@ -26,6 +26,9 @@ namespace YurttaYika.Service.Mappings
                 .ForMember(dto => dto.DistrictName, options => options.MapFrom(dormitory => dormitory.District!.Name))
                 .ForMember(dto => dto.CreatedAt, options => options.MapFrom(dormitory => TurkeyTimeConverter.FromUtc(dormitory.CreatedAt)));
 
+            CreateMap<Dormitory, TopDormitoryResponseDto>()
+                .ForMember(dto => dto.CityName, options => options.MapFrom(dormitory => dormitory.District!.City!.Name));
+
             CreateMap<DormitoryMembership, StudentMembershipResponseDto>()
                 .ForMember(dto => dto.Id, options => options.MapFrom(membership => membership.UserId))
                 .ForMember(dto => dto.FullName, options => options.MapFrom(membership => $"{membership.User!.FirstName} {membership.User.LastName}"))
@@ -83,6 +86,20 @@ namespace YurttaYika.Service.Mappings
                 .ForMember(dto => dto.CheckedInAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.CheckedInAt)))
                 .ForMember(dto => dto.TicketCode, options => options.MapFrom(appointment => TicketCodeGenerator.Format(appointment.TicketCode)));
 
+            CreateMap<Announcement, AnnouncementResponseDto>()
+                .ForMember(dto => dto.StartsAt, options => options.MapFrom(announcement => TurkeyTimeConverter.FromUtc(announcement.StartsAt)))
+                .ForMember(dto => dto.EndsAt, options => options.MapFrom(announcement => TurkeyTimeConverter.FromUtc(announcement.EndsAt)))
+                .ForMember(dto => dto.CreatedAt, options => options.MapFrom(announcement => TurkeyTimeConverter.FromUtc(announcement.CreatedAt)))
+                .ForMember(dto => dto.Status, options => options.MapFrom(announcement => announcement.StartsAt > DateTime.UtcNow
+                    ? AnnouncementStatus.Planned
+                    : announcement.EndsAt > DateTime.UtcNow ? AnnouncementStatus.Published : AnnouncementStatus.Ended));
+            CreateMap<Announcement, AnnouncementNotificationResponseDto>()
+                .ForMember(dto => dto.DormitoryName, options => options.MapFrom(announcement => announcement.Dormitory == null ? null : announcement.Dormitory.Name))
+                .ForMember(dto => dto.StartsAt, options => options.MapFrom(announcement => TurkeyTimeConverter.FromUtc(announcement.StartsAt)));
+            CreateMap<ContactMessage, ContactMessageResponseDto>()
+                .ForMember(dto => dto.IsRead, options => options.MapFrom(message => message.ReadAt != null))
+                .ForMember(dto => dto.CreatedAt, options => options.MapFrom(message => TurkeyTimeConverter.FromUtc(message.CreatedAt)));
+
             CreateMap<User, UserResponseDto>()
                 .ForMember(dto => dto.FullName, options => options.MapFrom(user => $"{user.FirstName} {user.LastName}"))
                 .ForMember(dto => dto.DormitoryName, options => options.MapFrom(user => user.Membership!.Dormitory!.Name))
@@ -90,13 +107,6 @@ namespace YurttaYika.Service.Mappings
                 .ForMember(dto => dto.CreatedAt, options => options.MapFrom(user => TurkeyTimeConverter.FromUtc(user.CreatedAt)));
             CreateMap<User, SessionResponseDto>()
                 .ForMember(dto => dto.UserId, options => options.MapFrom(user => user.Id));
-            CreateMap<User, SuperAdminDashboardResponseDto>();
-            CreateMap<User, ManagerDashboardResponseDto>()
-                .ForMember(dto => dto.DormitoryName, options => options.MapFrom(user => user.Membership!.Dormitory!.Name));
-            CreateMap<User, AttendantDashboardResponseDto>()
-                .ForMember(dto => dto.DormitoryName, options => options.MapFrom(user => user.Membership!.Dormitory!.Name));
-            CreateMap<User, StudentDashboardResponseDto>()
-                .ForMember(dto => dto.NextAppointment, options => options.Ignore());
             CreateMap<User, UserAccountResponseDto>()
                 .ForMember(dto => dto.HasPassword, options => options.MapFrom(user => user.PasswordHash != null));
         }

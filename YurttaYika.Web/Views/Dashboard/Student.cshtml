@@ -44,5 +44,21 @@
                 </app-empty>
             </app-card>
         }
+        <app-card title="Şu An Boş Makineler">
+            <div class="columns columns--keep">
+                <app-avatar icon="washer" name="Yıkama" detail="@($"{Model.IdleWashingMachineCount} / {Model.WashingMachineCount} boş")" />
+                <app-avatar icon="dryer" tone="Orange" name="Kurutma" detail="@($"{Model.IdleDryingMachineCount} / {Model.DryingMachineCount} boş")" />
+            </div>
+        </app-card>
+        @if (Model.LastAnnouncement is { } announcement)
+        {
+            <app-card title="Son Duyuru">
+                <div class="stack stack--small">
+                    <strong>@announcement.Title</strong>
+                    <p class="message-text">@announcement.Body</p>
+                    <small>@(announcement.DormitoryName ?? "Yurtta Yıka"), @announcement.StartsAt.ToString("d MMMM HH.mm")</small>
+                </div>
+            </app-card>
+        }
     }
 </div>
