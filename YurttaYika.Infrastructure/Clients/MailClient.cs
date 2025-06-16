@@ -17,6 +17,9 @@ namespace YurttaYika.Infrastructure.Clients
     {
         private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(30);
 
+        // Gmail accepts at most 100 addresses in one message sent through SMTP.
+        private const int AnnouncementGroupSize = 90;
+
         private const string QrCodeImage = "qr-code.png";
 
         private readonly MailSettings _settings;
@@ -125,7 +128,7 @@ namespace YurttaYika.Infrastructure.Clients
                 ["dormitoryName"] = appointment.DormitoryName,
                 ["laundryRoomName"] = appointment.LaundryRoomName,
                 ["operation"] = appointment.MachineType.Equals(MachineType.Washing) ? "yıkama" : "kurutma",
-                ["timeRange"] = $"{appointment.StartsAt:HH.mm} – {appointment.EndsAt:HH.mm}",
+                ["timeRange"] = $"{appointment.StartsAt:HH.mm} - {appointment.EndsAt:HH.mm}",
                 ["date"] = appointment.StartsAt.ToString("d MMMM yyyy, dddd", culture),
                 ["machineName"] = appointment.MachineName,
                 ["studentName"] = $"{appointment.FirstName} {appointment.LastName}",
@@ -206,6 +209,50 @@ namespace YurttaYika.Infrastructure.Clients
             }
 
             return appointments.Count - sentCount;
+        }
+
+
+        /// <inheritdoc />
+        public async Task<int> SendAnnouncementAsync(IReadOnlyList<string> toEmails, string title, string content, string senderName)
+        {
+            var (subject, body) = TemplateRenderer.Render("announcement", new Dictionary<string, string>
+            {
+                ["title"] = title,
+                ["content"] = content,
+                ["senderName"] = senderName
+            });
+
+            var sentCount = 0;
+            using var client = new SmtpClient();
+            foreach (var group in toEmails.Chunk(AnnouncementGroupSize))
+            {
+                try
+                {
+                    using var message = CreateMessage(_settings.SenderEmail, subject, body);
+                    message.Bcc.AddRange(group.Select(email => new MailboxAddress(string.Empty, email)));
+
+                    using var timeout = new CancellationTokenSource(SendTimeout);
+                    if (!client.IsConnected)
+                    {
+                        await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls, timeout.Token);
+                        await client.AuthenticateAsync(_settings.SenderEmail, _settings.AppPassword, timeout.Token);
+                    }
+
+                    await client.SendAsync(message, timeout.Token);
+                    sentCount += group.Length;
+                }
+                catch when (!client.IsConnected || !client.IsAuthenticated)
+                {
+                    // The server cannot be reached; the remaining groups would wait for it in vain.
+                    break;
+                }
+                catch
+                {
+                    // A group that is not accepted must not keep the others from getting the announcement.
+                }
+            }
+
+            return toEmails.Count - sentCount;
         }
 
 

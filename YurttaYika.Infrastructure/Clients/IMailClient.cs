@@ -60,5 +60,15 @@ namespace YurttaYika.Infrastructure.Clients
         /// </remarks>
         /// <returns>The number of messages that could not be sent.</returns>
         Task<int> SendAppointmentsCancelledAsync(IReadOnlyList<AppointmentResponseDto> appointments, CancellationReason reason);
+
+        /// <summary>
+        /// Sends an announcement to many people without showing them the addresses of each other.
+        /// </summary>
+        /// <remarks>
+        /// The addresses are split into groups that share one message. A group that fails does not stop the others and
+        /// does not throw.
+        /// </remarks>
+        /// <returns>The number of people the announcement could not be sent to.</returns>
+        Task<int> SendAnnouncementAsync(IReadOnlyList<string> toEmails, string title, string content, string senderName);
     }
 }
