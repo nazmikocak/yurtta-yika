@@ -36,6 +36,7 @@ namespace YurttaYika.Web.Controllers
         }
 
 
+        /// <inheritdoc />
         public override void OnActionExecuting(ActionExecutingContext context)
         {
             if (!_environment.IsDevelopment())

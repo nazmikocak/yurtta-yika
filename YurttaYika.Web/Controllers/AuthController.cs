@@ -35,8 +35,8 @@ namespace YurttaYika.Web.Controllers
                 return Redirect("/panel");
             }
 
-            var response = _service.Auth.GetSignInPage();
-            return View(Url.IsLocalUrl(returnUrl) ? response with { ReturnUrl = returnUrl! } : response);
+            var response = _service.Auth.GetSignInPage(Url.IsLocalUrl(returnUrl) ? returnUrl : null);
+            return View(response);
         }
 
 
@@ -95,7 +95,7 @@ namespace YurttaYika.Web.Controllers
                 return Redirect("/panel");
             }
 
-            return View(new RegisterRequestDto());
+            return View();
         }
 
 
@@ -109,8 +109,8 @@ namespace YurttaYika.Web.Controllers
 
 
         [HttpGet("e-posta-dogrula")]
-        public IActionResult VerifyEmail([FromQuery] string? token)
-            => View(new VerifyEmailRequestDto { Token = token ?? string.Empty });
+        public IActionResult VerifyEmail()
+            => View();
 
 
         [HttpPost("e-posta-dogrula")]
@@ -133,7 +133,7 @@ namespace YurttaYika.Web.Controllers
 
         [HttpGet("sifremi-unuttum")]
         public IActionResult ForgotPassword()
-            => View(new ForgotPasswordRequestDto());
+            => View();
 
 
         [HttpPost("sifremi-unuttum")]
@@ -146,8 +146,8 @@ namespace YurttaYika.Web.Controllers
 
 
         [HttpGet("sifre-yenile")]
-        public IActionResult ResetPassword([FromQuery] string? token)
-            => View(new ResetPasswordRequestDto { Token = token ?? string.Empty });
+        public IActionResult ResetPassword()
+            => View();
 
 
         [HttpPost("sifre-yenile")]
@@ -160,8 +160,8 @@ namespace YurttaYika.Web.Controllers
 
 
         [HttpGet("davet")]
-        public IActionResult AcceptInvitation([FromQuery] string? token)
-            => View(new ResetPasswordRequestDto { Token = token ?? string.Empty });
+        public IActionResult AcceptInvitation()
+            => View();
 
 
         [HttpPost("davet")]

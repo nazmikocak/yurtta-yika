@@ -167,6 +167,16 @@ namespace YurttaYika.Service.Concrete
 
 
         /// <inheritdoc />
+        public async Task<ChangePasswordPageResponseDto> GetPasswordPageAsync(Guid userId, CancellationToken ct = default)
+        {
+            var user = await _repository.User.GetByIdAsync(userId, ct)
+                ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
+
+            return new ChangePasswordPageResponseDto { HasPassword = user.PasswordHash is not null };
+        }
+
+
+        /// <inheritdoc />
         public async Task<UserAccountResponseDto> UpdateAccountAsync(Guid userId, UpdateUserAccountRequestDto request, CancellationToken ct = default)
         {
             var user = await _repository.User.GetByIdAsync(userId, ct)

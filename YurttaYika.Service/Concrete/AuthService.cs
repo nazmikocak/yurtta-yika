@@ -66,7 +66,7 @@ namespace YurttaYika.Service.Concrete
 
 
         /// <inheritdoc />
-        public SignInPageResponseDto GetSignInPage()
+        public SignInPageResponseDto GetSignInPage(string? returnUrl)
         {
             var providers = new List<ExternalProvider>();
             if (_googleSettings.ClientId.Length > 0)
@@ -79,7 +79,7 @@ namespace YurttaYika.Service.Concrete
                 providers.Add(ExternalProvider.Microsoft);
             }
 
-            return new SignInPageResponseDto { Providers = providers };
+            return new SignInPageResponseDto { Providers = providers, ReturnUrl = returnUrl ?? "/panel" };
         }
 
 

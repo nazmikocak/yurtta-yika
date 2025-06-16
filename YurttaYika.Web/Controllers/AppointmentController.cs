@@ -59,20 +59,15 @@ namespace YurttaYika.Web.Controllers
         [HttpGet("tamamlandi")]
         public async Task<IActionResult> Completed([FromQuery] Guid id, [FromQuery] Guid? secondId, [FromQuery] bool isEmailSent, CancellationToken ct)
         {
-            var tickets = new List<TicketResponseDto> { await _service.Appointment.GetTicketAsync(UserId, id, ct) };
-            if (secondId is not null)
-            {
-                tickets.Add(await _service.Appointment.GetTicketAsync(UserId, secondId.Value, ct));
-            }
-
-            return View(new BookingCompletedResponseDto { Tickets = tickets, IsEmailSent = isEmailSent });
+            var response = await _service.Appointment.GetCompletedAsync(UserId, id, secondId, isEmailSent, ct);
+            return View(response);
         }
 
 
         [HttpGet("/biletlerim")]
         public async Task<IActionResult> Upcoming([FromQuery] AppointmentFilterRequestDto request, CancellationToken ct)
         {
-            var response = await _service.Appointment.GetAllAsync(UserId, request with { IsUpcoming = true }, ct);
+            var response = await _service.Appointment.GetAllAsync(UserId, isUpcoming: true, request, ct);
             return View(response);
         }
 
@@ -80,7 +75,7 @@ namespace YurttaYika.Web.Controllers
         [HttpGet("/biletlerim/gecmis")]
         public async Task<IActionResult> Past([FromQuery] AppointmentFilterRequestDto request, CancellationToken ct)
         {
-            var response = await _service.Appointment.GetAllAsync(UserId, request with { IsUpcoming = false }, ct);
+            var response = await _service.Appointment.GetAllAsync(UserId, isUpcoming: false, request, ct);
             return View(response);
         }
 

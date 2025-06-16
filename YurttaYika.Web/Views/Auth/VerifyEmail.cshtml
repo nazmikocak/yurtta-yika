@@ -7,7 +7,7 @@
     <app-icon name="mail" tone="Primary" large="true" />
     <h1>E-posta Adresinizi Doğrulayın</h1>
     <p class="muted">Hesabınızı kullanmaya başlamak için aşağıdaki düğmeye basın.</p>
-    <input type="hidden" name="Token" value="@Model.Token">
+    <input type="hidden" name="Token" value="@Context.Request.Query["token"]">
     <app-button type="submit" wide="true" loading-text="Doğrulanıyor">Doğrula</app-button>
     <a href="/giris">Giriş Sayfasına Dön</a>
 </form>

@@ -36,12 +36,17 @@ namespace YurttaYika.Service.Abstract
         /// <summary>
         /// Returns a page of the open or the past bookings.
         /// </summary>
-        Task<PaginationResponseDto<AppointmentResponseDto>> GetAllAsync(Guid userId, AppointmentFilterRequestDto request, CancellationToken ct = default);
+        Task<PaginationResponseDto<AppointmentResponseDto>> GetAllAsync(Guid userId, bool isUpcoming, AppointmentFilterRequestDto request, CancellationToken ct = default);
 
         /// <summary>
         /// Returns a booking with its QR code.
         /// </summary>
         Task<TicketResponseDto> GetTicketAsync(Guid userId, Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Returns the tickets of the bookings that were just made together.
+        /// </summary>
+        Task<BookingCompletedResponseDto> GetCompletedAsync(Guid userId, Guid id, Guid? secondId, bool isEmailSent, CancellationToken ct = default);
 
         /// <summary>
         /// Cancels a booking before its cancel limit and confirms it by e-mail.

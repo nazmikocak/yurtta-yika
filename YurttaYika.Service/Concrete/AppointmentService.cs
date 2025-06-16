@@ -351,10 +351,10 @@ namespace YurttaYika.Service.Concrete
 
 
         /// <inheritdoc />
-        public async Task<PaginationResponseDto<AppointmentResponseDto>> GetAllAsync(Guid userId, AppointmentFilterRequestDto request, CancellationToken ct = default)
+        public async Task<PaginationResponseDto<AppointmentResponseDto>> GetAllAsync(Guid userId, bool isUpcoming, AppointmentFilterRequestDto request, CancellationToken ct = default)
         {
-            var appointments = await _repository.Appointment.GetAllByUserIdAsync(userId, request.IsUpcoming, null, request.Page, request.PageSize, ct) ?? [];
-            var totalCount = await _repository.Appointment.GetCountByUserIdAsync(userId, request.IsUpcoming, null, ct);
+            var appointments = await _repository.Appointment.GetAllByUserIdAsync(userId, isUpcoming, null, request.Page, request.PageSize, ct) ?? [];
+            var totalCount = await _repository.Appointment.GetCountByUserIdAsync(userId, isUpcoming, null, ct);
 
             return new PaginationResponseDto<AppointmentResponseDto>
             {
@@ -385,6 +385,19 @@ namespace YurttaYika.Service.Concrete
                 Appointment = _mapper.Map<AppointmentResponseDto>(appointment),
                 QrCode = Convert.ToBase64String(_qrCodeGenerator.CreatePng(appointment.TicketKey))
             };
+        }
+
+
+        /// <inheritdoc />
+        public async Task<BookingCompletedResponseDto> GetCompletedAsync(Guid userId, Guid id, Guid? secondId, bool isEmailSent, CancellationToken ct = default)
+        {
+            var tickets = new List<TicketResponseDto> { await GetTicketAsync(userId, id, ct) };
+            if (secondId is not null)
+            {
+                tickets.Add(await GetTicketAsync(userId, secondId.Value, ct));
+            }
+
+            return new BookingCompletedResponseDto { Tickets = tickets, IsEmailSent = isEmailSent };
         }
 
 

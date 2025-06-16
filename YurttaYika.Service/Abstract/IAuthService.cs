@@ -10,9 +10,10 @@ namespace YurttaYika.Service.Abstract
     public interface IAuthService
     {
         /// <summary>
-        /// Returns the external providers that are configured.
+        /// Returns the external providers that are configured and the page that opens after signing in.
         /// </summary>
-        SignInPageResponseDto GetSignInPage();
+        /// <param name="returnUrl">An address of this site, or <c>null</c> for the page of the role.</param>
+        SignInPageResponseDto GetSignInPage(string? returnUrl);
 
         /// <summary>
         /// Checks the password and returns the values the session cookie needs.

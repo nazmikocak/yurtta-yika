@@ -43,7 +43,7 @@ namespace YurttaYika.Web.Controllers
         public async Task<IActionResult> UpdateActive([FromRoute] Guid id, [FromBody] UpdateUserActiveRequestDto request, [FromQuery] bool cancelAppointments, CancellationToken ct)
         {
             var response = await _service.User.UpdateActiveAsync(UserId, id, request, cancelAppointments, ct);
-            return OkResponse(response, request.IsActive is true ? "Hesap açıldı." : "Hesap kapatıldı.");
+            return OkResponse(response, "Hesap durumu güncellendi.");
         }
 
 
@@ -81,8 +81,8 @@ namespace YurttaYika.Web.Controllers
         [HttpGet("/hesabim/sifre")]
         public async Task<IActionResult> Password(CancellationToken ct)
         {
-            var response = await _service.User.GetAccountAsync(UserId, ct);
-            return View(new ChangePasswordPageResponseDto { HasPassword = response.HasPassword });
+            var response = await _service.User.GetPasswordPageAsync(UserId, ct);
+            return View(response);
         }
 
 

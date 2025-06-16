@@ -31,6 +31,11 @@ namespace YurttaYika.Service.Abstract
         Task<UserAccountResponseDto> GetAccountAsync(Guid userId, CancellationToken ct = default);
 
         /// <summary>
+        /// Tells whether the account has a password to change; accounts opened with Google or Microsoft may have none.
+        /// </summary>
+        Task<ChangePasswordPageResponseDto> GetPasswordPageAsync(Guid userId, CancellationToken ct = default);
+
+        /// <summary>
         /// Updates the name and the e-mail preference.
         /// </summary>
         /// <remarks>
