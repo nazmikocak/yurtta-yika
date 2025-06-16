@@ -12,10 +12,6 @@ namespace YurttaYika.Web.TagHelpers
         public int Page { get; set; }
         public int PageSize { get; set; }
         public int TotalCount { get; set; }
-
-        /// <summary>
-        /// The address of a page, where <c>{0}</c> is the page number: <c>?sayfa={0}</c>.
-        /// </summary>
         public string HrefFormat { get; set; } = string.Empty;
 
 

@@ -25,10 +25,6 @@ namespace YurttaYika.Web.TagHelpers
         public bool Small { get; set; }
         public bool Wide { get; set; }
         public bool Disabled { get; set; }
-
-        /// <summary>
-        /// The text shown while the request runs; "Kaydediliyor" when it is not given.
-        /// </summary>
         public string? LoadingText { get; set; }
 
 

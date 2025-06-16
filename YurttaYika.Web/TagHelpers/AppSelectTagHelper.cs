@@ -18,10 +18,6 @@ namespace YurttaYika.Web.TagHelpers
 
 
         public IEnumerable<SelectListItem>? Items { get; set; }
-
-        /// <summary>
-        /// The first choice, which stands for no value.
-        /// </summary>
         public string? Placeholder { get; set; }
 
 

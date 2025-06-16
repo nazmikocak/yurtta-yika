@@ -9,10 +9,6 @@ namespace YurttaYika.Web.TagHelpers
     public sealed class StepperTagHelper : TagHelper
     {
         public IReadOnlyList<string> Steps { get; set; } = [];
-
-        /// <summary>
-        /// The number of the current step, starting from 1.
-        /// </summary>
         public int Current { get; set; }
 
 

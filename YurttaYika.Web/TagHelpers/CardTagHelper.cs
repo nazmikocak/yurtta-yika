@@ -11,10 +11,6 @@ namespace YurttaYika.Web.TagHelpers
     public sealed class CardTagHelper : TagHelper
     {
         public string? Title { get; set; }
-
-        /// <summary>
-        /// Removes the inner spacing, for a card that holds a table.
-        /// </summary>
         public bool Flush { get; set; }
 
 

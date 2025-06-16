@@ -18,17 +18,9 @@ namespace YurttaYika.Web.TagHelpers
         }
 
 
-        /// <summary>
-        /// The input type; found from the model property when it is not given.
-        /// </summary>
         public string? Type { get; set; }
-
         public string? Value { get; set; }
         public int Rows { get; set; }
-
-        /// <summary>
-        /// Lists the password rules under the field and marks the ones that are met.
-        /// </summary>
         public bool PasswordRules { get; set; }
 
 

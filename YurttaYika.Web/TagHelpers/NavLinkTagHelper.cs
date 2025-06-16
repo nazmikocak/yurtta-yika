@@ -13,10 +13,6 @@ namespace YurttaYika.Web.TagHelpers
     {
         public string Href { get; set; } = string.Empty;
         public string Icon { get; set; } = string.Empty;
-
-        /// <summary>
-        /// The number of waiting items; shown only in the side menu and only when it is not zero.
-        /// </summary>
         public int Count { get; set; }
 
         [ViewContext]

@@ -26,16 +26,8 @@ namespace YurttaYika.Web.TagHelpers
         [HtmlAttributeName("asp-for")]
         public ModelExpression? For { get; set; }
 
-        /// <summary>
-        /// The text of the label; the display name of the model property when it is not given.
-        /// </summary>
         public string? Label { get; set; }
-
         public string? Hint { get; set; }
-
-        /// <summary>
-        /// The name of a control that has no <c>asp-for</c>.
-        /// </summary>
         public string? Name { get; set; }
 
         [ViewContext]

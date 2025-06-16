@@ -19,14 +19,7 @@ namespace YurttaYika.Web.TagHelpers
         }
 
 
-        /// <summary>
-        /// The value a radio button stands for.
-        /// </summary>
         public object? Value { get; set; }
-
-        /// <summary>
-        /// The state of a control that has no <c>asp-for</c>.
-        /// </summary>
         public bool Checked { get; set; }
 
 

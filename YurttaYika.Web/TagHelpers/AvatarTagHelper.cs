@@ -10,12 +10,7 @@ namespace YurttaYika.Web.TagHelpers
     {
         public string Name { get; set; } = string.Empty;
         public string? Detail { get; set; }
-
-        /// <summary>
-        /// Replaces the initials with an icon.
-        /// </summary>
         public string? Icon { get; set; }
-
         public Tone Tone { get; set; } = Tone.Primary;
 
 

@@ -10,17 +10,8 @@ namespace YurttaYika.Web.TagHelpers
     {
         public string Label { get; set; } = string.Empty;
         public string Icon { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Writes the label on the button instead of showing only the icon.
-        /// </summary>
         public bool ShowLabel { get; set; }
-
-        /// <summary>
-        /// The number on the icon; nothing is shown for zero.
-        /// </summary>
         public int Count { get; set; }
-
         public string? Title { get; set; }
         public string? Subtitle { get; set; }
         public bool Wide { get; set; }
