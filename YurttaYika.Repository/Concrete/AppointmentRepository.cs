@@ -59,6 +59,79 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
+        public async Task<Appointment?> GetByTicketKeyAsync(string ticketKey, CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_appointment_by_ticket_key", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_ticket_key", SqlDbType.NVarChar, 64).Value = ticketKey;
+
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            return await AppointmentMapper.MapSingleWithDetailsAsync(reader, ct);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<Appointment?> GetByTicketCodeAsync(string ticketCode, CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_appointment_by_ticket_code", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_ticket_code", SqlDbType.NVarChar, 8).Value = ticketCode;
+
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            return await AppointmentMapper.MapSingleWithDetailsAsync(reader, ct);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<List<Appointment>?> GetAllByDormitoryIdAsync(Guid dormitoryId, string? search, Guid? laundryRoomId, DateOnly? dateFrom, DateOnly? dateTo, AppointmentStatus? status, string? sort, string? direction, int page, int pageSize, CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_all_appointments_by_dormitory_id", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
+            command.Parameters.Add("@p_search", SqlDbType.NVarChar, 100).Value = (object?)search ?? DBNull.Value;
+            command.Parameters.Add("@p_laundry_room_id", SqlDbType.UniqueIdentifier).Value = (object?)laundryRoomId ?? DBNull.Value;
+            command.Parameters.Add("@p_date_from", SqlDbType.Date).Value = (object?)dateFrom ?? DBNull.Value;
+            command.Parameters.Add("@p_date_to", SqlDbType.Date).Value = (object?)dateTo ?? DBNull.Value;
+            command.Parameters.Add("@p_status", SqlDbType.NVarChar, 20).Value = (object?)status?.ToString() ?? DBNull.Value;
+            command.Parameters.Add("@p_sort_by", SqlDbType.NVarChar, 30).Value = (object?)sort ?? DBNull.Value;
+            command.Parameters.Add("@p_sort_direction", SqlDbType.NVarChar, 4).Value = (object?)direction ?? DBNull.Value;
+            command.Parameters.Add("@p_page", SqlDbType.Int).Value = page;
+            command.Parameters.Add("@p_page_size", SqlDbType.Int).Value = pageSize;
+
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            return await AppointmentMapper.MapListWithDetailsAsync(reader, ct);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<int> GetCountByDormitoryIdAsync(Guid dormitoryId, string? search, Guid? laundryRoomId, DateOnly? dateFrom, DateOnly? dateTo, AppointmentStatus? status, CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_appointment_count_by_dormitory_id", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
+            command.Parameters.Add("@p_search", SqlDbType.NVarChar, 100).Value = (object?)search ?? DBNull.Value;
+            command.Parameters.Add("@p_laundry_room_id", SqlDbType.UniqueIdentifier).Value = (object?)laundryRoomId ?? DBNull.Value;
+            command.Parameters.Add("@p_date_from", SqlDbType.Date).Value = (object?)dateFrom ?? DBNull.Value;
+            command.Parameters.Add("@p_date_to", SqlDbType.Date).Value = (object?)dateTo ?? DBNull.Value;
+            command.Parameters.Add("@p_status", SqlDbType.NVarChar, 20).Value = (object?)status?.ToString() ?? DBNull.Value;
+
+            return (int)(await command.ExecuteScalarAsync(ct))!;
+        }
+
+
+        /// <inheritdoc />
         public async Task<List<Appointment>?> GetAllByUserIdAsync(Guid userId, bool? isUpcoming, AppointmentStatus? status, int page, int pageSize, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);
@@ -126,6 +199,33 @@ namespace YurttaYika.Repository.Concrete
 
             await using var reader = await command.ExecuteReaderAsync(ct);
             return await AppointmentMapper.MapListWithDetailsAsync(reader, ct);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<Appointment?> CheckInAsync(Appointment appointment, IUnitOfWork unitOfWork, CancellationToken ct = default)
+        {
+            await using var command = new SqlCommand("usp_check_in_appointment", unitOfWork.Connection, unitOfWork.Transaction)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_id", SqlDbType.UniqueIdentifier).Value = appointment.Id;
+            command.Parameters.Add("@p_checked_in_by_id", SqlDbType.UniqueIdentifier).Value = appointment.CheckedInById;
+
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            return await AppointmentMapper.MapSingleAsync(reader, ct);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<int> UpdateFinishedAsync(IUnitOfWork unitOfWork, CancellationToken ct = default)
+        {
+            await using var command = new SqlCommand("usp_update_finished_appointments", unitOfWork.Connection, unitOfWork.Transaction)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            return (int)(await command.ExecuteScalarAsync(ct))!;
         }
 
 

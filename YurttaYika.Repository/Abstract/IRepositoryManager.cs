@@ -16,6 +16,7 @@ namespace YurttaYika.Repository.Abstract
         ILaundryRoomHourRepository LaundryRoomHour { get; }
         ILayoutItemRepository LayoutItem { get; }
         IMachineRepository Machine { get; }
+        IMachineFaultRepository MachineFault { get; }
         IUserRepository User { get; }
         IVerificationTokenRepository VerificationToken { get; }
     }

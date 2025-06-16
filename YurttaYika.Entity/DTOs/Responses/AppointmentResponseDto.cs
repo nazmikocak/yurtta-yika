@@ -21,5 +21,8 @@ namespace YurttaYika.Entity.DTOs.Responses
         public required string FirstName { get; init; }
         public required string LastName { get; init; }
         public required string Email { get; init; }
+        public string? RoomNumber { get; init; }
+        public DateTime? CheckedInAt { get; init; }
+        public CancellationReason? CancellationReason { get; init; }
     }
 }

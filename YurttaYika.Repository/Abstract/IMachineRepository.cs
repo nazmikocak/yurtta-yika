@@ -13,6 +13,11 @@ namespace YurttaYika.Repository.Abstract
         Task<List<Machine>?> GetAllByLaundryRoomIdAsync(Guid laundryRoomId, CancellationToken ct = default);
 
         /// <summary>
+        /// Returns the machines of every laundry room of a dormitory.
+        /// </summary>
+        Task<List<Machine>?> GetAllByDormitoryIdAsync(Guid dormitoryId, CancellationToken ct = default);
+
+        /// <summary>
         /// Returns a machine with its laundry room.
         /// </summary>
         Task<Machine?> GetByIdAsync(Guid id, CancellationToken ct = default);

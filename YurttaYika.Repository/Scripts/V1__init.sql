@@ -652,6 +652,16 @@ CREATE INDEX ix_machine_faults_machine_id
 GO
 
 -- ==============================================================================
+-- Index:       uq_machine_faults_machine_id_open
+-- Description: A machine has one fault that is not resolved.
+-- ==============================================================================
+
+CREATE UNIQUE INDEX uq_machine_faults_machine_id_open
+    ON machine_faults (machine_id)
+    WHERE status <> N'Resolved' AND deleted_at IS NULL;
+GO
+
+-- ==============================================================================
 -- Index:       uq_appointments_machine_id_starts_at_active
 -- Description: A machine is booked once for a slot.
 -- ==============================================================================

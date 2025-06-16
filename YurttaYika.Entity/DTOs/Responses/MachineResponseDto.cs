@@ -6,6 +6,8 @@ namespace YurttaYika.Entity.DTOs.Responses
     {
         public required Guid Id { get; init; }
         public required string Code { get; init; }
+        public required string Name { get; init; }
+        public string? LaundryRoomName { get; init; }
         public required MachineType Type { get; init; }
         public required MachineStatus Status { get; init; }
         public string? BrandModel { get; init; }

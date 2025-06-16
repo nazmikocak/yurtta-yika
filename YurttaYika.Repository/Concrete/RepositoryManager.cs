@@ -16,6 +16,7 @@ namespace YurttaYika.Repository.Concrete
             ILaundryRoomHourRepository laundryRoomHourRepository,
             ILayoutItemRepository layoutItemRepository,
             IMachineRepository machineRepository,
+            IMachineFaultRepository machineFaultRepository,
             IUserRepository userRepository,
             IVerificationTokenRepository verificationTokenRepository)
         {
@@ -30,6 +31,7 @@ namespace YurttaYika.Repository.Concrete
             LaundryRoomHour = laundryRoomHourRepository;
             LayoutItem = layoutItemRepository;
             Machine = machineRepository;
+            MachineFault = machineFaultRepository;
             User = userRepository;
             VerificationToken = verificationTokenRepository;
         }
@@ -46,6 +48,7 @@ namespace YurttaYika.Repository.Concrete
         public ILaundryRoomHourRepository LaundryRoomHour { get; }
         public ILayoutItemRepository LayoutItem { get; }
         public IMachineRepository Machine { get; }
+        public IMachineFaultRepository MachineFault { get; }
         public IUserRepository User { get; }
         public IVerificationTokenRepository VerificationToken { get; }
     }

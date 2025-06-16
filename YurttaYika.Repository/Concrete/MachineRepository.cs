@@ -34,6 +34,21 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
+        public async Task<List<Machine>?> GetAllByDormitoryIdAsync(Guid dormitoryId, CancellationToken ct = default)
+        {
+            await using var connection = await _connectionFactory.OpenAsync(ct);
+            await using var command = new SqlCommand("usp_get_all_machines_by_dormitory_id", connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+            command.Parameters.Add("@p_dormitory_id", SqlDbType.UniqueIdentifier).Value = dormitoryId;
+
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            return await MachineMapper.MapListWithLaundryRoomAsync(reader, ct);
+        }
+
+
+        /// <inheritdoc />
         public async Task<Machine?> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
             await using var connection = await _connectionFactory.OpenAsync(ct);

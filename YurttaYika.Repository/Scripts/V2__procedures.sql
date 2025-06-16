@@ -1466,6 +1466,27 @@ END;
 GO
 
 -- ==============================================================================
+-- Method:      MachineRepository.GetAllByDormitoryIdAsync
+-- Description: Returns the machines of a dormitory with their laundry rooms.
+-- ==============================================================================
+
+CREATE OR ALTER PROCEDURE usp_get_all_machines_by_dormitory_id
+    @p_dormitory_id UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT t.id, t.laundry_room_id, t.code, t.type, t.status, t.brand_model, t.capacity_kg, t.note, t.column_index,
+           t.row_index, t.stack_level, t.created_at, t.updated_at, t.deleted_at,
+           r.dormitory_id, r.name AS laundry_room_name
+    FROM machines t
+    JOIN laundry_rooms r ON r.id = t.laundry_room_id AND r.deleted_at IS NULL
+    WHERE r.dormitory_id = @p_dormitory_id AND t.deleted_at IS NULL
+    ORDER BY r.name, r.id, t.type DESC, LEN(t.code), t.code;
+END;
+GO
+
+-- ==============================================================================
 -- Method:      MachineRepository.GetByIdAsync
 -- Description: Returns a machine with its room.
 -- ==============================================================================
@@ -1539,28 +1560,6 @@ BEGIN
         brand_model = @p_brand_model,
         capacity_kg = @p_capacity_kg,
         note = @p_note,
-        updated_at = SYSUTCDATETIME()
-    OUTPUT inserted.id, inserted.laundry_room_id, inserted.code, inserted.type, inserted.status,
-           inserted.brand_model, inserted.capacity_kg, inserted.note, inserted.column_index, inserted.row_index,
-           inserted.stack_level, inserted.created_at, inserted.updated_at, inserted.deleted_at
-    WHERE id = @p_id AND deleted_at IS NULL;
-END;
-GO
-
--- ==============================================================================
--- Method:      MachineRepository.UpdateStatusAsync
--- Description: Updates the status of a machine and returns it.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_update_machine_status
-    @p_id     UNIQUEIDENTIFIER,
-    @p_status NVARCHAR(20)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    UPDATE machines
-    SET status = @p_status,
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.laundry_room_id, inserted.code, inserted.type, inserted.status,
            inserted.brand_model, inserted.capacity_kg, inserted.note, inserted.column_index, inserted.row_index,
@@ -1695,21 +1694,21 @@ END;
 GO
 
 -- ==============================================================================
--- Method:      MachineFaultRepository.UpdateStatusAsync
+-- Method:      MachineFaultRepository.UpdateAsync
 -- Description: Moves a fault to service or closes it.
 -- ==============================================================================
 
-CREATE OR ALTER PROCEDURE usp_update_machine_fault_status
-    @p_id      UNIQUEIDENTIFIER,
-    @p_status  NVARCHAR(20),
-    @p_user_id UNIQUEIDENTIFIER
+CREATE OR ALTER PROCEDURE usp_update_machine_fault
+    @p_id             UNIQUEIDENTIFIER,
+    @p_status         NVARCHAR(20),
+    @p_resolved_by_id UNIQUEIDENTIFIER
 AS
 BEGIN
     SET NOCOUNT ON;
 
     UPDATE machine_faults
     SET status = @p_status,
-        resolved_by_id = IIF(@p_status = N'Resolved', @p_user_id, NULL),
+        resolved_by_id = @p_resolved_by_id,
         resolved_at = IIF(@p_status = N'Resolved', SYSUTCDATETIME(), NULL),
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.machine_id, inserted.reported_by_id, inserted.problem, inserted.description,
@@ -1737,8 +1736,9 @@ BEGIN
 
     SELECT f.id, f.machine_id, f.reported_by_id, f.problem, f.description, f.status, f.resolved_by_id,
            f.resolved_at, f.created_at, f.updated_at, f.deleted_at,
-           ma.code AS machine_code, ma.type AS machine_type, r.name AS laundry_room_name,
-           u.first_name AS reporter_first_name, u.last_name AS reporter_last_name
+           ma.code AS machine_code, ma.type AS machine_type, ma.laundry_room_id, r.dormitory_id, r.name AS laundry_room_name,
+           u.role AS reporter_role, u.first_name AS reporter_first_name,
+           u.last_name AS reporter_last_name, u.email AS reporter_email
     FROM machine_faults f
     JOIN machines ma ON ma.id = f.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
@@ -1792,8 +1792,9 @@ BEGIN
 
     SELECT f.id, f.machine_id, f.reported_by_id, f.problem, f.description, f.status, f.resolved_by_id,
            f.resolved_at, f.created_at, f.updated_at, f.deleted_at,
-           ma.code AS machine_code, ma.type AS machine_type, r.dormitory_id, r.name AS laundry_room_name,
-           u.first_name AS reporter_first_name, u.last_name AS reporter_last_name
+           ma.code AS machine_code, ma.type AS machine_type, ma.laundry_room_id, r.dormitory_id, r.name AS laundry_room_name,
+           u.role AS reporter_role, u.first_name AS reporter_first_name,
+           u.last_name AS reporter_last_name, u.email AS reporter_email
     FROM machine_faults f
     JOIN machines ma ON ma.id = f.machine_id
     JOIN laundry_rooms r ON r.id = ma.laundry_room_id
@@ -1947,8 +1948,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_appointment_by_ticket_key
-    @p_ticket_key   NVARCHAR(64),
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_ticket_key NVARCHAR(64)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1966,7 +1966,7 @@ BEGIN
     JOIN dormitories d ON d.id = r.dormitory_id
     JOIN users u ON u.id = a.user_id
     LEFT JOIN dormitory_memberships m ON m.user_id = u.id AND m.dormitory_id = d.id AND m.status = N'Approved' AND m.deleted_at IS NULL
-    WHERE a.ticket_key = @p_ticket_key AND r.dormitory_id = @p_dormitory_id AND a.deleted_at IS NULL;
+    WHERE a.ticket_key = @p_ticket_key AND a.deleted_at IS NULL;
 END;
 GO
 
@@ -1976,8 +1976,7 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_get_appointment_by_ticket_code
-    @p_ticket_code  NVARCHAR(8),
-    @p_dormitory_id UNIQUEIDENTIFIER
+    @p_ticket_code NVARCHAR(8)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1995,7 +1994,7 @@ BEGIN
     JOIN dormitories d ON d.id = r.dormitory_id
     JOIN users u ON u.id = a.user_id
     LEFT JOIN dormitory_memberships m ON m.user_id = u.id AND m.dormitory_id = d.id AND m.status = N'Approved' AND m.deleted_at IS NULL
-    WHERE a.ticket_code = @p_ticket_code AND r.dormitory_id = @p_dormitory_id AND a.deleted_at IS NULL;
+    WHERE a.ticket_code = @p_ticket_code AND a.deleted_at IS NULL;
 END;
 GO
 
@@ -2110,6 +2109,7 @@ BEGIN
         CASE WHEN @p_sort_by = N'Machine' AND @p_sort_direction = N'Desc' THEN ma.code END DESC,
         CASE WHEN @p_sort_by = N'Status' AND @p_sort_direction = N'Asc' THEN s.status END ASC,
         CASE WHEN @p_sort_by = N'Status' AND @p_sort_direction = N'Desc' THEN s.status END DESC,
+        IIF(@p_sort_by = N'StartsAt', NULL, a.starts_at) ASC,
         a.id
     OFFSET (@p_page - 1) * @p_page_size ROWS FETCH NEXT @p_page_size ROWS ONLY;
 END;
@@ -2351,7 +2351,6 @@ GO
 
 CREATE OR ALTER PROCEDURE usp_check_in_appointment
     @p_id               UNIQUEIDENTIFIER,
-    @p_dormitory_id     UNIQUEIDENTIFIER,
     @p_checked_in_by_id UNIQUEIDENTIFIER
 AS
 BEGIN
@@ -2384,9 +2383,7 @@ BEGIN
 
     SELECT @status = a.status, @opens_at = a.check_in_opens_at, @closes_at = a.check_in_closes_at
     FROM appointments a WITH (UPDLOCK, HOLDLOCK)
-    JOIN machines ma ON ma.id = a.machine_id
-    JOIN laundry_rooms r ON r.id = ma.laundry_room_id
-    WHERE a.id = @p_id AND r.dormitory_id = @p_dormitory_id AND a.deleted_at IS NULL;
+    WHERE a.id = @p_id AND a.deleted_at IS NULL;
 
     IF @status = N'Cancelled'
     BEGIN

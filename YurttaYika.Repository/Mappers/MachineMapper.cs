@@ -14,20 +14,18 @@ namespace YurttaYika.Repository.Mappers
         /// Reads a machine together with the laundry room it stands in.
         /// </summary>
         internal static async Task<Machine?> MapWithLaundryRoomAsync(SqlDataReader reader, CancellationToken ct)
+            => await reader.ReadAsync(ct) ? MapLaundryRoom(reader) : null;
+
+
+        internal static async Task<List<Machine>?> MapListWithLaundryRoomAsync(SqlDataReader reader, CancellationToken ct)
         {
-            if (!await reader.ReadAsync(ct))
+            var items = new List<Machine>();
+            while (await reader.ReadAsync(ct))
             {
-                return null;
+                items.Add(MapLaundryRoom(reader));
             }
 
-            var machine = Map(reader);
-            machine.LaundryRoom = new LaundryRoom
-            {
-                Id = machine.LaundryRoomId,
-                DormitoryId = reader.GetGuid(reader.GetOrdinal("dormitory_id")),
-                Name = reader.GetString(reader.GetOrdinal("laundry_room_name"))
-            };
-            return machine;
+            return items.Count > 0 ? items : null;
         }
 
 
@@ -40,6 +38,19 @@ namespace YurttaYika.Repository.Mappers
             }
 
             return items.Count > 0 ? items : null;
+        }
+
+
+        private static Machine MapLaundryRoom(SqlDataReader reader)
+        {
+            var machine = Map(reader);
+            machine.LaundryRoom = new LaundryRoom
+            {
+                Id = machine.LaundryRoomId,
+                DormitoryId = reader.GetGuid(reader.GetOrdinal("dormitory_id")),
+                Name = reader.GetString(reader.GetOrdinal("laundry_room_name"))
+            };
+            return machine;
         }
 
 
