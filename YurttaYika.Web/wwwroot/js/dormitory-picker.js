@@ -25,7 +25,7 @@ export async function fillSelect(select, url, query = {}) {
         }
 
         select.append(...data.map(item => el('option', { value: item.id }, item.name)));
-        select.options[0].textContent = data.length ? select.placeholder : 'Kayıtlı yurt bulunmuyor';
+        select.options[0].textContent = data.length ? select.placeholder : 'Kayıt bulunmuyor';
         select.disabled = false;
     } catch (error) {
         showError(error);

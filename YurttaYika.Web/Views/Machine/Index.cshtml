@@ -1,0 +1,45 @@
+@model List<MachineResponseDto>
+@{
+    ViewData["Title"] = "Makineler";
+}
+<app-page-header title="Makineler" description="Çalışmayan bir makineyi buradan yurt yönetimine bildirin." />
+@if (Model.Count is 0)
+{
+    <app-card>
+        <app-empty icon="washer" title="Henüz Makine Yok" text="Yurt yönetimi makineleri eklediğinde burada görünecek." />
+    </app-card>
+}
+<div class="columns">
+    @foreach (var room in Model.GroupBy(machine => machine.LaundryRoomName))
+    {
+        <app-card title="@room.Key">
+            <div>
+                @foreach (var machine in room)
+                {
+                    <div class="list-item">
+                        <app-avatar icon="@(machine.Type is MachineType.Washing ? "washer" : "dryer")" tone="@(machine.Type is MachineType.Washing ? Tone.Primary : Tone.Orange)" name="@machine.Name" detail="@machine.BrandModel" />
+                        <div class="row">
+                            @switch (machine.Status)
+                            {
+                                case MachineStatus.Available:
+                                    <app-badge tone="Success">Kullanılabilir</app-badge>
+                                    <app-button variant="Secondary" small="true" data-report="@machine.Id">Arıza Bildir</app-button>
+                                    break;
+                                case MachineStatus.Faulty:
+                                    <app-badge tone="Danger">Arızalı</app-badge>
+                                    break;
+                                case MachineStatus.Maintenance:
+                                    <app-badge tone="Warning">Bakımda</app-badge>
+                                    break;
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </app-card>
+    }
+</div>
+<partial name="_MachineFaultModal" model="new CreateMachineFaultRequestDto()" />
+@section Scripts {
+    <script type="module" src="~/js/pages/machines.js" asp-append-version="true"></script>
+}

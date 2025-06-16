@@ -1,0 +1,5 @@
+@model CheckTicketRequestDto
+<form id="ticket-form" class="check-in__form" action="/giris-dogrulama/bilet" method="post">
+    <app-input asp-for="Ticket" placeholder="Örnek: K7M4 92XP" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+    <app-button type="submit" loading-text="Bakılıyor">Doğrula</app-button>
+</form>

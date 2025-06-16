@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Randevular";
+}
+<app-page-header title="Randevular" description="Tüm çamaşırhanelerin randevularını görüntüleyin." parent-title="Genel Bakış" parent-href="/panel" />
+<app-card>
+    <form id="appointment-filters" class="filters">
+        <app-input name="search" label="Ara" type="search" placeholder="Öğrenci, makine veya bilet kodu" />
+        <app-select name="laundryRoomId" label="Çamaşırhane" placeholder="Tümü" />
+        <app-select name="period" label="Tarih" placeholder="Tümü" items="@([new("Bugün", "Today", true), new("Yarın", "Tomorrow"), new("Bu Hafta", "ThisWeek")])" />
+        <app-select name="status" label="Durum" placeholder="Tümü" items="@([new("Onaylı", "Booked"), new("Giriş Yapıldı", "CheckedIn"), new("Tamamlandı", "Completed"), new("Gelinmedi", "NoShow"), new("İptal Edildi", "Cancelled")])" />
+        <app-button type="reset" variant="Secondary">Temizle</app-button>
+    </form>
+</app-card>
+<app-data-table id="appointment-table" title="Randevu Listesi" />
+<partial name="_DetailModal" />
+@section Scripts {
+    <script type="module" src="~/js/pages/appointments.js" asp-append-version="true"></script>
+}

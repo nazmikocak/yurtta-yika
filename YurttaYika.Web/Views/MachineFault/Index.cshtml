@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Arızalar";
+}
+<app-page-header title="Arızalar" description="Bildirilen arızaları takip edin ve giderilenleri kapatın." parent-title="Genel Bakış" parent-href="/panel">
+    <app-button icon="plus" data-report>Arıza Ekle</app-button>
+</app-page-header>
+<app-card>
+    <form id="machine-fault-filters" class="filters">
+        <app-select name="status" label="Durum" placeholder="Tümü" items="@([new("Açık", "Open"), new("Serviste", "InService"), new("Giderildi", "Resolved")])" />
+        <app-button type="reset" variant="Secondary">Temizle</app-button>
+    </form>
+</app-card>
+<app-data-table id="machine-fault-table" title="Arıza Kayıtları" />
+
+<partial name="_MachineFaultModal" model="new CreateMachineFaultRequestDto()" />
+<app-modal id="machine-fault-detail" title="Arıza Detayı" icon="tool" tone="Orange">
+    <div class="stack" data-detail></div>
+    <app-modal-footer><div class="row" data-detail-actions></div></app-modal-footer>
+</app-modal>
+@section Scripts {
+    <script type="module" src="~/js/pages/machine-faults.js" asp-append-version="true"></script>
+}

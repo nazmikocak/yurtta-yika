@@ -1,0 +1,52 @@
+@use "../variables" as *;
+
+.check-in {
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    align-items: start;
+    gap: $space-6;
+
+    [tabindex="-1"]:focus { outline: none; }
+}
+
+.camera {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border-radius: $radius-lg;
+    background: $color-dark;
+}
+
+.camera__video { width: 100%; height: 100%; object-fit: cover; }
+
+.check-in__or { color: $color-muted; font-size: $text-sm; text-align: center; }
+
+.check-in__form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: $space-3;
+
+    // Level with the field, which has its label above.
+    > .button { margin-top: 27px; }
+}
+
+.check-in__banner {
+    display: grid;
+    justify-items: center;
+    gap: $space-1;
+    margin-bottom: $space-4;
+    padding: $space-6 $space-4;
+    border-radius: $radius-lg;
+    background: var(--tone-strong);
+    color: $color-white;
+    text-align: center;
+
+    .icon { width: 46px; height: 46px; }
+}
+
+@media (max-width: $screen-tablet) {
+    .check-in { grid-template-columns: minmax(0, 1fr); }
+}

@@ -16,6 +16,11 @@
                         <app-top-link icon="calendar" href="/randevu-al">Randevu Al</app-top-link>
                         <app-top-link icon="qr" href="/biletlerim">Biletlerim</app-top-link>
                     }
+                    @if (User.IsInRole(nameof(UserRole.LaundryAttendant)))
+                    {
+                        <app-top-link icon="qr" href="/giris-dogrulama">Giriş Doğrulama</app-top-link>
+                        <app-top-link icon="washer" href="/makineler">Makineler</app-top-link>
+                    }
                 </nav>
                 <div class="top-bar__tools">
                     <partial name="_UserTools" />

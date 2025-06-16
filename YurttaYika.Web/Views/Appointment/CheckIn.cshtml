@@ -1,0 +1,26 @@
+@{
+    ViewData["Title"] = "Giriş Doğrulama";
+}
+<div class="check-in">
+    <app-card title="Bilet Okutma" class="check-in__scanner">
+        <div class="stack" data-scan>
+            <div class="camera">
+                <video class="camera__video" muted playsinline hidden></video>
+                <app-button icon="qr" data-camera-start>Kamerayı Aç</app-button>
+            </div>
+            <p class="check-in__or">veya bilet kodunu girin</p>
+            <partial name="_TicketForm" model="new CheckTicketRequestDto()" />
+        </div>
+        <div data-result aria-live="polite" tabindex="-1" hidden></div>
+    </app-card>
+    <app-data-table id="today-table" title="Bugünün Randevuları" export="false">
+        <form id="today-filters">
+            <input type="hidden" name="period" value="Today">
+            <input class="field__control field__control--small" type="search" name="search" placeholder="Öğrenci veya makine arayın" aria-label="Randevu Arama">
+        </form>
+    </app-data-table>
+</div>
+<partial name="_DetailModal" />
+@section Scripts {
+    <script type="module" src="~/js/pages/check-in.js" asp-append-version="true"></script>
+}

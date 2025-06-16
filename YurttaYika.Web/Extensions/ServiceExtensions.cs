@@ -21,6 +21,7 @@ using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Concrete;
 using YurttaYika.Service.Exceptions;
 using YurttaYika.Service.Mappings;
+using YurttaYika.Web.BackgroundServices;
 using YurttaYika.Web.Handlers;
 using YurttaYika.Web.Utilities;
 
@@ -124,6 +125,11 @@ namespace YurttaYika.Web.Extensions
                 options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
                     context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+
+                // Fast enough for a queue at the door, too slow for guessing ticket codes.
+                options.AddPolicy("ticket", context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
             });
         }
 
@@ -207,6 +213,12 @@ namespace YurttaYika.Web.Extensions
         }
 
 
+        public static void RegisterBackgroundServices(this IServiceCollection services)
+        {
+            services.AddHostedService<FinishedAppointmentBackgroundService>();
+        }
+
+
         public static void RegisterRepositories(this IServiceCollection services)
         {
             services.AddScoped<IAppointmentRepository, AppointmentRepository>();
@@ -220,6 +232,7 @@ namespace YurttaYika.Web.Extensions
             services.AddScoped<ILaundryRoomHourRepository, LaundryRoomHourRepository>();
             services.AddScoped<ILayoutItemRepository, LayoutItemRepository>();
             services.AddScoped<IMachineRepository, MachineRepository>();
+            services.AddScoped<IMachineFaultRepository, MachineFaultRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IVerificationTokenRepository, VerificationTokenRepository>();
         }
@@ -237,6 +250,7 @@ namespace YurttaYika.Web.Extensions
             services.AddScoped<ILaundryRoomService, LaundryRoomService>();
             services.AddScoped<ILaundryRoomClosureService, LaundryRoomClosureService>();
             services.AddScoped<IMachineService, MachineService>();
+            services.AddScoped<IMachineFaultService, MachineFaultService>();
             services.AddScoped<IUserService, UserService>();
         }
     }

@@ -1,0 +1,13 @@
+@model CreateMachineFaultRequestDto
+<app-modal id="machine-fault-create" title="Arıza Bildirimi" icon="tool" tone="Orange">
+    <form id="machine-fault-create-form" class="stack">
+        <app-select asp-for="MachineId" placeholder="Makine Seçin" />
+        <app-select asp-for="Problem" placeholder="Sorun Seçin" items="@([new("Isıtmıyor", "NotHeating"), new("Su Almıyor", "NotTakingWater"), new("Suyu Boşaltmıyor", "NotDraining"), new("Kapağı Açılmıyor", "DoorStuck"), new("Diğer", "Other")])" />
+        <app-input asp-for="Description" rows="3" />
+        <app-notice tone="Warning">Makine randevuya kapatılır. Bugünkü randevuları varsa iptal edilir ve öğrencilere e-posta gönderilir.</app-notice>
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="machine-fault-create-form" loading-text="Bildiriliyor">Bildir</app-button>
+    </app-modal-footer>
+</app-modal>
