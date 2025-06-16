@@ -64,7 +64,7 @@ export function createTable(selector, { url, columns, filters, sort = null, dire
                 return el('td', { class: 'table__cell--actions' }, el('div', { class: 'table__actions' }, ...column.actions(row)));
             }
 
-            return el('td', { 'data-label': column.title }, column.render?.(row) ?? String(column.value(row) ?? '–'));
+            return el('td', { 'data-label': column.title }, column.render?.(row) ?? String(column.value(row) ?? '-'));
         }));
     }
 
@@ -72,7 +72,7 @@ export function createTable(selector, { url, columns, filters, sort = null, dire
     function drawPages({ page, pageSize, totalCount }) {
         const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
         const first = totalCount > 0 ? (page - 1) * pageSize + 1 : 0;
-        const text = `${numberFormat.format(totalCount)} kayıttan ${first} – ${Math.min(page * pageSize, totalCount)} arası gösteriliyor`;
+        const text = `${numberFormat.format(totalCount)} kayıttan ${first} - ${Math.min(page * pageSize, totalCount)} arası gösteriliyor`;
         pages.hidden = totalCount === 0;
         pages.replaceChildren(el('span', {}, text));
         if (pageCount === 1) {
@@ -92,7 +92,7 @@ export function createTable(selector, { url, columns, filters, sort = null, dire
             }
 
             if (number - previous > 1) {
-                list.append(el('li', { class: 'pagination__gap' }, '…'));
+                list.append(el('li', { class: 'pagination__gap' }, '...'));
             }
 
             list.append(el('li', {}, el('button', {

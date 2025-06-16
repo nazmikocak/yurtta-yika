@@ -1,5 +1,5 @@
 @model AppointmentResponseDto
 <div class="row row--between">
-    <app-avatar icon="@(Model.MachineType is MachineType.Washing ? "washer" : "dryer")" tone="@(Model.MachineType is MachineType.Washing ? Tone.Primary : Tone.Orange)" name="@Model.MachineName" detail="@($"{Model.StartsAt:d MMMM}, {Model.StartsAt:HH.mm} – {Model.EndsAt:HH.mm}")" />
+    <app-avatar icon="@(Model.MachineType is MachineType.Washing ? "washer" : "dryer")" tone="@(Model.MachineType is MachineType.Washing ? Tone.Primary : Tone.Orange)" name="@Model.MachineName" detail="@($"{Model.StartsAt:d MMMM}, {Model.StartsAt:HH.mm} - {Model.EndsAt:HH.mm}")" />
     <partial name="_AppointmentStatus" model="Model.Status" />
 </div>

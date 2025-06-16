@@ -25,11 +25,16 @@
 @use "components/toast";
 
 @use "layouts/auth";
+@use "layouts/public";
 @use "layouts/top-bar";
 @use "layouts/management";
 
 @use "pages/booking";
 @use "pages/check-in";
+@use "pages/contact";
+@use "pages/dashboard";
 @use "pages/id-card";
+@use "pages/landing";
 @use "pages/laundry-room";
 @use "pages/showcase";
+@use "pages/text";

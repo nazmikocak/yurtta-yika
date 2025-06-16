@@ -1,0 +1,59 @@
+@use "../variables" as *;
+
+// About, contact and the legal pages
+.text-page {
+    margin-top: -96px;
+    padding: 150px 0 40px;
+    background: radial-gradient(50% 420px at 90% 60px, #D3E5FF, transparent), radial-gradient(40% 360px at 0 200px, #DDF4F0, transparent);
+
+    > .public__inner { max-width: 1000px; }
+}
+
+.text-page__lead { margin: $space-4 0 34px; font-size: 19px; }
+
+.text-page__sections {
+    gap: 0;
+    padding: 14px 44px;
+
+    section {
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr);
+        gap: $space-3 40px;
+        padding: 36px 0;
+
+        + section { border-top: 1px solid $color-card-line; }
+    }
+
+    h2 { font-size: 20px; line-height: 1.35; letter-spacing: -.01em; }
+}
+
+.developer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-5 40px;
+    margin-top: $space-6;
+    padding: 34px 44px;
+    border-radius: $radius-lg;
+    background: $color-dark;
+
+    h2 { color: $color-on-dark-muted; font-size: $text-md; font-weight: $weight-semibold; letter-spacing: 0; }
+    strong { display: block; margin-top: $space-1; color: $color-white; font-size: 26px; font-weight: $weight-extrabold; letter-spacing: -.02em; line-height: 1.2; }
+    .button { padding: 0 18px; font-size: $text-md; }
+    .icon { color: $color-primary; }
+}
+
+@media (max-width: $screen-phone) {
+    .text-page__sections {
+        padding: $space-1 22px;
+
+        section { grid-template-columns: minmax(0, 1fr); padding: 28px 0; }
+    }
+
+    .developer {
+        padding: 28px 22px;
+
+        .row, .button { width: 100%; }
+    }
+}

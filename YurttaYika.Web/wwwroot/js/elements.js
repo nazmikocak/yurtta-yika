@@ -65,7 +65,7 @@ export function iconButton(name, label, onClick) {
 /** The rows of a detail window: [title, value, isWide]; empty values are shown as a dash. */
 export function details(...rows) {
     return el('dl', { class: 'details' }, ...rows.map(([title, value, isWide]) =>
-        el('div', { class: isWide ? 'details__wide' : null }, el('dt', {}, title), el('dd', {}, String(value ?? '–')))));
+        el('div', { class: isWide ? 'details__wide' : null }, el('dt', {}, title), el('dd', {}, String(value ?? '-')))));
 }
 
 
@@ -73,7 +73,7 @@ export function details(...rows) {
 export function formatDate(value, withTime = false) {
     return value ? new Date(value).toLocaleString('tr-TR', {
         day: 'numeric', month: 'long', year: 'numeric', ...withTime && { hour: '2-digit', minute: '2-digit' }
-    }) : '–';
+    }) : '-';
 }
 
 

@@ -217,8 +217,8 @@ function update() {
     summarize('operation', operation?.dataset.name);
     summarize('date', step > 1 && date && new Date(date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }));
     summarize('time', slot && (kind === 'WashingAndDrying'
-        ? `Yıkama ${formatClock(slot.startsAt)}\nKurutma ${formatClock(slot.dryingStartsAt)} – ${formatClock(slot.endsAt)}`
-        : `${formatClock(slot.startsAt)} – ${formatClock(slot.endsAt)}`));
+        ? `Yıkama ${formatClock(slot.startsAt)}\nKurutma ${formatClock(slot.dryingStartsAt)} - ${formatClock(slot.endsAt)}`
+        : `${formatClock(slot.startsAt)} - ${formatClock(slot.endsAt)}`));
     summarize('machine', [washing, drying].filter(Boolean).map(getMachineName).join('\n'));
 
     find('[data-summary-title]').textContent = step === LAST_STEP ? 'Randevu Bilgileri' : 'Randevu Özeti';

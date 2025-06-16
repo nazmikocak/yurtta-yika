@@ -32,7 +32,7 @@ namespace YurttaYika.Web.TagHelpers
             var pageCount = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
             var first = ((Page - 1) * PageSize) + 1;
             var last = Math.Min(Page * PageSize, TotalCount);
-            output.Content.AppendHtml(Markup.Element("span", text: $"{TotalCount} kayıttan {first} – {last} arası gösteriliyor"));
+            output.Content.AppendHtml(Markup.Element("span", text: $"{TotalCount} kayıttan {first} - {last} arası gösteriliyor"));
 
             if (pageCount.Equals(1))
             {
@@ -45,7 +45,7 @@ namespace YurttaYika.Web.TagHelpers
             {
                 if (number - previous > 1)
                 {
-                    list.InnerHtml.AppendHtml(Markup.Element("li", "pagination__gap", "…"));
+                    list.InnerHtml.AppendHtml(Markup.Element("li", "pagination__gap", "..."));
                 }
 
                 var link = Markup.Element("a", "pagination__page", number.ToString(CultureInfo.InvariantCulture));

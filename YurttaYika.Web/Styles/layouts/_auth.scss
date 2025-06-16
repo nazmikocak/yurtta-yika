@@ -6,7 +6,6 @@
     justify-items: center;
     min-height: 100vh;
     padding: $space-6 $space-4;
-    background: $color-surface;
 }
 
 .auth__box {
@@ -15,7 +14,7 @@
     width: 100%;
     max-width: $width-auth;
     padding: $space-8 $space-6;
-    border: 1px solid $color-line;
+    border: 1px solid $color-card-line;
     border-radius: $radius-xl;
     background: $color-white;
     box-shadow: $shadow-card;

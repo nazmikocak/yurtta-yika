@@ -48,7 +48,7 @@
                         @foreach (var laundryRoom in Model.LaundryRooms)
                         {
                             <button type="button" class="option" data-room="@laundryRoom.Id" data-name="@laundryRoom.Name" data-washing="@laundryRoom.WashingMachineCount" data-drying="@laundryRoom.DryingMachineCount" data-wash-duration="@laundryRoom.WashDurationMinutes" data-dry-duration="@laundryRoom.DryDurationMinutes" aria-pressed="false" disabled="@(laundryRoom.WashingMachineCount + laundryRoom.DryingMachineCount is 0)">
-                                <app-avatar icon="pin" tone="Teal" name="@laundryRoom.Name" detail="@(laundryRoom.TodayOpensAt is null ? "Bugün Kapalı" : $"{laundryRoom.TodayOpensAt:HH.mm} – {laundryRoom.TodayClosesAt:HH.mm}")" />
+                                <app-avatar icon="pin" tone="Teal" name="@laundryRoom.Name" detail="@(laundryRoom.TodayOpensAt is null ? "Bugün Kapalı" : $"{laundryRoom.TodayOpensAt:HH.mm} - {laundryRoom.TodayClosesAt:HH.mm}")" />
                                 <small>@(laundryRoom.WashingMachineCount + laundryRoom.DryingMachineCount is 0 ? "Makine yok" : $"{laundryRoom.WashingMachineCount} yıkama, {laundryRoom.DryingMachineCount} kurutma")</small>
                             </button>
                         }

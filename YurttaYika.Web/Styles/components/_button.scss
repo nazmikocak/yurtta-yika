@@ -16,6 +16,8 @@
     text-align: center;
     text-decoration: none;
     white-space: nowrap;
+    box-shadow: $shadow-button;
+    transition: background .2s;
 
     &:hover { background: $color-primary-ink; }
 
@@ -23,12 +25,14 @@
         background: $color-disabled;
         border-color: transparent;
         color: $color-disabled-ink;
+        box-shadow: none;
         cursor: default;
     }
 }
 
 .button--secondary {
-    border-color: $color-field-line;
+    border-color: $color-line;
+    box-shadow: none;
     background: $color-white;
     color: $color-dark;
 
@@ -37,6 +41,7 @@
 
 .button--danger {
     background: $color-danger;
+    box-shadow: none;
 
     &:hover:not(:disabled) { background: $color-danger-ink; }
 }
@@ -44,6 +49,7 @@
 .button--small {
     min-height: $size-control-small;
     padding: 0 $space-3;
+    border-radius: $radius-sm;
     font-size: $text-sm;
 }
 
@@ -56,6 +62,7 @@
     border: 1px solid $color-provider-line;
     background: $color-white;
     color: $color-provider-ink;
+    box-shadow: none;
     font-weight: $weight-semibold;
 
     &:hover { background: $color-surface-soft; }
@@ -81,6 +88,7 @@
 .icon-button--small {
     width: $size-control-small;
     height: $size-control-small;
+    border-radius: $radius-sm;
 
     .icon { width: 17px; height: 17px; }
 }

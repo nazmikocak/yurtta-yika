@@ -24,6 +24,7 @@ $color-danger: #C23440;
 $color-danger-ink: #96222C;
 $color-danger-soft: #FBE5E7;
 $color-white: #FFFFFF;
+$color-page: #FAFCFF;
 $color-surface: #E9EEF6;
 $color-surface-soft: #F5F7FA;
 $color-neutral-soft: #E8ECF1;
@@ -34,9 +35,12 @@ $color-disabled-ink: #68727E;
 $color-placeholder: #6A7683;
 $color-line: #D5DBE3;
 $color-line-soft: #E8ECF1;
+$color-card-line: #EDF1F8;
+$color-field: #F8FAFE;
 $color-field-line: #C9D0D8;
 $color-wall: #64717F;
 $color-control-line: #8693A1;
+$color-line-on-dark: #43536B;
 $color-on-dark: #CFD7E2;
 $color-on-dark-muted: #A3B0C0;
 $color-backdrop: rgba(31, 42, 58, .62);
@@ -71,16 +75,20 @@ $space-8: 32px;
 $space-12: 48px;
 
 // Shape
-$radius-sm: 8px;
-$radius-md: 10px;
-$radius-lg: 14px;
-$radius-xl: 16px;
+$radius-sm: 10px;
+$radius-md: 14px;
+$radius-lg: 24px;
+$radius-xl: 24px;
 $radius-round: 999px;
-$border-field: 1.5px;
-$shadow-card: 0 12px 30px rgba(31, 42, 58, .13);
+$border-field: 1px;
+$shadow-card: 0 1px 2px rgba(31, 42, 58, .04), 0 18px 44px -18px rgba(37, 99, 217, .18);
+$shadow-button: inset 0 1px rgba(255, 255, 255, .22), 0 12px 24px -12px rgba(37, 99, 217, .75);
 $shadow-float: 0 14px 34px rgba(31, 42, 58, .17);
 $focus-ring: 0 0 0 3px rgba(37, 99, 217, .15);
 $focus-ring-danger: 0 0 0 3px rgba(194, 52, 64, .14);
+
+// The soft blue and turquoise light in the corners of a page
+$background-page: radial-gradient(50% 420px at 100% 0, #DCE9FF, transparent), radial-gradient(40% 360px at 0 100%, #DBF3EF, transparent);
 
 // Sizes
 $size-touch: 44px;

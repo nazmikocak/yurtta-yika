@@ -21,7 +21,7 @@ const CANCELLATION_REASONS = {
 
 
 export const getFullName = row => `${row.firstName} ${row.lastName}`;
-export const getHours = row => `${formatClock(row.startsAt)} – ${formatClock(row.endsAt)}`;
+export const getHours = row => `${formatClock(row.startsAt)} - ${formatClock(row.endsAt)}`;
 export const getRoom = row => row.roomNumber ? `Oda ${row.roomNumber}` : null;
 
 
@@ -32,7 +32,7 @@ export function showAppointment(id, getActions = () => []) {
             el('div', { class: 'row' }, badge(...APPOINTMENT_STATUSES[row.status])),
             details(['Oda', row.roomNumber], ['Bilet Kodu', row.ticketCode], ['Makine', row.machineName], ['Çamaşırhane', row.laundryRoomName],
                 ['Tarih', formatDate(row.startsAt)], ['Saat', getHours(row)],
-                ['Giriş Aralığı', `${formatClock(row.checkInOpensAt)} – ${formatClock(row.checkInClosesAt)}`],
+                ['Giriş Aralığı', `${formatClock(row.checkInOpensAt)} - ${formatClock(row.checkInClosesAt)}`],
                 ['Giriş Saati', row.checkedInAt ? formatClock(row.checkedInAt) : null],
                 ...row.cancellationReason ? [['İptal Nedeni', CANCELLATION_REASONS[row.cancellationReason], true]] : [])
         ],

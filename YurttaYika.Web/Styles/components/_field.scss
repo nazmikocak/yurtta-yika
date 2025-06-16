@@ -15,15 +15,16 @@
     width: 100%;
     min-height: $size-touch;
     padding: 9px 13px;
-    border: $border-field solid $color-field-line;
+    border: $border-field solid $color-control-line;
     border-radius: $radius-md;
-    background-color: $color-white;
+    background-color: $color-field;
     font-size: $text-base;
 
     &::placeholder { color: $color-placeholder; opacity: 1; }
 
     &:focus {
         border-color: $color-primary;
+        background-color: $color-white;
         outline: 0;
         box-shadow: $focus-ring;
     }
@@ -50,6 +51,7 @@ select.field__control {
     width: auto;
     min-height: 38px;
     padding: 0 $space-3;
+    border-radius: $radius-sm;
     font-size: $text-sm;
 }
 

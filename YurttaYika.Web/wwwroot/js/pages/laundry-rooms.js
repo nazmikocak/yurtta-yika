@@ -24,7 +24,7 @@ async function load() {
 
 
 function drawRoom(room) {
-    const hours = room.todayOpensAt ? `Bugün ${formatTime(room.todayOpensAt)} – ${formatTime(room.todayClosesAt)}` : 'Bugün Kapalı';
+    const hours = room.todayOpensAt ? `Bugün ${formatTime(room.todayOpensAt)} - ${formatTime(room.todayClosesAt)}` : 'Bugün Kapalı';
     const address = `/camasirhaneler/${room.id}`;
     const number = (value, text) => el('div', {}, el('strong', {}, String(value)), text);
 

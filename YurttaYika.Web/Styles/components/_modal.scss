@@ -49,3 +49,6 @@
     padding: 14px $space-5;
     background: $color-surface-soft;
 }
+
+// Text of a person, with its own line breaks
+.message-text { overflow-wrap: anywhere; white-space: pre-line; }

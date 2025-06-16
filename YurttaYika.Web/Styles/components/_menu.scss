@@ -9,14 +9,18 @@
     right: 0;
     width: 220px;
     overflow: hidden;
-    border: 1px solid $color-line;
-    border-radius: 13px;
+    border: 1px solid $color-card-line;
+    border-radius: $radius-md;
     background: $color-white;
     box-shadow: $shadow-float;
     text-align: left;
 }
 
-.menu__panel--wide { width: 380px; }
+.menu__panel--wide {
+    width: 380px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+}
 
 .menu__header {
     padding: $space-3 15px;
@@ -57,6 +61,7 @@
 
     + .announcement { border-top: 1px solid $color-line; }
     small { color: $color-muted; }
+    > span { overflow-wrap: anywhere; white-space: pre-line; }
 }
 
 .announcement--unread::before {
@@ -78,7 +83,5 @@
         right: $space-3;
         left: $space-3;
         width: auto;
-        max-height: calc(100vh - 100px);
-        overflow-y: auto;
     }
 }

@@ -7,7 +7,7 @@ import { showToast } from '../toast.js';
 
 const STATUSES = { ...APPOINTMENT_STATUSES, Booked: ['Bekleniyor', 'warning'] };
 const STATES = {
-    Valid: row => ['Bilet Geçerli', `Giriş aralığı ${formatClock(row.checkInOpensAt)} – ${formatClock(row.checkInClosesAt)}`],
+    Valid: row => ['Bilet Geçerli', `Giriş aralığı ${formatClock(row.checkInOpensAt)} - ${formatClock(row.checkInClosesAt)}`],
     TooEarly: row => ['Giriş Saati Gelmedi', `${formatDate(row.checkInOpensAt)}, ${formatClock(row.checkInOpensAt)} itibarıyla okutulabilir`],
     AlreadyCheckedIn: row => ['Daha Önce Okutuldu', `${formatDate(row.checkedInAt)}, ${formatClock(row.checkedInAt)} saatinde giriş yapıldı`],
     Expired: row => ['Süresi Geçti', `${formatDate(row.checkInClosesAt)}, ${formatClock(row.checkInClosesAt)} itibarıyla giriş kapandı`],
