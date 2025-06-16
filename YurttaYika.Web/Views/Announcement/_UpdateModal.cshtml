@@ -1,0 +1,15 @@
+@model UpdateAnnouncementRequestDto
+<app-modal id="announcement-update" title="Duyuruyu Düzenle" icon="edit" description="Yeniden e-posta gönderilmez.">
+    <form id="announcement-update-form" class="stack">
+        <app-input asp-for="Title" id="update-Title" maxlength="150" autocomplete="off" />
+        <app-input asp-for="Body" id="update-Body" rows="5" maxlength="2000" />
+        <div class="columns">
+            <app-input asp-for="StartsAt" id="update-StartsAt" type="datetime-local" />
+            <app-input asp-for="EndsAt" id="update-EndsAt" type="datetime-local" />
+        </div>
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="announcement-update-form" loading-text="Kaydediliyor">Kaydet</app-button>
+    </app-modal-footer>
+</app-modal>

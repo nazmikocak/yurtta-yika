@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Duyurular";
+}
+<app-page-header title="Duyurular" description="Duyuruları yayımlayın ve kaç kişinin okuduğunu görün." parent-title="Genel Bakış" parent-href="/panel"><app-button icon="plus" id="announcement-add">Duyuru Ekle</app-button></app-page-header>
+<app-card>
+    <form id="announcement-filters" class="filters">
+        <app-input name="search" label="Ara" type="search" placeholder="Başlık veya metin" />
+        <app-button type="reset" variant="Secondary">Temizle</app-button>
+    </form>
+</app-card>
+<app-data-table id="announcement-table" title="Duyuru Listesi" />
+
+<partial name="_CreateModal" model="new CreateAnnouncementRequestDto()" />
+<partial name="_UpdateModal" model="new UpdateAnnouncementRequestDto()" />
+<app-modal id="announcement-detail" title="Duyuru Detayı" icon="bell">
+    <div class="stack" data-detail></div>
+    <app-modal-footer><div class="row" data-detail-actions></div></app-modal-footer>
+</app-modal>
+@section Scripts {
+    <script type="module" src="~/js/pages/announcements.js" asp-append-version="true"></script>
+}

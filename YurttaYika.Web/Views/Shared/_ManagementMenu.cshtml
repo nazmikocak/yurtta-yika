@@ -3,6 +3,8 @@
 {
     <app-side-link icon="building" href="/yurtlar">Yurtlar</app-side-link>
     <app-side-link icon="users" href="/kullanicilar">Kullanıcılar</app-side-link>
+    <app-side-link icon="bell" href="/duyurular">Duyurular</app-side-link>
+    <app-side-link icon="message" href="/mesajlar">Mesajlar</app-side-link>
 }
 @if (User.IsInRole(nameof(UserRole.DormitoryManager)))
 {
@@ -11,4 +13,5 @@
     <app-side-link icon="tool" href="/arizalar">Arızalar</app-side-link>
     <app-side-link icon="users" href="/ogrenciler">Öğrenciler</app-side-link>
     <app-side-link icon="badge" href="/gorevliler">Görevliler</app-side-link>
+    <app-side-link icon="bell" href="/duyurular">Duyurular</app-side-link>
 }

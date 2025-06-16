@@ -1,6 +1,6 @@
 @using System.Security.Claims
-<app-menu icon="bell" label="Duyurular" title="Duyurular" wide="true">
-    <div class="announcement"><small>Yeni duyuru bulunmuyor.</small></div>
+<app-menu icon="bell" label="Duyurular" title="Duyurular" wide="true" data-notifications>
+    <div data-notification-list><div class="announcement"><small>Duyuru bulunmuyor.</small></div></div>
 </app-menu>
 <app-menu icon="user" label="Hesap Menüsü" title="@User.FindFirstValue(ClaimTypes.Name)" subtitle="@User.FindFirstValue(ClaimTypes.Email)">
     <app-menu-item icon="user" href="/hesabim">Hesabım</app-menu-item>

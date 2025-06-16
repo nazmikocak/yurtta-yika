@@ -1,0 +1,16 @@
+@model CreateAnnouncementRequestDto
+<app-modal id="announcement-create" title="Duyuru Ekle" icon="bell" description="Başlangıç ve bitiş arasında bildirimlerde görünür.">
+    <form id="announcement-create-form" class="stack">
+        <app-input asp-for="Title" id="create-Title" maxlength="150" autocomplete="off" />
+        <app-input asp-for="Body" id="create-Body" rows="5" maxlength="2000" />
+        <div class="columns">
+            <app-input asp-for="StartsAt" id="create-StartsAt" type="datetime-local" />
+            <app-input asp-for="EndsAt" id="create-EndsAt" type="datetime-local" />
+        </div>
+        <app-switch asp-for="SendsEmail" id="create-SendsEmail" label="E-posta ile de Gönder" />
+    </form>
+    <app-modal-footer>
+        <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>
+        <app-button type="submit" form="announcement-create-form" loading-text="Yayımlanıyor">Yayımla</app-button>
+    </app-modal-footer>
+</app-modal>
