@@ -54,7 +54,6 @@ namespace YurttaYika.Repository.Mappers
                 Body = reader.GetString(reader.GetOrdinal("body")),
                 StartsAt = DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("starts_at")), DateTimeKind.Utc),
                 EndsAt = DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("ends_at")), DateTimeKind.Utc),
-                SendsEmail = reader.GetBoolean(reader.GetOrdinal("sends_email")),
                 CreatedAt = DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("created_at")), DateTimeKind.Utc),
                 UpdatedAt = reader.IsDBNull(reader.GetOrdinal("updated_at")) ? null : DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("updated_at")), DateTimeKind.Utc),
                 DeletedAt = reader.IsDBNull(reader.GetOrdinal("deleted_at")) ? null : DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("deleted_at")), DateTimeKind.Utc)

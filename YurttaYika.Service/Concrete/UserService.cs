@@ -184,7 +184,6 @@ namespace YurttaYika.Service.Concrete
             var isApprovedStudent = user.Role is UserRole.Student && user.Membership?.Status is MembershipStatus.Approved;
             user.FirstName = isApprovedStudent ? user.FirstName : request.FirstName.Trim();
             user.LastName = isApprovedStudent ? user.LastName : request.LastName.Trim();
-            user.ReceivesAnnouncementEmails = request.ReceivesAnnouncementEmails;
 
             await _unitOfWork.BeginAsync(ct);
             try

@@ -77,10 +77,5 @@ namespace YurttaYika.Repository.Abstract
         /// Opens or closes an account.
         /// </summary>
         Task<User> UpdateActiveAsync(Guid id, bool isActive, IUnitOfWork unitOfWork, CancellationToken ct = default);
-
-        /// <summary>
-        /// Returns the students of a dormitory, or everyone, who want announcements by e-mail.
-        /// </summary>
-        Task<List<User>?> GetAllAnnouncementRecipientsAsync(Guid? dormitoryId, CancellationToken ct = default);
     }
 }

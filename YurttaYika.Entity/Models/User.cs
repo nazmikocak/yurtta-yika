@@ -13,7 +13,6 @@ namespace YurttaYika.Entity.Models
         public string? NationalIdLastTwo { get; set; }
         public bool IsEmailVerified { get; set; }
         public bool IsActive { get; set; }
-        public bool ReceivesAnnouncementEmails { get; set; }
         public DateTime? LastLoginAt { get; set; }
         public bool HasJoined { get; set; }
         public DormitoryMembership? Membership { get; set; }

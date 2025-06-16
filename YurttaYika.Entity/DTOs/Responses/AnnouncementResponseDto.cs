@@ -9,7 +9,6 @@ namespace YurttaYika.Entity.DTOs.Responses
         public required string Body { get; init; }
         public required DateTime StartsAt { get; init; }
         public required DateTime EndsAt { get; init; }
-        public required bool SendsEmail { get; init; }
         public required AnnouncementStatus Status { get; init; }
         public required int ReadCount { get; init; }
         public required int AudienceCount { get; init; }

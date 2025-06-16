@@ -19,15 +19,12 @@ namespace YurttaYika.Service.Abstract
         Task<AnnouncementResponseDto> GetByIdAsync(Guid userId, Guid id, CancellationToken ct = default);
 
         /// <summary>
-        /// Publishes an announcement and sends it by e-mail when asked.
+        /// Publishes an announcement now or at a later time.
         /// </summary>
-        /// <remarks>
-        /// The e-mail goes out at once, so an announcement that starts later cannot be sent by e-mail.
-        /// </remarks>
         Task<AnnouncementResponseDto> CreateAsync(Guid userId, CreateAnnouncementRequestDto request, CancellationToken ct = default);
 
         /// <summary>
-        /// Updates the text and the dates of an announcement; no e-mail is sent.
+        /// Updates the text and the dates of an announcement.
         /// </summary>
         Task<AnnouncementResponseDto> UpdateAsync(Guid userId, Guid id, UpdateAnnouncementRequestDto request, CancellationToken ct = default);
 

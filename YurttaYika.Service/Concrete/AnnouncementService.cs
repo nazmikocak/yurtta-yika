@@ -3,7 +3,6 @@ using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
 using YurttaYika.Entity.Models;
-using YurttaYika.Infrastructure.Clients;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Exceptions;
@@ -17,15 +16,13 @@ namespace YurttaYika.Service.Concrete
         private readonly IRepositoryManager _repository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
-        private readonly IMailClient _mailClient;
 
 
-        public AnnouncementService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, IMailClient mailClient)
+        public AnnouncementService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
-            _mailClient = mailClient;
         }
 
 
@@ -95,12 +92,6 @@ namespace YurttaYika.Service.Concrete
                 throw new BadRequestException("Bitiş zamanı geçmişte olamaz.", ErrorCodes.InvalidAnnouncementDates);
             }
 
-            // The clock of the browser may be a little ahead.
-            if (request.SendsEmail && startsAt > DateTime.UtcNow.AddMinutes(5))
-            {
-                throw new BadRequestException("İleri tarihli duyurular e-posta ile gönderilemez. Başlangıcı şimdiye alın veya e-posta seçeneğini kapatın.", ErrorCodes.AnnouncementEmailNotPossible);
-            }
-
             Announcement announcement;
 
             await _unitOfWork.BeginAsync(ct);
@@ -114,8 +105,7 @@ namespace YurttaYika.Service.Concrete
                     Title = request.Title.Trim(),
                     Body = request.Body.Trim(),
                     StartsAt = startsAt,
-                    EndsAt = endsAt,
-                    SendsEmail = request.SendsEmail
+                    EndsAt = endsAt
                 }, _unitOfWork, ct);
 
                 await _unitOfWork.CommitAsync(ct);
@@ -124,16 +114,6 @@ namespace YurttaYika.Service.Concrete
             {
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
-            }
-
-            if (announcement.SendsEmail)
-            {
-                var recipients = await _repository.User.GetAllAnnouncementRecipientsAsync(dormitory?.Id, ct) ?? [];
-                var unsentCount = await _mailClient.SendAnnouncementAsync([.. recipients.Select(recipient => recipient.Email)], announcement.Title, announcement.Body, dormitory?.Name ?? "Yurtta Yıka");
-                if (unsentCount > 0)
-                {
-                    throw new BadGatewayException($"Duyuru yayımlandı ancak {unsentCount} kişiye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
-                }
             }
 
             return _mapper.Map<AnnouncementResponseDto>(announcement);

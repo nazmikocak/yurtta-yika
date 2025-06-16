@@ -21,7 +21,5 @@ namespace YurttaYika.Entity.DTOs.Requests
         [Display(Name = "Bitiş")]
         [Required(ErrorMessage = "Bitiş zamanını seçin.")]
         public DateTime? EndsAt { get; init; }
-
-        public bool SendsEmail { get; init; }
     }
 }

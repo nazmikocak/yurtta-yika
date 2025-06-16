@@ -348,7 +348,7 @@ BEGIN
 
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.password_hash, u.national_id_hash,
            u.national_id_last_two, u.is_email_verified, u.is_active,
-           u.receives_announcement_emails, u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
+           u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
            CAST(IIF(u.password_hash IS NULL AND NOT EXISTS (SELECT 1 FROM external_logins el WHERE el.user_id = u.id AND el.deleted_at IS NULL), 0, 1) AS BIT) AS has_joined,
            m.id AS membership_id, m.dormitory_id, m.status AS membership_status, m.room_number, m.requested_room_number,
            m.rejection_reason, m.created_at AS membership_created_at, d.name AS dormitory_name, d.status AS dormitory_status
@@ -379,7 +379,7 @@ BEGIN
 
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.password_hash, u.national_id_hash,
            u.national_id_last_two, u.is_email_verified, u.is_active,
-           u.receives_announcement_emails, u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
+           u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
            CAST(IIF(u.password_hash IS NULL AND NOT EXISTS (SELECT 1 FROM external_logins el WHERE el.user_id = u.id AND el.deleted_at IS NULL), 0, 1) AS BIT) AS has_joined,
            m.id AS membership_id, m.dormitory_id, m.status AS membership_status, m.room_number, m.requested_room_number,
            m.rejection_reason, m.created_at AS membership_created_at, d.name AS dormitory_name, d.status AS dormitory_status
@@ -411,7 +411,7 @@ BEGIN
 
     SELECT u.id, u.role, u.first_name, u.last_name, u.email, u.password_hash, u.national_id_hash,
            u.national_id_last_two, u.is_email_verified, u.is_active,
-           u.receives_announcement_emails, u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
+           u.last_login_at, u.created_at, u.updated_at, u.deleted_at,
            CAST(IIF(u.password_hash IS NULL AND NOT EXISTS (SELECT 1 FROM external_logins el WHERE el.user_id = u.id AND el.deleted_at IS NULL), 0, 1) AS BIT) AS has_joined,
            m.id AS membership_id, m.dormitory_id, m.status AS membership_status, m.room_number, m.requested_room_number,
            m.rejection_reason, m.created_at AS membership_created_at, d.name AS dormitory_name, d.status AS dormitory_status
@@ -544,7 +544,7 @@ BEGIN
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
            inserted.is_email_verified, inserted.is_active,
-           inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
+           inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     VALUES (@p_id, @p_role, @p_first_name, @p_last_name, @p_email, @p_password_hash, @p_national_id_hash,
             @p_national_id_last_two, @p_is_email_verified);
@@ -557,10 +557,9 @@ GO
 -- ==============================================================================
 
 CREATE OR ALTER PROCEDURE usp_update_user
-    @p_id                           UNIQUEIDENTIFIER,
-    @p_first_name                   NVARCHAR(50),
-    @p_last_name                    NVARCHAR(50),
-    @p_receives_announcement_emails BIT
+    @p_id         UNIQUEIDENTIFIER,
+    @p_first_name NVARCHAR(50),
+    @p_last_name  NVARCHAR(50)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -568,12 +567,11 @@ BEGIN
     UPDATE users
     SET first_name = @p_first_name,
         last_name = @p_last_name,
-        receives_announcement_emails = @p_receives_announcement_emails,
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
            inserted.is_email_verified, inserted.is_active,
-           inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
+           inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
 END;
@@ -599,7 +597,7 @@ BEGIN
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
            inserted.is_email_verified, inserted.is_active,
-           inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
+           inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND national_id_hash IS NULL AND deleted_at IS NULL;
 END;
@@ -623,7 +621,7 @@ BEGIN
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
            inserted.is_email_verified, inserted.is_active,
-           inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
+           inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
 END;
@@ -646,7 +644,7 @@ BEGIN
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
            inserted.is_email_verified, inserted.is_active,
-           inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
+           inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
 END;
@@ -670,7 +668,7 @@ BEGIN
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
            inserted.is_email_verified, inserted.is_active,
-           inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
+           inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
 END;
@@ -693,7 +691,7 @@ BEGIN
     OUTPUT inserted.id, inserted.role, inserted.first_name, inserted.last_name, inserted.email,
            inserted.password_hash, inserted.national_id_hash, inserted.national_id_last_two,
            inserted.is_email_verified, inserted.is_active,
-           inserted.receives_announcement_emails, inserted.last_login_at, inserted.created_at, inserted.updated_at,
+           inserted.last_login_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
 END;
@@ -2453,17 +2451,16 @@ CREATE OR ALTER PROCEDURE usp_insert_announcement
     @p_title        NVARCHAR(150),
     @p_body         NVARCHAR(2000),
     @p_starts_at    DATETIME2(3),
-    @p_ends_at      DATETIME2(3),
-    @p_sends_email  BIT
+    @p_ends_at      DATETIME2(3)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO announcements (id, dormitory_id, author_id, title, body, starts_at, ends_at, sends_email)
+    INSERT INTO announcements (id, dormitory_id, author_id, title, body, starts_at, ends_at)
     OUTPUT inserted.id, inserted.dormitory_id, inserted.author_id, inserted.title, inserted.body,
-           inserted.starts_at, inserted.ends_at, inserted.sends_email, inserted.created_at, inserted.updated_at,
+           inserted.starts_at, inserted.ends_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
-    VALUES (@p_id, @p_dormitory_id, @p_author_id, @p_title, @p_body, @p_starts_at, @p_ends_at, @p_sends_email);
+    VALUES (@p_id, @p_dormitory_id, @p_author_id, @p_title, @p_body, @p_starts_at, @p_ends_at);
 END;
 GO
 
@@ -2489,7 +2486,7 @@ BEGIN
         ends_at = @p_ends_at,
         updated_at = SYSUTCDATETIME()
     OUTPUT inserted.id, inserted.dormitory_id, inserted.author_id, inserted.title, inserted.body,
-           inserted.starts_at, inserted.ends_at, inserted.sends_email, inserted.created_at, inserted.updated_at,
+           inserted.starts_at, inserted.ends_at, inserted.created_at, inserted.updated_at,
            inserted.deleted_at
     WHERE id = @p_id AND deleted_at IS NULL;
 END;
@@ -2523,7 +2520,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT a.id, a.dormitory_id, a.author_id, a.title, a.body, a.starts_at, a.ends_at, a.sends_email, a.created_at,
+    SELECT a.id, a.dormitory_id, a.author_id, a.title, a.body, a.starts_at, a.ends_at, a.created_at,
            a.updated_at, a.deleted_at
     FROM announcements a
     WHERE a.id = @p_id AND a.deleted_at IS NULL;
@@ -2543,7 +2540,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT a.id, a.dormitory_id, a.author_id, a.title, a.body, a.starts_at, a.ends_at, a.sends_email, a.created_at,
+    SELECT a.id, a.dormitory_id, a.author_id, a.title, a.body, a.starts_at, a.ends_at, a.created_at,
            a.updated_at, a.deleted_at,
            reads.read_count, audience.audience_count
     FROM announcements a
@@ -2596,7 +2593,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT a.id, a.dormitory_id, a.author_id, a.title, a.body, a.starts_at, a.ends_at, a.sends_email, a.created_at,
+    SELECT a.id, a.dormitory_id, a.author_id, a.title, a.body, a.starts_at, a.ends_at, a.created_at,
            a.updated_at, a.deleted_at,
            d.name AS dormitory_name, CAST(IIF(ar.id IS NULL, 0, 1) AS BIT) AS is_read
     FROM announcements a
@@ -2628,27 +2625,6 @@ BEGIN
                                              WHERE m.user_id = @p_user_id AND m.dormitory_id = a.dormitory_id AND m.status = N'Approved' AND m.deleted_at IS NULL))
       AND NOT EXISTS (SELECT 1 FROM announcement_reads ar WITH (UPDLOCK, HOLDLOCK)
                       WHERE ar.announcement_id = a.id AND ar.user_id = @p_user_id AND ar.deleted_at IS NULL);
-END;
-GO
-
--- ==============================================================================
--- Method:      UserRepository.GetAllAnnouncementRecipientsAsync
--- Description: Returns the users who want announcements by e-mail.
--- ==============================================================================
-
-CREATE OR ALTER PROCEDURE usp_get_all_announcement_recipients
-    @p_dormitory_id UNIQUEIDENTIFIER
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT u.id, u.role, u.first_name, u.last_name, u.email
-    FROM users u
-    LEFT JOIN dormitory_memberships m ON m.user_id = u.id AND m.status = N'Approved' AND m.deleted_at IS NULL
-    WHERE u.is_active = 1 AND u.deleted_at IS NULL AND u.role <> N'SuperAdmin'
-      AND (@p_dormitory_id IS NULL OR (m.dormitory_id = @p_dormitory_id AND u.role = N'Student'))
-      AND u.receives_announcement_emails = 1 AND u.is_email_verified = 1
-    ORDER BY u.id;
 END;
 GO
 

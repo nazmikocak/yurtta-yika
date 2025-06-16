@@ -92,7 +92,6 @@ namespace YurttaYika.Repository.Concrete
             command.Parameters.Add("@p_body", SqlDbType.NVarChar, 2000).Value = announcement.Body;
             command.Parameters.Add("@p_starts_at", SqlDbType.DateTime2).Value = announcement.StartsAt;
             command.Parameters.Add("@p_ends_at", SqlDbType.DateTime2).Value = announcement.EndsAt;
-            command.Parameters.Add("@p_sends_email", SqlDbType.Bit).Value = announcement.SendsEmail;
 
             await using var reader = await command.ExecuteReaderAsync(ct);
             return await AnnouncementMapper.MapSingleAsync(reader, ct)

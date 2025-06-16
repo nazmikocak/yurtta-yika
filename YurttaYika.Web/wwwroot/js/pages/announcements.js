@@ -53,7 +53,7 @@ function show(id) {
             el('div', { class: 'row' }, badge(...STATUSES[row.status])),
             el('p', { class: 'message-text' }, row.body),
             details(['Başlangıç', formatDate(row.startsAt, true)], ['Bitiş', formatDate(row.endsAt, true)],
-                ['Okunma', `${row.readCount} / ${row.audienceCount}`], ['E-posta ile Gönderim', row.sendsEmail ? 'Evet' : 'Hayır'])
+                ['Okunma', `${row.readCount} / ${row.audienceCount}`])
         ],
         actions: [el('button', { type: 'button', class: 'button', onclick: () => {
             closeModal('announcement-detail');

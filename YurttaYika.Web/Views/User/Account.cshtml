@@ -26,10 +26,12 @@
                     <div><dt>Oda</dt><dd>@(Model.Membership.RoomNumber ?? "-")</dd></div>
                 </dl>
             }
-            <app-switch asp-for="ReceivesAnnouncementEmails" />
             <div class="row row--end">
                 <app-button href="/hesabim/sifre" variant="Secondary" icon="lock">Şifre Değiştir</app-button>
-                <app-button type="submit">Kaydet</app-button>
+                @if (!isNameLocked)
+                {
+                    <app-button type="submit">Kaydet</app-button>
+                }
             </div>
         </form>
     </app-card>

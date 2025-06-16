@@ -106,7 +106,6 @@ namespace YurttaYika.Repository.Mappers
                 NationalIdLastTwo = reader.IsDBNull(reader.GetOrdinal("national_id_last_two")) ? null : reader.GetString(reader.GetOrdinal("national_id_last_two")),
                 IsEmailVerified = reader.GetBoolean(reader.GetOrdinal("is_email_verified")),
                 IsActive = reader.GetBoolean(reader.GetOrdinal("is_active")),
-                ReceivesAnnouncementEmails = reader.GetBoolean(reader.GetOrdinal("receives_announcement_emails")),
                 LastLoginAt = reader.IsDBNull(reader.GetOrdinal("last_login_at")) ? null : DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("last_login_at")), DateTimeKind.Utc),
                 CreatedAt = DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("created_at")), DateTimeKind.Utc),
                 UpdatedAt = reader.IsDBNull(reader.GetOrdinal("updated_at")) ? null : DateTime.SpecifyKind(reader.GetDateTime(reader.GetOrdinal("updated_at")), DateTimeKind.Utc),
