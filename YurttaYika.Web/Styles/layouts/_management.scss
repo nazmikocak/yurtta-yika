@@ -58,7 +58,6 @@
     border-radius: $radius-md;
     color: $color-on-dark;
     font-size: $text-md;
-    text-decoration: none;
 
     &:hover { background: $color-dark-raised; }
     &[aria-current="page"] { background: $color-primary; color: $color-white; }

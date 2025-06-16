@@ -45,8 +45,7 @@
     .card { align-content: center; justify-items: start; gap: $space-1; padding: $space-5 26px; }
     h2 { margin-top: $space-2; font-size: $text-lg; letter-spacing: -.01em; }
     p { font-size: $text-md; }
-    a { font-weight: $weight-bold; text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    a { font-weight: $weight-bold; }
 }
 
 .contact__done {

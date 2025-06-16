@@ -47,7 +47,6 @@
         border-radius: $radius-md;
         color: $color-muted;
         font-size: $text-md;
-        text-decoration: none;
 
         &:hover { background: $color-primary-faint; color: $color-dark; }
         &[aria-current="page"] { color: $color-primary; }
@@ -67,7 +66,6 @@
     color: $color-dark;
     font-size: $text-md;
     font-weight: $weight-bold;
-    text-decoration: none;
     white-space: nowrap;
 }
 
@@ -78,7 +76,7 @@
 
     .public--landing & { margin-top: 0; }
 
-    a { color: $color-on-dark; text-decoration: none; transition: color .2s; }
+    a { color: $color-on-dark; transition: color .2s; }
     a:hover { color: $color-white; }
 }
 

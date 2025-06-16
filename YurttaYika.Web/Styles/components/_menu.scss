@@ -44,7 +44,6 @@
     font-size: $text-md;
     font-weight: $weight-semibold;
     text-align: left;
-    text-decoration: none;
 
     &:hover, &:focus-visible { background: $color-surface; }
     &:focus-visible { outline-offset: -3px; }

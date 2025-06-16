@@ -54,7 +54,7 @@ h1 { font-size: $text-xl; font-weight: $weight-extrabold; }
 h2 { font-size: $text-lg; font-weight: $weight-bold; }
 h3, h4 { font-size: $text-base; font-weight: $weight-bold; }
 
-a { color: $color-primary; font-weight: $weight-semibold; }
+a { color: $color-primary; font-weight: $weight-semibold; text-decoration: none; }
 small { font-size: $text-xs; }
 img, svg { display: block; }
 
