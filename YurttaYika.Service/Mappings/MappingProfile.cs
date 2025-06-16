@@ -53,7 +53,16 @@ namespace YurttaYika.Service.Mappings
 
             CreateMap<LaundryRoom, LaundryRoomResponseDto>();
             CreateMap<LaundryRoomClosure, LaundryRoomClosureResponseDto>();
-            CreateMap<Machine, MachineResponseDto>();
+            CreateMap<Machine, MachineResponseDto>()
+                .ForMember(dto => dto.Name, options => options.MapFrom(machine => MachineNameFormatter.Format(machine.Code, machine.Type)))
+                .ForMember(dto => dto.LaundryRoomName, options => options.MapFrom(machine => machine.LaundryRoom!.Name));
+            CreateMap<MachineFault, MachineFaultResponseDto>()
+                .ForMember(dto => dto.MachineName, options => options.MapFrom(fault => MachineNameFormatter.Format(fault.Machine!.Code, fault.Machine.Type)))
+                .ForMember(dto => dto.MachineType, options => options.MapFrom(fault => fault.Machine!.Type))
+                .ForMember(dto => dto.LaundryRoomName, options => options.MapFrom(fault => fault.Machine!.LaundryRoom!.Name))
+                .ForMember(dto => dto.ReporterName, options => options.MapFrom(fault => $"{fault.ReportedBy!.FirstName} {fault.ReportedBy.LastName}"))
+                .ForMember(dto => dto.CreatedAt, options => options.MapFrom(fault => TurkeyTimeConverter.FromUtc(fault.CreatedAt)))
+                .ForMember(dto => dto.ResolvedAt, options => options.MapFrom(fault => TurkeyTimeConverter.FromUtc(fault.ResolvedAt)));
             CreateMap<LayoutItem, LayoutItemResponseDto>();
             CreateMap<Appointment, AppointmentResponseDto>()
                 .ForMember(dto => dto.StartsAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.StartsAt)))
@@ -70,6 +79,8 @@ namespace YurttaYika.Service.Mappings
                 .ForMember(dto => dto.FirstName, options => options.MapFrom(appointment => appointment.User!.FirstName))
                 .ForMember(dto => dto.LastName, options => options.MapFrom(appointment => appointment.User!.LastName))
                 .ForMember(dto => dto.Email, options => options.MapFrom(appointment => appointment.User!.Email))
+                .ForMember(dto => dto.RoomNumber, options => options.MapFrom(appointment => appointment.User!.Membership!.RoomNumber))
+                .ForMember(dto => dto.CheckedInAt, options => options.MapFrom(appointment => TurkeyTimeConverter.FromUtc(appointment.CheckedInAt)))
                 .ForMember(dto => dto.TicketCode, options => options.MapFrom(appointment => TicketCodeGenerator.Format(appointment.TicketCode)));
 
             CreateMap<User, UserResponseDto>()

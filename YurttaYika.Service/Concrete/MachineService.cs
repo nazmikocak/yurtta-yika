@@ -32,6 +32,21 @@ namespace YurttaYika.Service.Concrete
 
 
         /// <inheritdoc />
+        public async Task<List<MachineResponseDto>> GetAllAsync(Guid userId, CancellationToken ct = default)
+        {
+            var staff = await _repository.User.GetByIdAsync(userId, ct);
+            var dormitory = staff?.Membership is { Status: MembershipStatus.Approved } ? staff.Membership.Dormitory : null;
+            if (dormitory is null)
+            {
+                throw new NotFoundException("Bağlı olduğunuz yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
+            }
+
+            var machines = await _repository.Machine.GetAllByDormitoryIdAsync(dormitory.Id, ct) ?? [];
+            return _mapper.Map<List<MachineResponseDto>>(machines);
+        }
+
+
+        /// <inheritdoc />
         public async Task<MachineResponseDto> UpdateAsync(Guid userId, Guid id, UpdateMachineRequestDto request, bool cancelAppointments, CancellationToken ct = default)
         {
             var manager = await _repository.User.GetByIdAsync(userId, ct);

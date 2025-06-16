@@ -4,7 +4,7 @@ using YurttaYika.Entity.DTOs.Responses;
 namespace YurttaYika.Service.Abstract
 {
     /// <summary>
-    /// The bookings and tickets of the signed-in student.
+    /// The bookings and tickets of a student, and the bookings the staff of a dormitory sees and lets in.
     /// </summary>
     public interface IAppointmentService
     {
@@ -52,5 +52,37 @@ namespace YurttaYika.Service.Abstract
         /// Cancels a booking before its cancel limit and confirms it by e-mail.
         /// </summary>
         Task CancelAsync(Guid userId, Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Returns a filtered page of the bookings of the dormitory the staff member works in.
+        /// </summary>
+        Task<PaginationResponseDto<AppointmentResponseDto>> GetAllByDormitoryAsync(Guid userId, DormitoryAppointmentFilterRequestDto request, CancellationToken ct = default);
+
+        /// <summary>
+        /// Returns a booking of the dormitory the staff member works in.
+        /// </summary>
+        Task<AppointmentResponseDto> GetByIdAsync(Guid userId, Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Finds the ticket of a scanned or typed code and tells whether it opens the door now.
+        /// </summary>
+        /// <remarks>Nothing changes. A ticket of another dormitory is reported as not found.</remarks>
+        Task<CheckTicketResponseDto> CheckTicketAsync(Guid userId, CheckTicketRequestDto request, CancellationToken ct = default);
+
+        /// <summary>
+        /// Lets the student of a booking in; a ticket is accepted once and only in its check-in window.
+        /// </summary>
+        Task<AppointmentResponseDto> CheckInAsync(Guid userId, Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Cancels an open booking for the dormitory, also after the cancel limit, and tells the student by e-mail.
+        /// </summary>
+        Task CancelByDormitoryAsync(Guid userId, Guid id, CancellationToken ct = default);
+
+        /// <summary>
+        /// Stores the missed and the completed bookings whose time has passed.
+        /// </summary>
+        /// <remarks>Lists show the right status without it; this only brings the table up to date.</remarks>
+        Task UpdateFinishedAsync(CancellationToken ct = default);
     }
 }

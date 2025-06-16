@@ -15,6 +15,7 @@ namespace YurttaYika.Service.Concrete
             ILaundryRoomService laundryRoomService,
             ILaundryRoomClosureService laundryRoomClosureService,
             IMachineService machineService,
+            IMachineFaultService machineFaultService,
             IUserService userService)
         {
             Appointment = appointmentService;
@@ -27,6 +28,7 @@ namespace YurttaYika.Service.Concrete
             LaundryRoom = laundryRoomService;
             LaundryRoomClosure = laundryRoomClosureService;
             Machine = machineService;
+            MachineFault = machineFaultService;
             User = userService;
         }
 
@@ -41,6 +43,7 @@ namespace YurttaYika.Service.Concrete
         public ILaundryRoomService LaundryRoom { get; }
         public ILaundryRoomClosureService LaundryRoomClosure { get; }
         public IMachineService Machine { get; }
+        public IMachineFaultService MachineFault { get; }
         public IUserService User { get; }
     }
 }

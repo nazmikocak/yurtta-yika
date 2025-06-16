@@ -448,5 +448,212 @@ namespace YurttaYika.Service.Concrete
                 throw new BadGatewayException("Randevunuz iptal edildi ancak bilgilendirme e-postası gönderilemedi.", ErrorCodes.EmailNotSent);
             }
         }
+
+
+        /// <inheritdoc />
+        public async Task<PaginationResponseDto<AppointmentResponseDto>> GetAllByDormitoryAsync(Guid userId, DormitoryAppointmentFilterRequestDto request, CancellationToken ct = default)
+        {
+            var staff = await _repository.User.GetByIdAsync(userId, ct);
+            var dormitory = staff?.Membership is { Status: MembershipStatus.Approved } ? staff.Membership.Dormitory : null;
+            if (dormitory is null)
+            {
+                throw new NotFoundException("Bağlı olduğunuz yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
+            }
+
+            var today = DateOnly.FromDateTime(TurkeyTimeConverter.FromUtc(DateTime.UtcNow));
+            var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+            (DateOnly? dateFrom, DateOnly? dateTo) = request.Period switch
+            {
+                AppointmentPeriod.Today => (today, today),
+                AppointmentPeriod.Tomorrow => (today.AddDays(1), today.AddDays(1)),
+                AppointmentPeriod.ThisWeek => (monday, monday.AddDays(6)),
+                _ => ((DateOnly?)null, (DateOnly?)null)
+            };
+            var search = request.Search?.Trim();
+            var appointments = await _repository.Appointment.GetAllByDormitoryIdAsync(
+                dormitory.Id, search, request.LaundryRoomId, dateFrom, dateTo, request.Status,
+                request.Sort, request.Direction, request.Page, request.PageSize, ct) ?? [];
+            var totalCount = await _repository.Appointment.GetCountByDormitoryIdAsync(dormitory.Id, search, request.LaundryRoomId, dateFrom, dateTo, request.Status, ct);
+
+            return new PaginationResponseDto<AppointmentResponseDto>
+            {
+                Items = _mapper.Map<List<AppointmentResponseDto>>(appointments),
+                Pagination = new ApiPaginationDto { Page = request.Page, PageSize = request.PageSize, TotalCount = totalCount }
+            };
+        }
+
+
+        /// <inheritdoc />
+        public async Task<AppointmentResponseDto> GetByIdAsync(Guid userId, Guid id, CancellationToken ct = default)
+        {
+            var staff = await _repository.User.GetByIdAsync(userId, ct);
+            var dormitory = staff?.Membership is { Status: MembershipStatus.Approved } ? staff.Membership.Dormitory : null;
+            if (dormitory is null)
+            {
+                throw new NotFoundException("Bağlı olduğunuz yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
+            }
+
+            var appointment = await _repository.Appointment.GetByIdAsync(id, ct);
+            if (appointment is null || !appointment.Machine!.LaundryRoom!.DormitoryId.Equals(dormitory.Id))
+            {
+                throw new NotFoundException("Randevu bulunamadı.", ErrorCodes.AppointmentNotFound);
+            }
+
+            return _mapper.Map<AppointmentResponseDto>(appointment);
+        }
+
+
+        /// <inheritdoc />
+        public async Task<CheckTicketResponseDto> CheckTicketAsync(Guid userId, CheckTicketRequestDto request, CancellationToken ct = default)
+        {
+            var staff = await _repository.User.GetByIdAsync(userId, ct);
+            var dormitory = staff?.Membership is { Status: MembershipStatus.Approved } ? staff.Membership.Dormitory : null;
+            if (dormitory is null)
+            {
+                throw new NotFoundException("Bağlı olduğunuz yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
+            }
+
+            // A QR code holds the long key, and a person types the short code, with or without its space.
+            var ticket = request.Ticket.Replace(" ", string.Empty);
+            var appointment = ticket.Length.Equals(TicketCodeGenerator.Length)
+                ? await _repository.Appointment.GetByTicketCodeAsync(ticket.ToUpperInvariant(), ct)
+                : await _repository.Appointment.GetByTicketKeyAsync(ticket, ct);
+            if (appointment is null || !appointment.Machine!.LaundryRoom!.DormitoryId.Equals(dormitory.Id))
+            {
+                throw new NotFoundException("Yurdunuza ait böyle bir bilet bulunamadı. Kodu kontrol edin.", ErrorCodes.TicketNotFound);
+            }
+
+            return new CheckTicketResponseDto
+            {
+                State = appointment.Status switch
+                {
+                    AppointmentStatus.Cancelled => TicketState.Cancelled,
+                    AppointmentStatus.CheckedIn or AppointmentStatus.Completed => TicketState.AlreadyCheckedIn,
+                    AppointmentStatus.NoShow => TicketState.Expired,
+                    _ => appointment.CheckInOpensAt > DateTime.UtcNow ? TicketState.TooEarly : TicketState.Valid
+                },
+                Appointment = _mapper.Map<AppointmentResponseDto>(appointment)
+            };
+        }
+
+
+        /// <inheritdoc />
+        public async Task<AppointmentResponseDto> CheckInAsync(Guid userId, Guid id, CancellationToken ct = default)
+        {
+            var staff = await _repository.User.GetByIdAsync(userId, ct);
+            var dormitory = staff?.Membership is { Status: MembershipStatus.Approved } ? staff.Membership.Dormitory : null;
+            if (dormitory is null)
+            {
+                throw new NotFoundException("Bağlı olduğunuz yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
+            }
+
+            var appointment = await _repository.Appointment.GetByIdAsync(id, ct);
+            if (appointment is null || !appointment.Machine!.LaundryRoom!.DormitoryId.Equals(dormitory.Id))
+            {
+                throw new NotFoundException("Randevu bulunamadı.", ErrorCodes.AppointmentNotFound);
+            }
+
+            appointment.CheckedInById = userId;
+
+            await _unitOfWork.BeginAsync(ct);
+            try
+            {
+                var checkedIn = await _repository.Appointment.CheckInAsync(appointment, _unitOfWork, ct)
+                    ?? throw new NotFoundException("Randevu bulunamadı.", ErrorCodes.AppointmentNotFound);
+                appointment.Status = checkedIn.Status;
+                appointment.CheckedInAt = checkedIn.CheckedInAt;
+
+                await _unitOfWork.CommitAsync(ct);
+            }
+            catch (SqlException ex) when (ex.Number.Equals(51000) && ex.Message.Contains("chk_appointments_not_cancelled"))
+            {
+                await _unitOfWork.RollbackAsync(ct);
+                throw new ConflictException("Bu randevu iptal edilmiş.", ErrorCodes.TicketCancelled);
+            }
+            catch (SqlException ex) when (ex.Number.Equals(51000) && ex.Message.Contains("chk_appointments_checked_in_once"))
+            {
+                await _unitOfWork.RollbackAsync(ct);
+                throw new ConflictException("Bu bilet daha önce okutulmuş.", ErrorCodes.TicketAlreadyUsed);
+            }
+            catch (SqlException ex) when (ex.Number.Equals(51000) && ex.Message.Contains("chk_appointments_check_in_opens_at"))
+            {
+                await _unitOfWork.RollbackAsync(ct);
+                throw new ConflictException("Bu biletin giriş saati henüz gelmedi.", ErrorCodes.CheckInNotOpen);
+            }
+            catch (SqlException ex) when (ex.Number.Equals(51000) && ex.Message.Contains("chk_appointments_check_in_closes_at"))
+            {
+                await _unitOfWork.RollbackAsync(ct);
+                throw new ConflictException("Bu biletin giriş süresi doldu.", ErrorCodes.CheckInClosed);
+            }
+            catch
+            {
+                await _unitOfWork.RollbackAsync(ct);
+                throw;
+            }
+
+            return _mapper.Map<AppointmentResponseDto>(appointment);
+        }
+
+
+        /// <inheritdoc />
+        public async Task CancelByDormitoryAsync(Guid userId, Guid id, CancellationToken ct = default)
+        {
+            var manager = await _repository.User.GetByIdAsync(userId, ct);
+            var dormitory = manager?.Membership is { Status: MembershipStatus.Approved } ? manager.Membership.Dormitory : null;
+            if (dormitory is null)
+            {
+                throw new NotFoundException("Yöneticisi olduğunuz yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
+            }
+
+            var appointment = await _repository.Appointment.GetByIdAsync(id, ct);
+            if (appointment is null || !appointment.Machine!.LaundryRoom!.DormitoryId.Equals(dormitory.Id))
+            {
+                throw new NotFoundException("Randevu bulunamadı.", ErrorCodes.AppointmentNotFound);
+            }
+
+            appointment.Status = AppointmentStatus.Cancelled;
+            appointment.CancelledById = userId;
+            appointment.CancellationReason = CancellationReason.ByManager;
+
+            await _unitOfWork.BeginAsync(ct);
+            try
+            {
+                var cancelled = await _repository.Appointment.BulkUpdateAsync([appointment], _unitOfWork, ct);
+                if (cancelled.Count.Equals(0))
+                {
+                    throw new ConflictException("Bu randevu daha önce iptal edilmiş, kullanılmış veya sona ermiş.", ErrorCodes.AppointmentNotOpen);
+                }
+
+                await _unitOfWork.CommitAsync(ct);
+            }
+            catch
+            {
+                await _unitOfWork.RollbackAsync(ct);
+                throw;
+            }
+
+            var unsentCount = await _mailClient.SendAppointmentsCancelledAsync([_mapper.Map<AppointmentResponseDto>(appointment)], CancellationReason.ByManager);
+            if (unsentCount > 0)
+            {
+                throw new BadGatewayException("Randevu iptal edildi ancak öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
+            }
+        }
+
+
+        /// <inheritdoc />
+        public async Task UpdateFinishedAsync(CancellationToken ct = default)
+        {
+            await _unitOfWork.BeginAsync(ct);
+            try
+            {
+                await _repository.Appointment.UpdateFinishedAsync(_unitOfWork, ct);
+                await _unitOfWork.CommitAsync(ct);
+            }
+            catch
+            {
+                await _unitOfWork.RollbackAsync(ct);
+                throw;
+            }
+        }
     }
 }

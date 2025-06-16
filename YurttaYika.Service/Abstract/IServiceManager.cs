@@ -15,6 +15,7 @@ namespace YurttaYika.Service.Abstract
         ILaundryRoomService LaundryRoom { get; }
         ILaundryRoomClosureService LaundryRoomClosure { get; }
         IMachineService Machine { get; }
+        IMachineFaultService MachineFault { get; }
         IUserService User { get; }
     }
 }

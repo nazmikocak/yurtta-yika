@@ -52,6 +52,9 @@ namespace YurttaYika.Service.Exceptions
         public const string ClosureDateInUse = "YY-3013";
         public const string ClosureNotFound = "YY-3014";
         public const string ClosureInPast = "YY-3015";
+        public const string FaultNotFound = "YY-3016";
+        public const string FaultAlreadyOpen = "YY-3017";
+        public const string FaultAlreadyResolved = "YY-3018";
 
         public const string AppointmentNotFound = "YY-4001";
         public const string BookingBlocked = "YY-4002";
@@ -62,5 +65,10 @@ namespace YurttaYika.Service.Exceptions
         public const string CancelDeadlinePassed = "YY-4007";
         public const string AppointmentNotOpen = "YY-4008";
         public const string NotApprovedStudent = "YY-4009";
+        public const string TicketNotFound = "YY-4010";
+        public const string TicketCancelled = "YY-4011";
+        public const string TicketAlreadyUsed = "YY-4012";
+        public const string CheckInNotOpen = "YY-4013";
+        public const string CheckInClosed = "YY-4014";
     }
 }

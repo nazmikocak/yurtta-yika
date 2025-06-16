@@ -7,9 +7,10 @@ namespace YurttaYika.Service.Utilities
     /// </summary>
     public static class TicketCodeGenerator
     {
+        public const int Length = 8;
+
         // Without the characters that look alike: 0 and O, 1, I and L.
         private const string Characters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-        private const int Length = 8;
 
 
         public static string Generate()

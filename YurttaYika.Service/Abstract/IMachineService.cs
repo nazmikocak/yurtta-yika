@@ -9,6 +9,11 @@ namespace YurttaYika.Service.Abstract
     public interface IMachineService
     {
         /// <summary>
+        /// Returns the machines of the dormitory the staff member works in, room by room.
+        /// </summary>
+        Task<List<MachineResponseDto>> GetAllAsync(Guid userId, CancellationToken ct = default);
+
+        /// <summary>
         /// Updates the details of a machine; its place is changed in the drawing.
         /// </summary>
         /// <remarks>
