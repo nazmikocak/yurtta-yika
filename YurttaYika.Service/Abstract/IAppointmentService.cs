@@ -78,11 +78,5 @@ namespace YurttaYika.Service.Abstract
         /// Cancels an open booking for the dormitory, also after the cancel limit, and tells the student by e-mail.
         /// </summary>
         Task CancelByDormitoryAsync(Guid userId, Guid id, CancellationToken ct = default);
-
-        /// <summary>
-        /// Stores the missed and the completed bookings whose time has passed.
-        /// </summary>
-        /// <remarks>Lists show the right status without it; this only brings the table up to date.</remarks>
-        Task UpdateFinishedAsync(CancellationToken ct = default);
     }
 }

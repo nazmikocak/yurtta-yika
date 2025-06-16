@@ -21,7 +21,6 @@ using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Concrete;
 using YurttaYika.Service.Exceptions;
 using YurttaYika.Service.Mappings;
-using YurttaYika.Web.BackgroundServices;
 using YurttaYika.Web.Handlers;
 using YurttaYika.Web.Utilities;
 
@@ -215,12 +214,6 @@ namespace YurttaYika.Web.Extensions
         public static void ConfigureServiceManager(this IServiceCollection services)
         {
             services.AddScoped<IServiceManager, ServiceManager>();
-        }
-
-
-        public static void RegisterBackgroundServices(this IServiceCollection services)
-        {
-            services.AddHostedService<FinishedAppointmentBackgroundService>();
         }
 
 

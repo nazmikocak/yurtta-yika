@@ -64,11 +64,6 @@ namespace YurttaYika.Repository.Abstract
         Task<Appointment?> CheckInAsync(Appointment appointment, IUnitOfWork unitOfWork, CancellationToken ct = default);
 
         /// <summary>
-        /// Stores the missed and the completed bookings whose time has passed and returns how many they were.
-        /// </summary>
-        Task<int> UpdateFinishedAsync(IUnitOfWork unitOfWork, CancellationToken ct = default);
-
-        /// <summary>
         /// Cancels a booking; returns <c>null</c> when it is not open any more.
         /// </summary>
         Task<Appointment?> CancelAsync(Appointment appointment, IUnitOfWork unitOfWork, CancellationToken ct = default);

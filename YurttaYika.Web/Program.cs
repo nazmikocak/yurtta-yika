@@ -18,7 +18,6 @@ builder.Services.ConfigureServiceManager();
 builder.Services.RegisterRepositories();
 builder.Services.RegisterServices();
 builder.Services.RegisterInfrastructures();
-builder.Services.RegisterBackgroundServices();
 
 var app = builder.Build();
 

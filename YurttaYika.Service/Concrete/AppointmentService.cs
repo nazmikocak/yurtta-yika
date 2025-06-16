@@ -638,22 +638,5 @@ namespace YurttaYika.Service.Concrete
                 throw new BadGatewayException("Randevu iptal edildi ancak öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
             }
         }
-
-
-        /// <inheritdoc />
-        public async Task UpdateFinishedAsync(CancellationToken ct = default)
-        {
-            await _unitOfWork.BeginAsync(ct);
-            try
-            {
-                await _repository.Appointment.UpdateFinishedAsync(_unitOfWork, ct);
-                await _unitOfWork.CommitAsync(ct);
-            }
-            catch
-            {
-                await _unitOfWork.RollbackAsync(ct);
-                throw;
-            }
-        }
     }
 }

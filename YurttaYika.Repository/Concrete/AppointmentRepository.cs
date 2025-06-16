@@ -218,18 +218,6 @@ namespace YurttaYika.Repository.Concrete
 
 
         /// <inheritdoc />
-        public async Task<int> UpdateFinishedAsync(IUnitOfWork unitOfWork, CancellationToken ct = default)
-        {
-            await using var command = new SqlCommand("usp_update_finished_appointments", unitOfWork.Connection, unitOfWork.Transaction)
-            {
-                CommandType = CommandType.StoredProcedure
-            };
-
-            return (int)(await command.ExecuteScalarAsync(ct))!;
-        }
-
-
-        /// <inheritdoc />
         public async Task<Appointment?> CancelAsync(Appointment appointment, IUnitOfWork unitOfWork, CancellationToken ct = default)
         {
             await using var command = new SqlCommand("usp_cancel_appointment", unitOfWork.Connection, unitOfWork.Transaction)
