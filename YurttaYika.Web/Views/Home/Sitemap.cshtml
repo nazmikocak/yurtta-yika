@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+@inject Microsoft.Extensions.Options.IOptions<YurttaYika.Infrastructure.Settings.AppSettings> AppSettings
+@{
+    Layout = null;
+    string[] pages = ["", "/proje-hakkinda", "/iletisim", "/aydinlatma-metni", "/kullanim-kosullari", "/cerezler"];
+}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+@foreach (var page in pages)
+{
+    <url><loc>@(AppSettings.Value.BaseUrl)@(page.Length is 0 ? "/" : page)</loc></url>
+}
+</urlset>

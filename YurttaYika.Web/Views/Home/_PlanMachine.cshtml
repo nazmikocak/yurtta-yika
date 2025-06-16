@@ -1,0 +1,6 @@
+@model (string Code, bool IsBusy, bool IsSelected)
+@{
+    var isDryer = Model.Code.StartsWith('K');
+    var name = $"{(isDryer ? "Kurutma" : "Yıkama")} {Model.Code[1..]}";
+}
+<button type="button" class="sample-plan__machine @(isDryer ? "sample-plan__machine--drying" : null)" data-name="@name" aria-label="@name@(Model.IsBusy ? ", dolu" : null)" aria-pressed="@(Model.IsSelected ? "true" : "false")" disabled="@Model.IsBusy"><app-icon name="@(isDryer ? "dryer" : "washer")" />@Model.Code</button>

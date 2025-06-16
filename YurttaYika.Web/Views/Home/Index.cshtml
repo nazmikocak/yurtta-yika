@@ -1,0 +1,210 @@
+@{
+    Layout = "_LayoutPublic";
+    ViewData["Title"] = "Yurt Çamaşırhanesi Randevu Sistemi";
+    (string Question, string Answer)[] questions =
+    [
+        ("Kimler kullanabilir?", "Yurdu sisteme kayıtlı olan öğrenciler. Kayıt olurken yurdunuzu ve odanızı seçersiniz, yurt yönetimi onaylayınca randevu alabilirsiniz."),
+        ("Ücretli mi?", "Hayır. Yurtta Yıka ticari amacı olmayan bir projedir, sizden ücret istenmez. Makinelerin kullanımıyla ilgili kuralları yurdunuz belirler."),
+        ("Randevumu iptal edebilir miyim?", "Evet. Yurdunuzun belirlediği süreye kadar Biletlerim sayfasından iptal edebilirsiniz."),
+        ("Randevuma gelmezsem ne olur?", "Randevunuz Gelinmedi olarak görünür. Yurdunuzun belirlediği sayıya ulaşırsanız bir süre yeni randevu alamazsınız."),
+        ("Telefonumun şarjı biterse nasıl girerim?", "Biletinizin altındaki sekiz haneli kodu görevliye söylemeniz yeterlidir. Kod, size gönderilen e-postada da yazar."),
+        ("T.C. kimlik numaram neden isteniyor?", "Yurtta kaldığınızı doğrulamak için. Numaranın kendisi saklanmaz; geri çevrilemeyen özeti ve son iki hanesi tutulur.")
+    ];
+}
+@section Description {
+    <meta name="description" property="og:description" content="Yurt çamaşırhanesinde boş makineyi telefonunuzdan görün, saatinizi ayırtın ve QR kodlu biletinizle girin. Ücretsiz ve reklamsız.">
+}
+<partial name="_MachineSymbol" />
+<section class="hero">
+    <div class="public__inner hero__inner">
+        <div class="hero__text">
+            <h1>Yurt Çamaşırhanesinde Sıra Beklemeyin</h1>
+            <p>Boş makineyi telefonunuzdan görün, size uyan saati seçin, biletinizi okutup çamaşırınızı yıkayın.</p>
+            <div class="hero__actions">
+                <app-button href="/kayit">Ücretsiz Kayıt Ol</app-button>
+                <a class="hero__how" href="#nasil-calisir"><b aria-hidden="true">3</b><span>Nasıl Çalışır?<small>Üç adımda görün</small></span></a>
+            </div>
+            <ul class="foam">
+                <li><app-icon name="phone" />Her Telefonda<br>Çalışır</li>
+                <li><app-icon name="wallet" />Ücretsiz</li>
+                <li><app-icon name="no-ads" />Reklamsız</li>
+            </ul>
+        </div>
+        <div class="hero__scene">
+            <i class="bubble bubble--1"></i><i class="bubble bubble--2"></i><i class="bubble bubble--3"></i><i class="bubble bubble--4"></i>
+            <svg class="hero__machine" viewBox="0 0 400 480" role="img" aria-label="İçinde su ve çamaşır dönen çamaşır makinesi"><use href="#machine" /></svg>
+            <div class="hero__float hero__free"><span class="icon-tile tone-success"><app-icon name="washer" /></span><span><b>Yıkama 3 Boş</b>14.00 - 15.00</span></div>
+            <div class="hero__float hero__ticket">
+                <div class="hero__ticket-top"><img src="~/img/logo-white.svg" alt=""></div>
+                <div class="hero__ticket-body"><b>14.00 - 15.00</b><span>Yıkama 3, Zemin Kat</span><hr><img src="~/img/sample-qr.svg" alt="Örnek QR kod"><strong>K7M4 92XP</strong></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="landing__section" id="nasil-calisir">
+    <div class="public__inner">
+        <div class="landing__head"><h2>Üç Adımda Çamaşırınız Hazır</h2><p>Aşağıdaki örnekleri deneyebilirsiniz.</p></div>
+        <ol class="landing-steps">
+            <li class="card">
+                <div class="landing-steps__picture">
+                    <div class="sample-slots" data-sample>
+                        <button type="button" aria-pressed="false" disabled aria-label="10.00, dolu">10.00</button>
+                        <button type="button" aria-pressed="false">11.00</button>
+                        <button type="button" aria-pressed="false" disabled aria-label="12.00, dolu">12.00</button>
+                        <button type="button" aria-pressed="false">13.00</button>
+                        <button type="button" aria-pressed="true">14.00</button>
+                        <button type="button" aria-pressed="false">15.00</button>
+                        <button type="button" aria-pressed="false" disabled aria-label="16.00, dolu">16.00</button>
+                        <button type="button" aria-pressed="false">17.00</button>
+                        <button type="button" aria-pressed="false">18.00</button>
+                    </div>
+                </div>
+                <h3><span>1.</span> Saatinizi Seçin</h3>
+                <p>Dolu saatler kapalı görünür. Günü ve size uyan aralığı seçersiniz.</p>
+            </li>
+            <li class="card">
+                <div class="landing-steps__picture">
+                    <div class="sample-plan" data-sample>
+                        <partial name="_PlanMachine" model="@("Y1", true, false)" />
+                        <partial name="_PlanMachine" model="@("Y2", false, false)" />
+                        <partial name="_PlanMachine" model="@("Y3", false, true)" />
+                        <partial name="_PlanMachine" model="@("Y4", false, false)" />
+                        <span class="sample-plan__table">Masa</span>
+                        <partial name="_PlanMachine" model="@("K1", false, false)" />
+                        <partial name="_PlanMachine" model="@("K2", true, false)" />
+                    </div>
+                </div>
+                <h3><span>2.</span> Makinenizi Seçin</h3>
+                <p>Çamaşırhanenin krokisinde boş makinelerden birine dokunursunuz.</p>
+            </li>
+            <li class="card">
+                <div class="landing-steps__picture">
+                    <div class="sample-scan"><img src="~/img/sample-qr.svg" alt="Örnek QR kod"><span><app-icon name="check" />Bilet Geçerli</span></div>
+                </div>
+                <h3><span>3.</span> Biletinizi Okutun</h3>
+                <p>Girişte QR kodunuzu gösterirsiniz. Kamera okumazsa altındaki kod yeterlidir.</p>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<section class="landing__section landing__section--glow" id="ozellikler">
+    <div class="public__inner">
+        <div class="landing__head"><h2>Çamaşırhanenizi Gitmeden Görün</h2><p>Hangi makine boş, hangisi arızalı, kapı nerede; hepsi yurdunuzun gerçek yerleşiminde.</p></div>
+        <div class="features">
+            <article class="card features__plan">
+                <div><h3>Gerçek Yerleşim</h3><p id="picked-machine" aria-live="polite">Bir makineye dokunun.</p></div>
+                <div class="sample-plan sample-plan--large" data-sample="picked-machine">
+                    <partial name="_PlanMachine" model="@("Y1", true, false)" />
+                    <partial name="_PlanMachine" model="@("Y2", false, false)" />
+                    <partial name="_PlanMachine" model="@("Y3", false, false)" />
+                    <partial name="_PlanMachine" model="@("Y4", false, false)" />
+                    <partial name="_PlanMachine" model="@("Y5", true, false)" />
+                    <partial name="_PlanMachine" model="@("Y6", false, false)" />
+                    <partial name="_PlanMachine" model="@("K1", false, false)" />
+                    <span class="sample-plan__table">Masa</span>
+                    <span class="sample-plan__table">Masa</span>
+                    <partial name="_PlanMachine" model="@("K2", false, false)" />
+                    <partial name="_PlanMachine" model="@("K3", false, false)" />
+                    <partial name="_PlanMachine" model="@("K4", true, false)" />
+                    <partial name="_PlanMachine" model="@("K5", false, false)" />
+                    <partial name="_PlanMachine" model="@("Y7", false, false)" />
+                    <partial name="_PlanMachine" model="@("Y8", true, false)" />
+                    <partial name="_PlanMachine" model="@("Y9", false, false)" />
+                </div>
+                <ul class="legend"><li class="tone-primary">Yıkama</li><li class="tone-orange">Kurutma</li><li class="legend__busy">Dolu</li></ul>
+            </article>
+            <article class="card">
+                <span class="icon-tile tone-orange"><app-icon name="dryer" /></span>
+                <h3>Yıkama ve Kurutma Birlikte</h3>
+                <p>Yıkama bitince boş olan ilk kurutma saati önerilir.</p>
+                <div class="features__pair">
+                    <app-avatar icon="washer" name="Yıkama 3" detail="14.00 - 15.00" />
+                    <app-avatar icon="dryer" tone="Orange" name="Kurutma 1" detail="15.00 - 16.00" />
+                </div>
+            </article>
+            <article class="card"><span class="icon-tile tone-primary"><app-icon name="mail" /></span><h3>Biletiniz E-postanızda</h3><p>Randevu alınınca biletiniz QR koduyla birlikte size de gönderilir.</p></article>
+            <article class="card"><span class="icon-tile tone-teal"><app-icon name="calendar" /></span><h3>Plan Değişirse İptal</h3><p>Birkaç dokunuşla iptal edersiniz, makine başka bir öğrenciye açılır.</p></article>
+            <article class="card"><span class="icon-tile tone-warning"><app-icon name="lock" /></span><h3>Kimlik Numaranız Saklanmaz</h3><p>Yalnızca geri çevrilemeyen bir özeti ve son iki hanesi tutulur.</p></article>
+        </div>
+    </div>
+</section>
+
+<section class="landing__section" id="yurtlar">
+    <div class="public__inner">
+        <div class="for-dormitories">
+            <div class="for-dormitories__stage">
+                <div class="for-dormitories__list">
+                    <div class="row row--between"><h3>Bugünün Randevuları</h3><app-badge tone="Primary">3 Kayıt</app-badge></div>
+                    <div>
+                        <div class="list-item"><app-avatar name="Elif Demir" detail="14.00, Yıkama 3" /><app-badge tone="Success">Giriş Yapıldı</app-badge></div>
+                        <div class="list-item"><app-avatar name="Can Yıldız" detail="14.30, Kurutma 1" /><app-badge tone="Warning">Bekleniyor</app-badge></div>
+                        <div class="list-item"><app-avatar name="Mert Kaya" detail="13.00, Yıkama 1" /><app-badge tone="Danger">Gelinmedi</app-badge></div>
+                    </div>
+                </div>
+            </div>
+            <div class="for-dormitories__text">
+                <h2>Yurt Yönetimi İçin de Kolay</h2>
+                <p>Defter, liste ve sıra tartışması olmadan bütün çamaşırhaneler tek ekranda.</p>
+                <ul>
+                    <li><app-icon name="check" />Yerleşimi sürükleyip bırakarak kendiniz çizersiniz.</li>
+                    <li><app-icon name="check" />Çalışma saatlerini, kapalı günleri ve günlük hakkı siz belirlersiniz.</li>
+                    <li><app-icon name="check" />Görevliler bileti telefon veya bilgisayar kamerasıyla doğrular.</li>
+                    <li><app-icon name="check" />Arızalı makine tek dokunuşla randevuya kapanır.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="join">
+            <div class="join__text">
+                <h3>Yurdunuz Listede Yok mu?</h3>
+                <p>Öğrenci veya yurt çalışanı olun, yurdunuzun adını bize yazmanız yeterli. Kurulum ücretsizdir.</p>
+                <app-button href="/iletisim?konu=yurt">Yurdumu Ekletmek İstiyorum</app-button>
+            </div>
+            <ol>
+                <li><span class="icon-tile tone-primary"><app-icon name="send" /></span><b>Formu Gönderin</b><small>Yurdun adı ve ili yeterli.</small></li>
+                <li><span class="icon-tile tone-teal"><app-icon name="mail" /></span><b>Size Yazalım</b><small>Yurt yönetimiyle görüşüp hesabı açarız.</small></li>
+                <li><span class="icon-tile tone-orange"><app-icon name="washer" /></span><b>Randevular Başlasın</b><small>Çamaşırhane çizilir, öğrenciler kayıt olur.</small></li>
+            </ol>
+        </div>
+    </div>
+</section>
+
+<section class="landing__section landing__section--glow" id="sik-sorulanlar">
+    <div class="public__inner">
+        <div class="landing__head"><h2>Sık Sorulan Sorular</h2></div>
+        <div class="questions">
+            @for (var index = 0; index < questions.Length; index++)
+            {
+                <details class="card" name="questions" open="@(index is 0)">
+                    <summary>@questions[index].Question<app-icon name="plus" /></summary>
+                    <p>@questions[index].Answer</p>
+                </details>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="landing-end">
+    <div class="public__inner landing-end__inner">
+        <div class="landing-end__text">
+            <h2>Bir Sonraki Çamaşırınız Randevulu Olsun</h2>
+            <p>Hesabınızı açın, yurdunuzu seçin. Yurt yönetiminiz onayladığında randevu alabilirsiniz.</p>
+            <app-button href="/kayit">Kayıt Ol</app-button>
+        </div>
+        <div class="landing-end__room" aria-hidden="true">
+            <i class="bubble bubble--5"></i><i class="bubble bubble--6"></i>
+            <div>
+                <svg class="landing-end__laundry" viewBox="0 0 160 62"><rect x="8" y="42" width="144" height="20" rx="10" fill="#2563D9"/><rect x="16" y="22" width="128" height="20" rx="10" fill="#F2B134"/><rect x="12" y="2" width="136" height="20" rx="10" fill="#fff" stroke="#D9E4F4" stroke-width="2"/><path d="M120 52h22M114 32h20M116 12h22" stroke="#1F2A3A" stroke-opacity=".18" stroke-width="3" stroke-linecap="round"/></svg>
+                <svg viewBox="14 6 372 468"><use href="#machine" width="400" height="480" /></svg>
+            </div>
+            <div>
+                <svg viewBox="14 6 372 468"><use href="#machine" width="400" height="480" /></svg>
+                <svg viewBox="14 6 372 468"><use href="#machine" width="400" height="480" /></svg>
+            </div>
+        </div>
+    </div>
+</section>
+@section Scripts {
+    <script type="module" src="~/js/pages/landing.js" asp-append-version="true"></script>
+}

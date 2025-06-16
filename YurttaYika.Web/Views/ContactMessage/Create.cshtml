@@ -1,0 +1,62 @@
+@model CreateContactMessageRequestDto
+@{
+    Layout = "_LayoutPublic";
+    ViewData["Title"] = "İletişim";
+    (ContactTopic Value, string Icon, string Name, string Hint)[] topics =
+    [
+        (ContactTopic.NewDormitory, "building", "Yurdumu Ekletmek", "Yurdunuzu tanımamız için aşağıdaki bilgiler yeterli. Yurt çalışanıysanız görevinizi de yazın."),
+        (ContactTopic.Account, "user", "Hesap Sorunu", "Hesabınızda kayıtlı olan e-posta adresini kullanın, sizi daha kolay bulalım."),
+        (ContactTopic.Bug, "bug", "Hata Bildirimi", "Hangi sayfada olduğunuzu ve ekranda ne gördüğünüzü yazın."),
+        (ContactTopic.Other, "message", "Diğer", "Aklınıza takılan her şeyi yazabilirsiniz.")
+    ];
+}
+@section Description {
+    <meta name="description" property="og:description" content="Yurtta Yıka hakkında soru sorun, hata bildirin veya yurdunuzun eklenmesini isteyin. Yanıtı e-posta adresinize göndeririz.">
+}
+<div class="text-page">
+    <div class="public__inner">
+        <h1>İletişim</h1>
+        <p class="text-page__lead">Sorunuzu veya önerinizi yazın, yanıtı e-posta adresinize gönderelim.</p>
+        <div class="contact">
+            <app-card>
+                <form id="contact-form" action="/iletisim" method="post">
+                    <fieldset class="contact__topics">
+                        <legend>Konu</legend>
+                        @foreach (var topic in topics)
+                        {
+                            <label><input type="radio" name="Topic" value="@topic.Value" data-hint="@topic.Hint" checked="@(topic.Value is ContactTopic.Other)"><span><app-icon name="@topic.Icon" />@topic.Name</span></label>
+                        }
+                    </fieldset>
+                    <p id="topic-hint">@topics[^1].Hint</p>
+                    <fieldset class="columns" id="dormitory-fields" hidden disabled>
+                        <app-input asp-for="DormitoryName" autocomplete="off" data-val-required="Yurdunuzun adını girin." />
+                        <app-input asp-for="Location" autocomplete="off" data-val-required="Yurdun ilini ve ilçesini girin." />
+                    </fieldset>
+                    <div class="columns">
+                        <app-input asp-for="FullName" autocomplete="name" />
+                        <app-input asp-for="Email" autocomplete="email" />
+                    </div>
+                    <app-input asp-for="Message" rows="5" maxlength="1000" />
+                    <div class="columns columns--keep">
+                        <app-button type="submit" icon="send" loading-text="Gönderiliyor">Gönder</app-button>
+                        <app-button variant="Secondary" icon="eraser" id="contact-clear">Temizle</app-button>
+                    </div>
+                </form>
+                <div class="contact__done stack stack--center" id="contact-done" tabindex="-1" hidden>
+                    <span class="icon-tile icon-tile--large tone-success"><app-icon name="check" /></span>
+                    <h2>Mesajınız Alındı</h2>
+                    <p>Yanıtımızı <strong id="contact-address"></strong> adresine göndereceğiz.</p>
+                    <app-button variant="Secondary" id="contact-again">Yeni Mesaj Yaz</app-button>
+                </div>
+            </app-card>
+            <aside class="contact__side">
+                <section class="card"><span class="icon-tile tone-primary"><app-icon name="mail" /></span><h2>E-posta ile Yazın</h2><p>Formu kullanmak istemezseniz:</p><a href="mailto:yurttayika@@gmail.com">yurttayika@@gmail.com</a></section>
+                <section class="card"><span class="icon-tile tone-teal"><app-icon name="user" /></span><h2>Başvurunuz Onay mı Bekliyor?</h2><p>Öğrenci başvurularını yurt yönetimi onaylar. En hızlı yanıtı yurdunuzdan alırsınız.</p></section>
+                <section class="card"><span class="icon-tile tone-warning"><app-icon name="lock" /></span><h2>Güvenliğiniz İçin</h2><p>Mesajınıza şifrenizi veya T.C. kimlik numaranızı yazmayın.</p></section>
+            </aside>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script type="module" src="~/js/pages/contact.js" asp-append-version="true"></script>
+}

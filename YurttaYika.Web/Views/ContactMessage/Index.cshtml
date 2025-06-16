@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Mesajlar";
+}
+<app-page-header title="Mesajlar" description="İletişim formundan gelen mesajları okuyun ve yanıtlayın." parent-title="Genel Bakış" parent-href="/panel"></app-page-header>
+<app-card>
+    <form id="contact-message-filters" class="filters">
+        <app-input name="search" label="Ara" type="search" placeholder="Ad, e-posta veya yurt" />
+        <app-select name="topic" label="Konu" placeholder="Tümü" items="@([new("Yurt Ekletme", "NewDormitory"), new("Hesap Sorunu", "Account"), new("Hata Bildirimi", "Bug"), new("Diğer", "Other")])" />
+        <app-select name="isRead" label="Durum" placeholder="Tümü" items="@([new("Okunmadı", "false"), new("Okundu", "true")])" />
+        <app-button type="reset" variant="Secondary">Temizle</app-button>
+    </form>
+</app-card>
+<app-data-table id="contact-message-table" title="Gelen Mesajlar" />
+
+<app-modal id="contact-message-detail" title="Mesaj" icon="message">
+    <div class="stack" data-detail></div>
+    <app-modal-footer><div class="row" data-detail-actions></div></app-modal-footer>
+</app-modal>
+@section Scripts {
+    <script type="module" src="~/js/pages/contact-messages.js" asp-append-version="true"></script>
+}

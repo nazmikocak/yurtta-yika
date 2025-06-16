@@ -1,17 +1,19 @@
 @{
+    Layout = "_LayoutPublic";
     ViewData["Title"] = "Aydınlatma Metni";
 }
-<div class="page__narrow">
-    <app-page-header title="Aydınlatma Metni" description="Kişisel verilerinizin nasıl kullanıldığı" />
-    <app-notice tone="Warning"><strong>Bu metin taslaktır.</strong> Site yayına alınmadan önce tamamlanacaktır.</app-notice>
-    <app-card>
-        <div class="stack">
-            <h2>Hangi Bilgiler Alınır?</h2>
-            <p>Ad, soyad, e-posta adresi, yurt, oda numarası ve randevu kayıtları alınır. T.C. kimlik numarası saklanmaz; yalnızca geri çevrilemeyen özeti ve son iki hanesi tutulur.</p>
-            <h2>Ne İçin Kullanılır?</h2>
-            <p>Bilgiler; hesabınızı açmak, yurtta kaldığınızı doğrulamak, çamaşırhane randevularınızı yürütmek ve size bu konularda e-posta göndermek için kullanılır.</p>
-            <h2>Kimler Görür?</h2>
-            <p>Yurt yönetiminiz ve çamaşırhane görevlileri yalnızca görevleri için gereken bilgileri görür.</p>
+@section Description {
+    <meta name="description" property="og:description" content="Yurtta Yıka hangi kişisel verileri alır, ne için kullanır ve kimler görür?">
+}
+<div class="text-page">
+    <div class="public__inner">
+        <h1>Aydınlatma Metni</h1>
+        <p class="text-page__lead">Kişisel verilerinizin nasıl kullanıldığı.</p>
+        <app-notice tone="Warning"><strong>Bu metin taslaktır.</strong> Site yayına alınmadan önce tamamlanacaktır.</app-notice><br>
+        <div class="card text-page__sections">
+            <section><h2>Hangi Bilgiler Alınır?</h2><div class="stack stack--small"><p>Ad, soyad, e-posta adresi, yurt, oda numarası ve randevu kayıtları alınır. T.C. kimlik numarası saklanmaz; yalnızca geri çevrilemeyen özeti ve son iki hanesi tutulur.</p><p>İletişim formunu kullanırsanız adınız, e-posta adresiniz ve mesajınız alınır.</p></div></section>
+            <section><h2>Ne İçin Kullanılır?</h2><div class="stack stack--small"><p>Bilgiler; hesabınızı açmak, yurtta kaldığınızı doğrulamak, çamaşırhane randevularınızı yürütmek, mesajınızı yanıtlamak ve size bu konularda e-posta göndermek için kullanılır.</p></div></section>
+            <section><h2>Kimler Görür?</h2><div class="stack stack--small"><p>Yurt yönetiminiz ve çamaşırhane görevlileri yalnızca görevleri için gereken bilgileri görür. İletişim formundan gelen mesajları yalnızca sistem yöneticisi okur.</p></div></section>
         </div>
-    </app-card>
+    </div>
 </div>

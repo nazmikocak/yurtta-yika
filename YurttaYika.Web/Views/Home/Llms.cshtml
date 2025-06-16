@@ -1,0 +1,18 @@
+@inject Microsoft.Extensions.Options.IOptions<YurttaYika.Infrastructure.Settings.AppSettings> AppSettings
+@{
+    Layout = null;
+    var baseUrl = AppSettings.Value.BaseUrl;
+}
+# Yurtta Yıka
+
+> Yurt çamaşırhaneleri için ücretsiz randevu ve bilet sistemi. Öğrenci boş makineyi krokiden seçip saatini ayırtır, QR kodlu biletiyle girer. Yurt yönetimi çamaşırhanelerini, makinelerini ve kurallarını kendisi düzenler.
+
+Kişisel bir projedir; ticari amacı ve reklamı yoktur, hiçbir resmî kurumla bağlantısı yoktur. Sitenin dili Türkçedir.
+
+## Sayfalar
+
+- [Tanıtım](@baseUrl/): Nasıl çalıştığı, özellikler ve sık sorulan sorular
+- [Proje Hakkında](@baseUrl/proje-hakkinda): Projenin amacı ve geliştiricisi
+- [İletişim](@baseUrl/iletisim): Soru, hata bildirimi ve yurt ekletme formu
+- [Aydınlatma Metni](@baseUrl/aydinlatma-metni): Alınan kişisel veriler
+- [Kullanım Koşulları](@baseUrl/kullanim-kosullari): Kullanım kuralları

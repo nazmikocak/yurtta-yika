@@ -1,0 +1,79 @@
+@inject Microsoft.Extensions.Options.IOptions<YurttaYika.Infrastructure.Settings.AppSettings> AppSettings
+@{
+    var baseUrl = AppSettings.Value.BaseUrl;
+    var isLanding = Context.Request.Path.Equals("/");
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <partial name="_Head" />
+    @await RenderSectionAsync("Description")
+    <link rel="canonical" href="@baseUrl@(Context.Request.Path)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Yurtta Yıka">
+    <meta property="og:locale" content="tr_TR">
+    <meta property="og:title" content="@ViewData["Title"]">
+    <meta property="og:url" content="@baseUrl@(Context.Request.Path)">
+    <meta property="og:image" content="@baseUrl/img/share.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Yurtta Yıka: Yurt Çamaşırhanesinde Sıra Beklemeyin">
+    <meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="public @(isLanding ? "public--landing" : null)">
+    <header class="public-header">
+        <div class="public__inner public-header__bar">
+            <a class="public-header__logo" href="~/"><img src="~/img/logo.svg" alt="Yurtta Yıka Ana Sayfa"></a>
+            <nav class="public-header__nav" aria-label="Ana Menü">
+                <a href="/#nasil-calisir">Nasıl Çalışır?</a>
+                <a href="/#ozellikler">Özellikler</a>
+                <a href="/#yurtlar">Yurtlar İçin</a>
+                <a href="/#sik-sorulanlar">Sık Sorulanlar</a>
+                <a href="/iletisim" aria-current="@(Context.Request.Path.Equals("/iletisim") ? "page" : null)">İletişim</a>
+            </nav>
+            <div class="public-header__actions">
+                @if (User.Identity?.IsAuthenticated is true)
+                {
+                    <app-button href="/panel">Panele Git</app-button>
+                }
+                else
+                {
+                    <a class="public-header__sign-in" href="/giris">Giriş Yap</a>
+                    <app-button href="/kayit">Kayıt Ol</app-button>
+                }
+            </div>
+        </div>
+    </header>
+    <main>
+        @RenderBody()
+    </main>
+    <footer class="public-footer">
+        <div class="public__inner">
+            <div class="public-footer__top">
+                <img src="~/img/logo-on-dark.svg" alt="Yurtta Yıka">
+                <nav class="public-footer__pages" aria-label="Alt Menü">
+                    <a href="/#nasil-calisir">Nasıl Çalışır?</a>
+                    <a href="/#yurtlar">Yurtlar İçin</a>
+                    <a href="/#sik-sorulanlar">Sık Sorulanlar</a>
+                    <a href="/proje-hakkinda">Proje Hakkında</a>
+                    <a href="/iletisim">İletişim</a>
+                </nav>
+                <p>Öğrenciler boş makineyi telefonundan görür, saatini ayırtır ve QR kodlu biletiyle girer. Yurt yönetimi çamaşırhanelerini tek ekrandan düzenler.</p>
+                <div class="public-footer__accounts">
+                    <a href="mailto:yurttayika@@gmail.com" aria-label="E-posta" title="yurttayika@@gmail.com"><app-icon name="mail" /></a>
+                    <a href="https://github.com/nazmikocak" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><app-icon name="github" /></a>
+                </div>
+            </div>
+            <div class="public-footer__bottom">
+                <p>© @DateTime.UtcNow.Year Yurtta Yıka. Tüm hakları saklıdır.</p>
+                <nav aria-label="Yasal">
+                    <a href="/aydinlatma-metni">Aydınlatma Metni</a>
+                    <a href="/kullanim-kosullari">Kullanım Koşulları</a>
+                    <a href="/cerezler">Çerezler</a>
+                </nav>
+            </div>
+        </div>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
