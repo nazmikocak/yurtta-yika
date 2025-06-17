@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Infrastructure.Settings;
 using YurttaYika.Service.Exceptions;
 using YurttaYika.Web.Utilities;
 
@@ -60,6 +62,12 @@ namespace YurttaYika.Web.Controllers
             Response.ContentType = "text/plain; charset=utf-8";
             return View();
         }
+
+
+        // Microsoft reads this file to confirm that the application belongs to this address; it expects a plain JSON type with a length.
+        [HttpGet(".well-known/microsoft-identity-association.json")]
+        public IActionResult MicrosoftIdentity([FromServices] IOptions<MicrosoftOAuthSettings> settings)
+            => Content($$"""{"associatedApplications":[{"applicationId":"{{settings.Value.ClientId}}"}]}""", "application/json");
 
 
         // A failed request of any method is run again here, so the action has no HTTP method.
