@@ -6,10 +6,12 @@
 <div id="auth-form" class="stack">
     @if (Model.Providers.Count > 0)
     {
-        @foreach (var provider in Model.Providers)
-        {
-            <app-provider-button provider="@provider" href="@($"/giris/{provider.ToString().ToLowerInvariant()}")" />
-        }
+        <div class="columns columns--keep">
+            @foreach (var provider in Model.Providers)
+            {
+                <app-provider-button provider="@provider" href="@($"/giris/{provider.ToString().ToLowerInvariant()}")" />
+            }
+        </div>
         <div class="divider">veya e-posta ile</div>
     }
     <form id="log-in-form" action="/giris" method="post" class="stack" data-next="@Model.ReturnUrl">
@@ -21,7 +23,7 @@
         </div>
         <app-button type="submit" wide="true" loading-text="Giriş Yapılıyor">Giriş Yap</app-button>
     </form>
-    <p class="stack--center stack">Hesabınız yok mu? <a href="/kayit">Kayıt Ol</a></p>
+    <p class="row row--center">Hesabınız yok mu? <a href="/kayit">Kayıt Ol</a></p>
 </div>
 <partial name="_EmailSent" />
 @section Scripts {

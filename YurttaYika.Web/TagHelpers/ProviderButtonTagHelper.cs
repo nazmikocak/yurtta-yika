@@ -20,6 +20,7 @@ namespace YurttaYika.Web.TagHelpers
             output.TagMode = TagMode.StartTagAndEndTag;
             output.Attributes.SetAttribute("class", "button button--provider");
             output.Attributes.SetAttribute("href", Href);
+            output.Attributes.SetAttribute("aria-label", $"{Provider} ile giriş yap");
 
             var logo = Markup.Element("img");
             logo.TagRenderMode = Microsoft.AspNetCore.Mvc.Rendering.TagRenderMode.SelfClosing;
@@ -29,7 +30,7 @@ namespace YurttaYika.Web.TagHelpers
             logo.Attributes["height"] = "20";
 
             output.Content.AppendHtml(logo);
-            output.Content.Append($"{Provider} ile Devam Et");
+            output.Content.Append(Provider.ToString());
         }
     }
 }

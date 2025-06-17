@@ -73,7 +73,7 @@ export function details(...rows) {
 export function formatDate(value, withTime = false) {
     return value ? new Date(value).toLocaleString('tr-TR', {
         day: 'numeric', month: 'long', year: 'numeric', ...withTime && { hour: '2-digit', minute: '2-digit' }
-    }) : '-';
+    }).replace(':', '.') : '-';
 }
 
 
