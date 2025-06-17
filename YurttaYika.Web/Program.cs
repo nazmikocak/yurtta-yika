@@ -3,6 +3,7 @@ using YurttaYika.Web.Extensions;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.ConfigureSettings(builder.Configuration);
+builder.Services.ConfigureLogging(builder.Environment);
 builder.Services.ConfigureDatabase();
 builder.Services.ConfigureCaching();
 builder.Services.ConfigureAuthentication();

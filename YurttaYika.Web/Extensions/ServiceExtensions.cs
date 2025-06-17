@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
+using Serilog;
+using Serilog.Events;
 using YurttaYika.Entity.Enums;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
@@ -115,6 +117,23 @@ namespace YurttaYika.Web.Extensions
             services.AddDataProtection()
                 .SetApplicationName("YurttaYika")
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(environment.ContentRootPath, "App_Data", "keys")));
+        }
+
+
+        public static void ConfigureLogging(this IServiceCollection services, IWebHostEnvironment environment)
+        {
+            // The levels are filtered by the "Logging" section, so the file takes everything that gets through.
+            var logger = new LoggerConfiguration()
+                .MinimumLevel.Is(LogEventLevel.Verbose)
+                .WriteTo.File(
+                    Path.Combine(environment.ContentRootPath, "App_Data", "logs", "log-.txt"),
+                    outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} {EventId} {TraceId} {Message:lj}{NewLine}{Exception}",
+                    formatProvider: CultureInfo.InvariantCulture,
+                    rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: 14)
+                .CreateLogger();
+
+            services.AddLogging(logging => logging.AddSerilog(logger, dispose: true));
         }
 
 
