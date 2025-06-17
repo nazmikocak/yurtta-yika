@@ -78,11 +78,19 @@ Bir üniversite dersinin final ödevi olarak başlayan proje baştan tasarlanıp
 
 ## Sistem Mimarisi
 
-![Sistem mimarisi: tarayıcı, Web, Service, Repository ve Infrastructure katmanları, SQL Server, Gmail ve OAuth sağlayıcıları](.github/architecture.svg)
+![Sistem mimarisi: tarayıcı, Web, Service, Repository, Infrastructure ve Entity katmanları, SQL Server, Gmail ve OAuth sağlayıcıları](.github/architecture.svg)
 
 * **Tek uygulama, katmanlı mimari.** Bağımlılık yukarıdan aşağıyadır; iş kuralları ve transaction sınırı yalnızca `Service` katmanındadır.
 * **Veritabanına yalnızca stored procedure ve function'larla erişilir.** ORM kullanılmaz; şema sürümlü script'lerdedir.
 * **Zaman UTC saklanır,** Türkiye saatine tek bir yerde çevrilir. Tamamlanan ve gelinmeyen randevular arka plan işi olmadan, okunurken saate göre hesaplanır.
+
+## Veritabanı Şeması
+
+![Veritabanı şeması: 18 tablo, sütunları ve aralarındaki ilişkiler](.github/database.svg)
+
+* Her tabloda ayrıca `created_at`, `updated_at` ve `deleted_at` sütunları vardır; kayıtlar silinmez, `deleted_at` ile işaretlenir.
+* `users` tablosuna birden fazla anahtarla bağlanan tablolarda (`checked_in_by_id`, `reviewed_by_id` gibi) ilişki tek çizgiyle gösterilir.
+* `dormitory_id` değeri boş olan duyuru, bütün yurtlara gösterilen sistem duyurusudur.
 
 ## Proje Yapısı
 

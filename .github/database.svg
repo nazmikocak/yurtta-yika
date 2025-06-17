@@ -1,0 +1,225 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1196 1600" width="1196" height="1600" role="img" aria-label="Yurtta Yıka veritabanı şeması">
+<style>text{font-family:"Plus Jakarta Sans","Segoe UI",Helvetica,Arial,sans-serif}.n{font-size:14px;font-weight:700;fill:#fff}.c{font-size:13px;fill:#1F2A3A}.k{font-size:10.5px;font-weight:700;fill:#2563D9}.f{font-size:10.5px;font-weight:700;fill:#B94A0C}.g{font-size:13px;fill:#4D5865}.r{fill:none;stroke:#4D5865;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}</style>
+<rect width="1196" height="1600" rx="24" fill="#E9EEF6"/>
+<path class="r" d="M148.0 174V214M142.0 182H154.0M148.0 203L142.0 214M148.0 203L154.0 214"/>
+<path class="r" d="M268 262.0H298V156.0H328M276 256.0V268.0M317 156.0L328 150.0M317 156.0L328 162.0"/>
+<path class="r" d="M1048.0 254V214M1042.0 246H1054.0M1048.0 225L1042.0 214M1048.0 225L1054.0 214"/>
+<path class="r" d="M1048.0 520V560M1042.0 528H1054.0M1048.0 549L1042.0 560M1048.0 549L1054.0 560"/>
+<path class="r" d="M928 302.0H898V156.0H868M920 296.0V308.0M879 156.0L868 150.0M879 156.0L868 162.0"/>
+<path class="r" d="M568 136.0H598V176.0H628M576 130.0V142.0M617 176.0L628 170.0M617 176.0L628 182.0"/>
+<path class="r" d="M448.0 294V434M442.0 302H454.0M448.0 423L442.0 434M448.0 423L454.0 434"/>
+<path class="r" d="M328 482.0H298V502.0H268M320 476.0V488.0M279 502.0L268 496.0M279 502.0L268 508.0"/>
+<path class="r" d="M328 482.0H298V688.0H268M320 476.0V488.0M279 688.0L268 682.0M279 688.0L268 694.0"/>
+<path class="r" d="M448.0 740V796M442.0 748H454.0M448.0 785L442.0 796M448.0 785L454.0 796"/>
+<path class="r" d="M328 482.0H298V854.0H268M320 476.0V488.0M279 854.0L268 848.0M279 854.0L268 860.0"/>
+<path class="r" d="M568 844.0H598V834.0H628M576 838.0V850.0M617 834.0L628 828.0M617 834.0L628 840.0"/>
+<path class="r" d="M928 302.0H898V854.0H868M920 296.0V308.0M879 854.0L868 848.0M879 854.0L868 860.0"/>
+<path class="r" d="M928 302.0H898V1080.0H868M920 296.0V308.0M879 1080.0L868 1074.0M879 1080.0L868 1086.0"/>
+<path class="r" d="M568 844.0H598V1100.0H628M576 838.0V850.0M617 1100.0L628 1094.0M617 1100.0L628 1106.0"/>
+<path class="r" d="M748.0 1398V1438M742.0 1406H754.0M748.0 1427L742.0 1438M748.0 1427L754.0 1438"/>
+<path class="r" d="M928 302.0H898V1546.0H868M920 296.0V308.0M879 1546.0L868 1540.0M879 1546.0L868 1552.0"/>
+<path class="r" d="M568 136.0H598V462.0H628M576 130.0V142.0M617 462.0L628 456.0M617 462.0L628 468.0"/>
+<path class="r" d="M928 302.0H898V482.0H868M920 296.0V308.0M879 482.0L868 476.0M879 482.0L868 488.0"/>
+<path class="r" d="M748.0 580V620M742.0 588H754.0M748.0 609L742.0 620M748.0 609L754.0 620"/>
+<path class="r" d="M928 302.0H898V708.0H868M920 296.0V308.0M879 708.0L868 702.0M879 708.0L868 714.0"/>
+<rect x="628" y="88" width="240" height="266" rx="12" fill="#fff"/><path d="M628 120V100a12 12 0 0 1 12 -12H856a12 12 0 0 1 12 12V120z" fill="#2563D9"/><rect x="628" y="88" width="240" height="266" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="642" y="109" class="n">dormitory_memberships</text>
+<text x="642" y="140.5" class="c">id</text>
+<text x="854" y="140.5" class="k" text-anchor="end">PK</text>
+<text x="642" y="160.5" class="c">user_id</text>
+<text x="854" y="160.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="180.5" class="c">dormitory_id</text>
+<text x="854" y="180.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="200.5" class="c">status</text>
+<text x="642" y="220.5" class="c">room_number</text>
+<text x="642" y="240.5" class="c">requested_room_number</text>
+<text x="642" y="260.5" class="c">reviewed_by_id</text>
+<text x="854" y="260.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="280.5" class="c">reviewed_at</text>
+<text x="642" y="300.5" class="c">rejection_reason</text>
+<text x="642" y="320.5" class="c">card_number</text>
+<text x="642" y="340.5" class="c">card_key</text>
+<rect x="628" y="394" width="240" height="186" rx="12" fill="#fff"/><path d="M628 426V406a12 12 0 0 1 12 -12H856a12 12 0 0 1 12 12V426z" fill="#2E8B4F"/><rect x="628" y="394" width="240" height="186" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="642" y="415" class="n">announcements</text>
+<text x="642" y="446.5" class="c">id</text>
+<text x="854" y="446.5" class="k" text-anchor="end">PK</text>
+<text x="642" y="466.5" class="c">dormitory_id</text>
+<text x="854" y="466.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="486.5" class="c">author_id</text>
+<text x="854" y="486.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="506.5" class="c">title</text>
+<text x="642" y="526.5" class="c">body</text>
+<text x="642" y="546.5" class="c">starts_at</text>
+<text x="642" y="566.5" class="c">ends_at</text>
+<rect x="628" y="620" width="240" height="106" rx="12" fill="#fff"/><path d="M628 652V632a12 12 0 0 1 12 -12H856a12 12 0 0 1 12 12V652z" fill="#2E8B4F"/><rect x="628" y="620" width="240" height="106" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="642" y="641" class="n">announcement_reads</text>
+<text x="642" y="672.5" class="c">id</text>
+<text x="854" y="672.5" class="k" text-anchor="end">PK</text>
+<text x="642" y="692.5" class="c">announcement_id</text>
+<text x="854" y="692.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="712.5" class="c">user_id</text>
+<text x="854" y="712.5" class="f" text-anchor="end">FK</text>
+<rect x="628" y="766" width="240" height="206" rx="12" fill="#fff"/><path d="M628 798V778a12 12 0 0 1 12 -12H856a12 12 0 0 1 12 12V798z" fill="#138A8A"/><rect x="628" y="766" width="240" height="206" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="642" y="787" class="n">machine_faults</text>
+<text x="642" y="818.5" class="c">id</text>
+<text x="854" y="818.5" class="k" text-anchor="end">PK</text>
+<text x="642" y="838.5" class="c">machine_id</text>
+<text x="854" y="838.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="858.5" class="c">reported_by_id</text>
+<text x="854" y="858.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="878.5" class="c">problem</text>
+<text x="642" y="898.5" class="c">description</text>
+<text x="642" y="918.5" class="c">status</text>
+<text x="642" y="938.5" class="c">resolved_by_id</text>
+<text x="854" y="938.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="958.5" class="c">resolved_at</text>
+<rect x="628" y="1012" width="240" height="386" rx="12" fill="#fff"/><path d="M628 1044V1024a12 12 0 0 1 12 -12H856a12 12 0 0 1 12 12V1044z" fill="#B94A0C"/><rect x="628" y="1012" width="240" height="386" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="642" y="1033" class="n">appointments</text>
+<text x="642" y="1064.5" class="c">id</text>
+<text x="854" y="1064.5" class="k" text-anchor="end">PK</text>
+<text x="642" y="1084.5" class="c">user_id</text>
+<text x="854" y="1084.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="1104.5" class="c">machine_id</text>
+<text x="854" y="1104.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="1124.5" class="c">local_date</text>
+<text x="642" y="1144.5" class="c">starts_at</text>
+<text x="642" y="1164.5" class="c">ends_at</text>
+<text x="642" y="1184.5" class="c">cancel_until</text>
+<text x="642" y="1204.5" class="c">check_in_opens_at</text>
+<text x="642" y="1224.5" class="c">check_in_closes_at</text>
+<text x="642" y="1244.5" class="c">status</text>
+<text x="642" y="1264.5" class="c">ticket_key</text>
+<text x="642" y="1284.5" class="c">ticket_code</text>
+<text x="642" y="1304.5" class="c">checked_in_at</text>
+<text x="642" y="1324.5" class="c">checked_in_by_id</text>
+<text x="854" y="1324.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="1344.5" class="c">cancelled_at</text>
+<text x="642" y="1364.5" class="c">cancelled_by_id</text>
+<text x="854" y="1364.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="1384.5" class="c">cancellation_reason</text>
+<rect x="628" y="1438" width="240" height="126" rx="12" fill="#fff"/><path d="M628 1470V1450a12 12 0 0 1 12 -12H856a12 12 0 0 1 12 12V1470z" fill="#B94A0C"/><rect x="628" y="1438" width="240" height="126" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="642" y="1459" class="n">appointment_status_logs</text>
+<text x="642" y="1490.5" class="c">id</text>
+<text x="854" y="1490.5" class="k" text-anchor="end">PK</text>
+<text x="642" y="1510.5" class="c">appointment_id</text>
+<text x="854" y="1510.5" class="f" text-anchor="end">FK</text>
+<text x="642" y="1530.5" class="c">status</text>
+<text x="642" y="1550.5" class="c">changed_by_id</text>
+<text x="854" y="1550.5" class="f" text-anchor="end">FK</text>
+<rect x="28" y="88" width="240" height="86" rx="12" fill="#fff"/><path d="M28 120V100a12 12 0 0 1 12 -12H256a12 12 0 0 1 12 12V120z" fill="#2563D9"/><rect x="28" y="88" width="240" height="86" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="42" y="109" class="n">cities</text>
+<text x="42" y="140.5" class="c">id</text>
+<text x="254" y="140.5" class="k" text-anchor="end">PK</text>
+<text x="42" y="160.5" class="c">name</text>
+<rect x="28" y="214" width="240" height="106" rx="12" fill="#fff"/><path d="M28 246V226a12 12 0 0 1 12 -12H256a12 12 0 0 1 12 12V246z" fill="#2563D9"/><rect x="28" y="214" width="240" height="106" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="42" y="235" class="n">districts</text>
+<text x="42" y="266.5" class="c">id</text>
+<text x="254" y="266.5" class="k" text-anchor="end">PK</text>
+<text x="42" y="286.5" class="c">city_id</text>
+<text x="254" y="286.5" class="f" text-anchor="end">FK</text>
+<text x="42" y="306.5" class="c">name</text>
+<rect x="328" y="88" width="240" height="206" rx="12" fill="#fff"/><path d="M328 120V100a12 12 0 0 1 12 -12H556a12 12 0 0 1 12 12V120z" fill="#2563D9"/><rect x="328" y="88" width="240" height="206" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="342" y="109" class="n">dormitories</text>
+<text x="342" y="140.5" class="c">id</text>
+<text x="554" y="140.5" class="k" text-anchor="end">PK</text>
+<text x="342" y="160.5" class="c">district_id</text>
+<text x="554" y="160.5" class="f" text-anchor="end">FK</text>
+<text x="342" y="180.5" class="c">name</text>
+<text x="342" y="200.5" class="c">address</text>
+<text x="342" y="220.5" class="c">card_prefix</text>
+<text x="342" y="240.5" class="c">status</text>
+<text x="342" y="260.5" class="c">no_show_limit</text>
+<text x="342" y="280.5" class="c">block_days</text>
+<rect x="328" y="434" width="240" height="306" rx="12" fill="#fff"/><path d="M328 466V446a12 12 0 0 1 12 -12H556a12 12 0 0 1 12 12V466z" fill="#138A8A"/><rect x="328" y="434" width="240" height="306" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="342" y="455" class="n">laundry_rooms</text>
+<text x="342" y="486.5" class="c">id</text>
+<text x="554" y="486.5" class="k" text-anchor="end">PK</text>
+<text x="342" y="506.5" class="c">dormitory_id</text>
+<text x="554" y="506.5" class="f" text-anchor="end">FK</text>
+<text x="342" y="526.5" class="c">name</text>
+<text x="342" y="546.5" class="c">is_active</text>
+<text x="342" y="566.5" class="c">column_count</text>
+<text x="342" y="586.5" class="c">row_count</text>
+<text x="342" y="606.5" class="c">wash_duration_minutes</text>
+<text x="342" y="626.5" class="c">dry_duration_minutes</text>
+<text x="342" y="646.5" class="c">max_days_ahead</text>
+<text x="342" y="666.5" class="c">daily_limit</text>
+<text x="342" y="686.5" class="c">cancel_limit_minutes</text>
+<text x="342" y="706.5" class="c">check_in_before_minutes</text>
+<text x="342" y="726.5" class="c">check_in_after_minutes</text>
+<rect x="328" y="796" width="240" height="266" rx="12" fill="#fff"/><path d="M328 828V808a12 12 0 0 1 12 -12H556a12 12 0 0 1 12 12V828z" fill="#138A8A"/><rect x="328" y="796" width="240" height="266" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="342" y="817" class="n">machines</text>
+<text x="342" y="848.5" class="c">id</text>
+<text x="554" y="848.5" class="k" text-anchor="end">PK</text>
+<text x="342" y="868.5" class="c">laundry_room_id</text>
+<text x="554" y="868.5" class="f" text-anchor="end">FK</text>
+<text x="342" y="888.5" class="c">code</text>
+<text x="342" y="908.5" class="c">type</text>
+<text x="342" y="928.5" class="c">status</text>
+<text x="342" y="948.5" class="c">brand_model</text>
+<text x="342" y="968.5" class="c">capacity_kg</text>
+<text x="342" y="988.5" class="c">note</text>
+<text x="342" y="1008.5" class="c">column_index</text>
+<text x="342" y="1028.5" class="c">row_index</text>
+<text x="342" y="1048.5" class="c">stack_level</text>
+<rect x="28" y="434" width="240" height="146" rx="12" fill="#fff"/><path d="M28 466V446a12 12 0 0 1 12 -12H256a12 12 0 0 1 12 12V466z" fill="#138A8A"/><rect x="28" y="434" width="240" height="146" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="42" y="455" class="n">laundry_room_hours</text>
+<text x="42" y="486.5" class="c">id</text>
+<text x="254" y="486.5" class="k" text-anchor="end">PK</text>
+<text x="42" y="506.5" class="c">laundry_room_id</text>
+<text x="254" y="506.5" class="f" text-anchor="end">FK</text>
+<text x="42" y="526.5" class="c">day_of_week</text>
+<text x="42" y="546.5" class="c">opens_at</text>
+<text x="42" y="566.5" class="c">closes_at</text>
+<rect x="28" y="620" width="240" height="126" rx="12" fill="#fff"/><path d="M28 652V632a12 12 0 0 1 12 -12H256a12 12 0 0 1 12 12V652z" fill="#138A8A"/><rect x="28" y="620" width="240" height="126" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="42" y="641" class="n">laundry_room_closures</text>
+<text x="42" y="672.5" class="c">id</text>
+<text x="254" y="672.5" class="k" text-anchor="end">PK</text>
+<text x="42" y="692.5" class="c">laundry_room_id</text>
+<text x="254" y="692.5" class="f" text-anchor="end">FK</text>
+<text x="42" y="712.5" class="c">closed_on</text>
+<text x="42" y="732.5" class="c">reason</text>
+<rect x="28" y="786" width="240" height="186" rx="12" fill="#fff"/><path d="M28 818V798a12 12 0 0 1 12 -12H256a12 12 0 0 1 12 12V818z" fill="#138A8A"/><rect x="28" y="786" width="240" height="186" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="42" y="807" class="n">layout_items</text>
+<text x="42" y="838.5" class="c">id</text>
+<text x="254" y="838.5" class="k" text-anchor="end">PK</text>
+<text x="42" y="858.5" class="c">laundry_room_id</text>
+<text x="254" y="858.5" class="f" text-anchor="end">FK</text>
+<text x="42" y="878.5" class="c">type</text>
+<text x="42" y="898.5" class="c">column_index</text>
+<text x="42" y="918.5" class="c">row_index</text>
+<text x="42" y="938.5" class="c">wall</text>
+<text x="42" y="958.5" class="c">wall_index</text>
+<rect x="928" y="88" width="240" height="126" rx="12" fill="#fff"/><path d="M928 120V100a12 12 0 0 1 12 -12H1156a12 12 0 0 1 12 12V120z" fill="#1F2A3A"/><rect x="928" y="88" width="240" height="126" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="942" y="109" class="n">external_logins</text>
+<text x="942" y="140.5" class="c">id</text>
+<text x="1154" y="140.5" class="k" text-anchor="end">PK</text>
+<text x="942" y="160.5" class="c">user_id</text>
+<text x="1154" y="160.5" class="f" text-anchor="end">FK</text>
+<text x="942" y="180.5" class="c">provider</text>
+<text x="942" y="200.5" class="c">provider_user_id</text>
+<rect x="928" y="254" width="240" height="266" rx="12" fill="#fff"/><path d="M928 286V266a12 12 0 0 1 12 -12H1156a12 12 0 0 1 12 12V286z" fill="#1F2A3A"/><rect x="928" y="254" width="240" height="266" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="942" y="275" class="n">users</text>
+<text x="942" y="306.5" class="c">id</text>
+<text x="1154" y="306.5" class="k" text-anchor="end">PK</text>
+<text x="942" y="326.5" class="c">role</text>
+<text x="942" y="346.5" class="c">first_name</text>
+<text x="942" y="366.5" class="c">last_name</text>
+<text x="942" y="386.5" class="c">email</text>
+<text x="942" y="406.5" class="c">password_hash</text>
+<text x="942" y="426.5" class="c">national_id_hash</text>
+<text x="942" y="446.5" class="c">national_id_last_two</text>
+<text x="942" y="466.5" class="c">is_email_verified</text>
+<text x="942" y="486.5" class="c">is_active</text>
+<text x="942" y="506.5" class="c">last_login_at</text>
+<rect x="928" y="560" width="240" height="166" rx="12" fill="#fff"/><path d="M928 592V572a12 12 0 0 1 12 -12H1156a12 12 0 0 1 12 12V592z" fill="#1F2A3A"/><rect x="928" y="560" width="240" height="166" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="942" y="581" class="n">verification_tokens</text>
+<text x="942" y="612.5" class="c">id</text>
+<text x="1154" y="612.5" class="k" text-anchor="end">PK</text>
+<text x="942" y="632.5" class="c">user_id</text>
+<text x="1154" y="632.5" class="f" text-anchor="end">FK</text>
+<text x="942" y="652.5" class="c">purpose</text>
+<text x="942" y="672.5" class="c">token_hash</text>
+<text x="942" y="692.5" class="c">expires_at</text>
+<text x="942" y="712.5" class="c">used_at</text>
+<rect x="928" y="1358" width="240" height="206" rx="12" fill="#fff"/><path d="M928 1390V1370a12 12 0 0 1 12 -12H1156a12 12 0 0 1 12 12V1390z" fill="#4D5865"/><rect x="928" y="1358" width="240" height="206" rx="12" fill="none" stroke="#C9D5EA" stroke-width="1.5"/><text x="942" y="1379" class="n">contact_messages</text>
+<text x="942" y="1410.5" class="c">id</text>
+<text x="1154" y="1410.5" class="k" text-anchor="end">PK</text>
+<text x="942" y="1430.5" class="c">topic</text>
+<text x="942" y="1450.5" class="c">full_name</text>
+<text x="942" y="1470.5" class="c">email</text>
+<text x="942" y="1490.5" class="c">dormitory_name</text>
+<text x="942" y="1510.5" class="c">location</text>
+<text x="942" y="1530.5" class="c">message</text>
+<text x="942" y="1550.5" class="c">read_at</text>
+<rect x="28" y="36" width="14" height="14" rx="4" fill="#1F2A3A"/><text x="49" y="48" class="g">Hesap</text>
+<rect x="110.0" y="36" width="14" height="14" rx="4" fill="#2563D9"/><text x="131.0" y="48" class="g">Yurt</text>
+<rect x="184.4" y="36" width="14" height="14" rx="4" fill="#138A8A"/><text x="205.4" y="48" class="g">Çamaşırhane</text>
+<rect x="312.0" y="36" width="14" height="14" rx="4" fill="#B94A0C"/><text x="333.0" y="48" class="g">Randevu</text>
+<rect x="409.2" y="36" width="14" height="14" rx="4" fill="#2E8B4F"/><text x="430.2" y="48" class="g">Duyuru</text>
+<rect x="498.79999999999995" y="36" width="14" height="14" rx="4" fill="#4D5865"/><text x="519.8" y="48" class="g">İletişim</text>
+<path class="r" d="M900 43H960M908 37V49M949 43L960 37M949 43L960 49"/><text x="972" y="48" class="g">Bire çok ilişki</text>
+</svg>
