@@ -88,7 +88,7 @@ yurtta-yika/
 │   └── Scripts/                # Sürümlü SQL script'leri (tablolar, prosedürler, fonksiyonlar, başlangıç verisi)
 ├── YurttaYika.Infrastructure/  # E-posta, Google ve Microsoft girişi, QR, cache
 ├── YurttaYika.Entity/          # Modeller, DTO'lar, enum'lar
-├── .github/workflows/          # Her push'ta derleme
+├── .github/workflows/          # Her push'ta derleme ve yayın
 ├── CITATION.cff                # Kaynak gösterme bilgisi
 └── LICENSE
 ```

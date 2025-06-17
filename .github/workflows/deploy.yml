@@ -1,0 +1,80 @@
+# Every push and pull request: restore and build the solution.
+# Push to master: publish the site, write its settings from the secrets and send it to MonsterASP.NET.
+#
+# GitHub: Settings -> Secrets and variables -> Actions -> Repository secrets
+#   DB_CONNECTION, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET,
+#   MAIL_SENDER_EMAIL, MAIL_APP_PASSWORD, NATIONAL_ID_HASH_KEY, AUTOMAPPER_LICENSE_KEY,
+#   WEBDEPLOY_URL, WEBDEPLOY_SITE, WEBDEPLOY_USERNAME, WEBDEPLOY_PASSWORD
+#
+# The database is not touched; its scripts are run by hand.
+name: CI / Deploy
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A deployment that is cut in half would leave the site offline, so a new one waits for it.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://yurttayika.runasp.net
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore YurttaYika.slnx
+      - run: dotnet build YurttaYika.slnx --configuration Release --no-restore
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish
+        run: dotnet publish YurttaYika.Web --configuration Release --output publish
+
+      - name: Write the settings
+        env:
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+          MAIL_SENDER_EMAIL: ${{ secrets.MAIL_SENDER_EMAIL }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          NATIONAL_ID_HASH_KEY: ${{ secrets.NATIONAL_ID_HASH_KEY }}
+          AUTOMAPPER_LICENSE_KEY: ${{ secrets.AUTOMAPPER_LICENSE_KEY }}
+        run: ./.github/scripts/write-settings.ps1 -Path publish/appsettings.Production.json -BaseUrl $env:SITE_URL
+
+      - name: Deploy
+        env:
+          WEBDEPLOY_URL: ${{ secrets.WEBDEPLOY_URL }}
+          WEBDEPLOY_SITE: ${{ secrets.WEBDEPLOY_SITE }}
+          WEBDEPLOY_USERNAME: ${{ secrets.WEBDEPLOY_USERNAME }}
+          WEBDEPLOY_PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
+        run: ./.github/scripts/deploy.ps1 -Source publish
+
+      - name: Check the site
+        run: |
+          $response = Invoke-WebRequest "$env:SITE_URL/giris" -MaximumRetryCount 10 -RetryIntervalSec 6
+          if ($response.Content -notmatch 'Yurtta Yıka') { throw 'The site answers, but not with the application.' }
