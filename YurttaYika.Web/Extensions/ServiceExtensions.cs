@@ -205,9 +205,13 @@ namespace YurttaYika.Web.Extensions
         }
 
 
-        public static void ConfigureMapping(this IServiceCollection services)
+        public static void ConfigureMapping(this IServiceCollection services, IConfiguration configuration)
         {
-            services.AddAutoMapper(options => options.AddMaps(typeof(MappingProfile).Assembly));
+            services.AddAutoMapper(options =>
+            {
+                options.LicenseKey = configuration["AutoMapperSettings:LicenseKey"];
+                options.AddMaps(typeof(MappingProfile).Assembly);
+            });
         }
 
 
