@@ -128,7 +128,7 @@ sqlcmd -S .\SQLEXPRESS -E -C -b -I -f 65001 -d yurtta-yika-dev-db -i V5__seed_da
 | `ConnectionStrings` | SQL Server bağlantısı |
 | `OAuthSettings` | Google ve Microsoft istemci bilgileri, dönüş yolları |
 | `MailSettings` | Gmail adresi ve uygulama şifresi |
-| `NationalIdSettings` | Kimlik özeti anahtarı: Base64 biçiminde en az 32 rastgele bayt |
+| `SecuritySettings` | Kimlik özeti anahtarı: Base64 biçiminde en az 32 rastgele bayt |
 | `AutoMapperSettings` | AutoMapper lisans anahtarı (geliştirmede boş kalabilir) |
 | `AppSettings` | Uygulamanın adresi: `https://localhost:7128` |
 

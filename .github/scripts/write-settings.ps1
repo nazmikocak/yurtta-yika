@@ -41,7 +41,7 @@ $settings = [ordered]@{
         SenderName  = 'Yurtta Yıka'
         AppPassword = $values.MAIL_APP_PASSWORD
     }
-    NationalIdSettings = @{ HashKey = $values.NATIONAL_ID_HASH_KEY }
+    SecuritySettings   = @{ NationalIdHashKey = $values.NATIONAL_ID_HASH_KEY }
     AutoMapperSettings = @{ LicenseKey = $values.AUTOMAPPER_LICENSE_KEY }
     AppSettings        = @{ BaseUrl = $BaseUrl.TrimEnd('/') }
 }

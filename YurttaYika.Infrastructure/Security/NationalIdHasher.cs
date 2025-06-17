@@ -10,9 +10,9 @@ namespace YurttaYika.Infrastructure.Security
         private readonly byte[] _key;
 
 
-        public NationalIdHasher(IOptions<NationalIdSettings> settings)
+        public NationalIdHasher(IOptions<SecuritySettings> settings)
         {
-            _key = Convert.FromBase64String(settings.Value.HashKey);
+            _key = Convert.FromBase64String(settings.Value.NationalIdHashKey);
         }
 
 

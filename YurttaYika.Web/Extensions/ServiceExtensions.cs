@@ -33,11 +33,11 @@ namespace YurttaYika.Web.Extensions
     {
         public static void ConfigureSettings(this IServiceCollection services, IConfiguration configuration)
         {
-            services.Configure<AppSettings>(configuration.GetSection(AppSettings.SectionName));
-            services.Configure<MailSettings>(configuration.GetSection(MailSettings.SectionName));
-            services.Configure<NationalIdSettings>(configuration.GetSection(NationalIdSettings.SectionName));
-            services.Configure<GoogleOAuthSettings>(configuration.GetSection(GoogleOAuthSettings.SectionName));
-            services.Configure<MicrosoftOAuthSettings>(configuration.GetSection(MicrosoftOAuthSettings.SectionName));
+            services.Configure<AppSettings>(configuration.GetSection("AppSettings"));
+            services.Configure<MailSettings>(configuration.GetSection("MailSettings"));
+            services.Configure<SecuritySettings>(configuration.GetSection("SecuritySettings"));
+            services.Configure<GoogleOAuthSettings>(configuration.GetSection("OAuthSettings:Google"));
+            services.Configure<MicrosoftOAuthSettings>(configuration.GetSection("OAuthSettings:Microsoft"));
         }
 
 
