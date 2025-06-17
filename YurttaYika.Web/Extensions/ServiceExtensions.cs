@@ -131,7 +131,8 @@ namespace YurttaYika.Web.Extensions
                     outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} {EventId} {TraceId} {Message:lj}{NewLine}{Exception}",
                     formatProvider: CultureInfo.InvariantCulture,
                     rollingInterval: RollingInterval.Day,
-                    retainedFileCountLimit: 14)
+                    retainedFileCountLimit: 14,
+                    retainedFileTimeLimit: TimeSpan.FromDays(14))
                 .CreateLogger();
 
             // AddSerilog would let every level through; a plain provider keeps the "Logging" section in charge.
