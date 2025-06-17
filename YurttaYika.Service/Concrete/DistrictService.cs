@@ -1,5 +1,7 @@
 using AutoMapper;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
@@ -13,16 +15,19 @@ namespace YurttaYika.Service.Concrete
         private readonly IRepositoryManager _repository;
         private readonly IMapper _mapper;
         private readonly ICacheProvider _cache;
+        private readonly ILogger<DistrictService> _logger;
 
 
         public DistrictService(
             IRepositoryManager repository,
             IMapper mapper,
-            ICacheProvider cache)
+            ICacheProvider cache,
+            ILogger<DistrictService> logger)
         {
             _repository = repository;
             _mapper = mapper;
             _cache = cache;
+            _logger = logger;
         }
 
 
@@ -32,6 +37,7 @@ namespace YurttaYika.Service.Concrete
             var districts = _cache.Get<List<LookupResponseDto>>($"location:districts:{cityId}");
             if (districts is not null)
             {
+                _logger.DistrictsRead(districts.Count, cityId);
                 return districts;
             }
 
@@ -43,6 +49,7 @@ namespace YurttaYika.Service.Concrete
                 _cache.Set($"location:districts:{cityId}", districts, CacheDuration);
             }
 
+            _logger.DistrictsRead(districts.Count, cityId);
             return districts;
         }
     }

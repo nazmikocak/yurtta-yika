@@ -1,7 +1,9 @@
 using AutoMapper;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Infrastructure.Clients;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
@@ -16,18 +18,21 @@ namespace YurttaYika.Service.Concrete
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
         private readonly IMailClient _mailClient;
+        private readonly ILogger<UserService> _logger;
 
 
         public UserService(
             IRepositoryManager repository,
             IUnitOfWork unitOfWork,
             IMapper mapper,
-            IMailClient mailClient)
+            IMailClient mailClient,
+            ILogger<UserService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _mailClient = mailClient;
+            _logger = logger;
         }
 
 
@@ -39,6 +44,7 @@ namespace YurttaYika.Service.Concrete
                 search, request.Role, request.DormitoryId, request.IsActive, request.Sort, request.Direction, request.Page, request.PageSize, ct) ?? [];
             var totalCount = await _repository.User.GetCountAsync(search, request.Role, request.DormitoryId, request.IsActive, ct);
 
+            _logger.UsersRead(users.Count);
             return new PaginationResponseDto<UserResponseDto>
             {
                 Items = _mapper.Map<List<UserResponseDto>>(users),
@@ -90,6 +96,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.UserActivityUpdated(id, user.IsActive, affected.Count, userId);
 
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.ByManager)
@@ -146,6 +154,8 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.UserDeleted(id, affected.Count, userId);
+
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.ByManager)
                 : 0;
@@ -162,6 +172,7 @@ namespace YurttaYika.Service.Concrete
             var user = await _repository.User.GetByIdAsync(userId, ct)
                 ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
 
+            _logger.UserAccountRead(userId);
             return _mapper.Map<UserAccountResponseDto>(user);
         }
 
@@ -172,6 +183,7 @@ namespace YurttaYika.Service.Concrete
             var user = await _repository.User.GetByIdAsync(userId, ct)
                 ?? throw new NotFoundException("Hesabınız bulunamadı.", ErrorCodes.NotFound);
 
+            _logger.PasswordPageRead(userId);
             return new ChangePasswordPageResponseDto { HasPassword = user.PasswordHash is not null };
         }
 
@@ -198,6 +210,7 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.UserAccountUpdated(userId);
             return _mapper.Map<UserAccountResponseDto>(user);
         }
     }

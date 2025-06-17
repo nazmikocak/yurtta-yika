@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Infrastructure.Settings;
 using YurttaYika.Service.Exceptions;
 using YurttaYika.Web.Utilities;
@@ -73,7 +74,7 @@ namespace YurttaYika.Web.Controllers
         // A failed request of any method is run again here, so the action has no HTTP method.
         [Route("hata/{statusCode:int:range(400,599)}")]
         [IgnoreAntiforgeryToken]
-        public IActionResult Error([FromRoute] int statusCode)
+        public IActionResult Error([FromRoute] int statusCode, [FromServices] ILogger<HomeController> logger)
         {
             var error = HttpContext.Items[typeof(ApiErrorDto)] as ApiErrorDto ?? new ApiErrorDto
             {
@@ -87,6 +88,25 @@ namespace YurttaYika.Web.Controllers
                     _ => "Lütfen sayfayı yenileyip yeniden deneyin."
                 }
             };
+
+            // The exception handler has already logged the errors it hands over.
+            if (!HttpContext.Items.ContainsKey(typeof(ApiErrorDto)))
+            {
+                switch (statusCode)
+                {
+                    case StatusCodes.Status429TooManyRequests:
+                        logger.RequestThrottled(error.Code);
+                        break;
+
+                    case < StatusCodes.Status500InternalServerError:
+                        logger.RequestRejected(error.Code);
+                        break;
+
+                    default:
+                        logger.RequestFailed(null, error.Code);
+                        break;
+                }
+            }
 
             Response.StatusCode = statusCode;
 

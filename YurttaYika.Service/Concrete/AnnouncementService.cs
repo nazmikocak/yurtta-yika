@@ -1,7 +1,9 @@
 using AutoMapper;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
@@ -16,13 +18,15 @@ namespace YurttaYika.Service.Concrete
         private readonly IRepositoryManager _repository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
+        private readonly ILogger<AnnouncementService> _logger;
 
 
-        public AnnouncementService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper)
+        public AnnouncementService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ILogger<AnnouncementService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
+            _logger = logger;
         }
 
 
@@ -40,6 +44,7 @@ namespace YurttaYika.Service.Concrete
             var announcements = await _repository.Announcement.GetAllByDormitoryIdAsync(dormitory?.Id, request.Page, request.PageSize, ct) ?? [];
             var totalCount = await _repository.Announcement.GetCountByDormitoryIdAsync(dormitory?.Id, ct);
 
+            _logger.AnnouncementsRead(announcements.Count, userId);
             return new PaginationResponseDto<AnnouncementResponseDto>
             {
                 Items = _mapper.Map<List<AnnouncementResponseDto>>(announcements),
@@ -65,6 +70,7 @@ namespace YurttaYika.Service.Concrete
                 throw new NotFoundException("Duyuru bulunamadı.", ErrorCodes.AnnouncementNotFound);
             }
 
+            _logger.AnnouncementRead(id, userId);
             return _mapper.Map<AnnouncementResponseDto>(announcement);
         }
 
@@ -116,6 +122,7 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.AnnouncementCreated(announcement.Id, userId);
             return _mapper.Map<AnnouncementResponseDto>(announcement);
         }
 
@@ -162,6 +169,7 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.AnnouncementUpdated(id, userId);
             return _mapper.Map<AnnouncementResponseDto>(announcement);
         }
 
@@ -195,6 +203,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.AnnouncementDeleted(id, userId);
         }
 
 
@@ -203,6 +213,7 @@ namespace YurttaYika.Service.Concrete
         {
             var announcements = await _repository.Announcement.GetAllByUserIdAsync(userId, ct) ?? [];
 
+            _logger.NotificationsRead(announcements.Count, userId);
             return _mapper.Map<List<AnnouncementNotificationResponseDto>>(announcements);
         }
 
@@ -222,6 +233,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.NotificationsMarkedRead(userId);
         }
     }
 }

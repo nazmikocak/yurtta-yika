@@ -1,8 +1,10 @@
 using AutoMapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Entity.Models;
 using YurttaYika.Infrastructure.Clients;
 using YurttaYika.Repository.Abstract;
@@ -19,18 +21,21 @@ namespace YurttaYika.Service.Concrete
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
         private readonly IMailClient _mailClient;
+        private readonly ILogger<LaundryRoomClosureService> _logger;
 
 
         public LaundryRoomClosureService(
             IRepositoryManager repository,
             IUnitOfWork unitOfWork,
             IMapper mapper,
-            IMailClient mailClient)
+            IMailClient mailClient,
+            ILogger<LaundryRoomClosureService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _mailClient = mailClient;
+            _logger = logger;
         }
 
 
@@ -52,6 +57,7 @@ namespace YurttaYika.Service.Concrete
 
             var today = DateOnly.FromDateTime(TurkeyTimeConverter.FromUtc(DateTime.UtcNow));
             var closures = await _repository.LaundryRoomClosure.GetAllByLaundryRoomIdAsync(laundryRoom.Id, today, ct) ?? [];
+            _logger.LaundryRoomClosuresRead(closures.Count, laundryRoomId, userId);
             return _mapper.Map<List<LaundryRoomClosureResponseDto>>(closures);
         }
 
@@ -122,6 +128,8 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.LaundryRoomClosureCreated(closure.Id, laundryRoomId, affected.Count, userId);
+
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.RoomClosed)
                 : 0;
@@ -167,6 +175,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.LaundryRoomClosureDeleted(id, laundryRoomId, userId);
         }
     }
 }

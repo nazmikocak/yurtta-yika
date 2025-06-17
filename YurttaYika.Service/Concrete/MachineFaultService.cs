@@ -1,8 +1,10 @@
 using AutoMapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Entity.Models;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
@@ -21,15 +23,17 @@ namespace YurttaYika.Service.Concrete
         private readonly IMapper _mapper;
         private readonly ICacheProvider _cache;
         private readonly IMailClient _mailClient;
+        private readonly ILogger<MachineFaultService> _logger;
 
 
-        public MachineFaultService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ICacheProvider cache, IMailClient mailClient)
+        public MachineFaultService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ICacheProvider cache, IMailClient mailClient, ILogger<MachineFaultService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _cache = cache;
             _mailClient = mailClient;
+            _logger = logger;
         }
 
 
@@ -47,6 +51,7 @@ namespace YurttaYika.Service.Concrete
                 dormitory.Id, request.Status, request.Sort, request.Direction, request.Page, request.PageSize, ct) ?? [];
             var totalCount = await _repository.MachineFault.GetCountByDormitoryIdAsync(dormitory.Id, request.Status, ct);
 
+            _logger.MachineFaultsRead(faults.Count, userId);
             return new PaginationResponseDto<MachineFaultResponseDto>
             {
                 Items = _mapper.Map<List<MachineFaultResponseDto>>(faults),
@@ -71,6 +76,7 @@ namespace YurttaYika.Service.Concrete
                 throw new NotFoundException("Arıza kaydı bulunamadı.", ErrorCodes.FaultNotFound);
             }
 
+            _logger.MachineFaultRead(id, userId);
             return _mapper.Map<MachineFaultResponseDto>(fault);
         }
 
@@ -142,6 +148,7 @@ namespace YurttaYika.Service.Concrete
             }
 
             _cache.Remove($"laundry:layout:{machine.LaundryRoomId}");
+            _logger.MachineFaultCreated(fault.Id, machine.Id, affected.Count, userId);
 
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.MachineFault)
@@ -210,6 +217,7 @@ namespace YurttaYika.Service.Concrete
                 _cache.Remove($"laundry:layout:{machine.LaundryRoomId}");
             }
 
+            _logger.MachineFaultUpdated(id, fault.Status, userId);
             return _mapper.Map<MachineFaultResponseDto>(fault);
         }
     }

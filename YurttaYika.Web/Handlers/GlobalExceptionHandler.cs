@@ -1,5 +1,7 @@
+using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Diagnostics;
 using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Service.Exceptions;
 using YurttaYika.Service.Exceptions.Types;
 using YurttaYika.Web.Utilities;
@@ -12,11 +14,13 @@ namespace YurttaYika.Web.Handlers
     public sealed class GlobalExceptionHandler : IExceptionHandler
     {
         private readonly IHostEnvironment _environment;
+        private readonly ILogger<GlobalExceptionHandler> _logger;
 
 
-        public GlobalExceptionHandler(IHostEnvironment environment)
+        public GlobalExceptionHandler(IHostEnvironment environment, ILogger<GlobalExceptionHandler> logger)
         {
             _environment = environment;
+            _logger = logger;
         }
 
 
@@ -76,6 +80,32 @@ namespace YurttaYika.Web.Handlers
                         Message = "Beklenmeyen bir sorun oluştu. Lütfen biraz sonra yeniden deneyin.",
                         Debug = _environment.IsDevelopment() ? exception.ToString() : null
                     };
+                    break;
+            }
+
+            // The message shown on screen is not logged, because some carry an e-mail address.
+            switch (statusCode)
+            {
+                case StatusCodes.Status500InternalServerError:
+                    _logger.RequestCrashed(exception, error.Code);
+                    break;
+
+                // A mail server's answer may repeat the recipient's address, so only its type and code are written.
+                case StatusCodes.Status502BadGateway when error.Code.Equals(ErrorCodes.EmailNotSent):
+                    _logger.MailRequestFailed(error.Code, exception.InnerException?.GetType().Name,
+                        (int?)(exception.InnerException as SmtpCommandException)?.StatusCode);
+                    break;
+
+                case StatusCodes.Status502BadGateway:
+                    _logger.RequestFailed(exception.InnerException, error.Code);
+                    break;
+
+                case StatusCodes.Status429TooManyRequests:
+                    _logger.RequestThrottled(error.Code);
+                    break;
+
+                default:
+                    _logger.RequestRejected(error.Code);
                     break;
             }
 

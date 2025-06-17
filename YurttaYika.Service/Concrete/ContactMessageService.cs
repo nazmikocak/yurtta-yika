@@ -1,7 +1,9 @@
 using AutoMapper;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Entity.Models;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
@@ -15,13 +17,15 @@ namespace YurttaYika.Service.Concrete
         private readonly IRepositoryManager _repository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
+        private readonly ILogger<ContactMessageService> _logger;
 
 
-        public ContactMessageService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper)
+        public ContactMessageService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ILogger<ContactMessageService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
+            _logger = logger;
         }
 
 
@@ -32,6 +36,7 @@ namespace YurttaYika.Service.Concrete
             var messages = await _repository.ContactMessage.GetAllAsync(search, request.Topic, request.IsRead, request.Page, request.PageSize, ct) ?? [];
             var totalCount = await _repository.ContactMessage.GetCountAsync(search, request.Topic, request.IsRead, ct);
 
+            _logger.ContactMessagesRead(messages.Count);
             return new PaginationResponseDto<ContactMessageResponseDto>
             {
                 Items = _mapper.Map<List<ContactMessageResponseDto>>(messages),
@@ -46,6 +51,7 @@ namespace YurttaYika.Service.Concrete
             var message = await _repository.ContactMessage.GetByIdAsync(id, ct)
                 ?? throw new NotFoundException("Mesaj bulunamadı.", ErrorCodes.ContactMessageNotFound);
 
+            _logger.ContactMessageRead(id);
             return _mapper.Map<ContactMessageResponseDto>(message);
         }
 
@@ -59,10 +65,12 @@ namespace YurttaYika.Service.Concrete
                 throw new BadRequestException("Yurdunuzun adını, ilini ve ilçesini girin.", ErrorCodes.ContactDormitoryMissing);
             }
 
+            ContactMessage message;
+
             await _unitOfWork.BeginAsync(ct);
             try
             {
-                await _repository.ContactMessage.CreateAsync(new ContactMessage
+                message = await _repository.ContactMessage.CreateAsync(new ContactMessage
                 {
                     Id = Guid.NewGuid(),
                     Topic = request.Topic!.Value,
@@ -80,6 +88,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.ContactMessageCreated(message.Id, message.Topic);
         }
 
 
@@ -104,6 +114,7 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.ContactMessageUpdated(id);
             return _mapper.Map<ContactMessageResponseDto>(message);
         }
 
@@ -126,6 +137,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.ContactMessageDeleted(id);
         }
     }
 }

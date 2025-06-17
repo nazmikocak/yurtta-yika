@@ -1,9 +1,11 @@
 using AutoMapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Entity.Models;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
@@ -38,6 +40,7 @@ namespace YurttaYika.Service.Concrete
         private readonly IMailClient _mailClient;
         private readonly GoogleOAuthSettings _googleSettings;
         private readonly MicrosoftOAuthSettings _microsoftSettings;
+        private readonly ILogger<AuthService> _logger;
 
 
         public AuthService(
@@ -50,7 +53,8 @@ namespace YurttaYika.Service.Concrete
             Func<ExternalProvider, IOAuthProvider> oAuthProviderFactory,
             IMailClient mailClient,
             IOptions<GoogleOAuthSettings> googleSettings,
-            IOptions<MicrosoftOAuthSettings> microsoftSettings)
+            IOptions<MicrosoftOAuthSettings> microsoftSettings,
+            ILogger<AuthService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
@@ -62,6 +66,7 @@ namespace YurttaYika.Service.Concrete
             _mailClient = mailClient;
             _googleSettings = googleSettings.Value;
             _microsoftSettings = microsoftSettings.Value;
+            _logger = logger;
         }
 
 
@@ -79,6 +84,7 @@ namespace YurttaYika.Service.Concrete
                 providers.Add(ExternalProvider.Microsoft);
             }
 
+            _logger.SignInPageRead();
             return new SignInPageResponseDto { Providers = providers, ReturnUrl = returnUrl ?? "/panel" };
         }
 
@@ -98,6 +104,11 @@ namespace YurttaYika.Service.Concrete
             if (!_passwordHasher.VerifyPassword(request.Password, user?.PasswordHash))
             {
                 _cache.Set(failuresKey, (failures + 1).ToString(), SignInFailureWindow);
+                if (user is not null)
+                {
+                    _logger.LoginFailed(user.Id);
+                }
+
                 throw new BadRequestException("E-posta adresi veya şifre hatalı.", ErrorCodes.InvalidCredentials);
             }
 
@@ -126,6 +137,7 @@ namespace YurttaYika.Service.Concrete
 
             _cache.Remove(failuresKey);
 
+            _logger.LoginSucceeded(user.Id);
             return _mapper.Map<SessionResponseDto>(user);
         }
 
@@ -135,6 +147,7 @@ namespace YurttaYika.Service.Concrete
         {
             var user = await _repository.User.GetByIdAsync(userId, ct);
 
+            _logger.SessionRead(userId);
             return user is { IsActive: true } ? _mapper.Map<SessionResponseDto>(user) : null;
         }
 
@@ -173,6 +186,7 @@ namespace YurttaYika.Service.Concrete
             }
 
             var token = TokenHasher.CreateToken();
+            User user;
             await _unitOfWork.BeginAsync(ct);
             try
             {
@@ -181,7 +195,7 @@ namespace YurttaYika.Service.Concrete
                     await _repository.User.DeleteAsync(replaced.Id, _unitOfWork, ct);
                 }
 
-                var user = await _repository.User.CreateAsync(new User
+                user = await _repository.User.CreateAsync(new User
                 {
                     Id = Guid.NewGuid(),
                     Role = UserRole.Student,
@@ -216,6 +230,8 @@ namespace YurttaYika.Service.Concrete
             {
                 // The same form was sent twice at once; the other request sends the link.
                 await _unitOfWork.RollbackAsync(ct);
+                // The exception is left out because it carries the e-mail address.
+                _logger.RegistrationSkipped();
                 return;
             }
             catch (SqlException ex) when (ex.Number is 2601 or 2627 && ex.Message.Contains("uq_users_national_id_hash"))
@@ -234,14 +250,16 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.UserRegistered(user.Id);
+
             // The account stays when this fails; sending the form again replaces it because it is not verified yet.
             try
             {
                 await _mailClient.SendMailVerificationAsync(address, request.FirstName.Trim(), token);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent, ex);
             }
 
             _cache.Set(sentKey, address, EmailInterval);
@@ -287,14 +305,16 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.VerificationLinkCreated(user.Id);
+
             try
             {
                 await _mailClient.SendMailVerificationAsync(user.Email, user.FirstName, token);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 _cache.Remove(sentKey);
-                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent, ex);
             }
         }
 
@@ -302,12 +322,13 @@ namespace YurttaYika.Service.Concrete
         /// <inheritdoc />
         public async Task VerifyEmailAsync(VerifyEmailRequestDto request, CancellationToken ct = default)
         {
+            User user;
             await _unitOfWork.BeginAsync(ct);
             try
             {
                 var token = await _repository.VerificationToken.UseAsync(TokenHasher.Hash(request.Token), VerificationPurpose.EmailVerification, _unitOfWork, ct)
                     ?? throw new BadRequestException("Bağlantının süresi dolmuş veya bağlantı daha önce kullanılmış.", ErrorCodes.InvalidLink);
-                await _repository.User.VerifyEmailAsync(token.UserId, _unitOfWork, ct);
+                user = await _repository.User.VerifyEmailAsync(token.UserId, _unitOfWork, ct);
 
                 await _unitOfWork.CommitAsync(ct);
             }
@@ -316,6 +337,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.EmailVerified(user.Id);
         }
 
 
@@ -358,14 +381,16 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.PasswordResetLinkCreated(user.Id);
+
             try
             {
                 await _mailClient.SendPasswordResetAsync(user.Email, user.FirstName, token);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 _cache.Remove(sentKey);
-                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent, ex);
             }
         }
 
@@ -394,6 +419,7 @@ namespace YurttaYika.Service.Concrete
             }
 
             _cache.Remove($"auth:failures:{user.Email}");
+            _logger.PasswordReset(user.Id);
         }
 
 
@@ -401,13 +427,14 @@ namespace YurttaYika.Service.Concrete
         public async Task AcceptInvitationAsync(ResetPasswordRequestDto request, CancellationToken ct = default)
         {
             var passwordHash = _passwordHasher.HashPassword(request.Password);
+            User user;
             await _unitOfWork.BeginAsync(ct);
             try
             {
                 var token = await _repository.VerificationToken.UseAsync(TokenHasher.Hash(request.Token), VerificationPurpose.Invitation, _unitOfWork, ct)
                     ?? throw new BadRequestException("Davetin süresi dolmuş veya davet daha önce kullanılmış.", ErrorCodes.InvalidLink);
                 await _repository.User.UpdatePasswordAsync(token.UserId, passwordHash, _unitOfWork, ct);
-                await _repository.User.VerifyEmailAsync(token.UserId, _unitOfWork, ct);
+                user = await _repository.User.VerifyEmailAsync(token.UserId, _unitOfWork, ct);
 
                 await _unitOfWork.CommitAsync(ct);
             }
@@ -416,6 +443,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.InvitationAccepted(user.Id);
         }
 
 
@@ -424,7 +453,10 @@ namespace YurttaYika.Service.Concrete
         {
             var state = OAuthStateGenerator.Generate();
 
-            return new OAuthUrlResponseDto { Url = _oAuthProviderFactory(provider).GetAuthorizationUrl(state), State = state };
+            var authorization = new OAuthUrlResponseDto { Url = _oAuthProviderFactory(provider).GetAuthorizationUrl(state), State = state };
+
+            _logger.AuthorizationUrlRead(provider);
+            return authorization;
         }
 
 
@@ -441,9 +473,9 @@ namespace YurttaYika.Service.Concrete
             {
                 info = await _oAuthProviderFactory(provider).GetUserInfoAsync(code, ct);
             }
-            catch (Exception) when (!ct.IsCancellationRequested)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                throw new BadGatewayException($"{provider} ile giriş tamamlanamadı. Lütfen yeniden deneyin.", ErrorCodes.ExternalSignInFailed);
+                throw new BadGatewayException($"{provider} ile giriş tamamlanamadı. Lütfen yeniden deneyin.", ErrorCodes.ExternalSignInFailed, ex);
             }
 
             var address = info.Email.Trim().ToLowerInvariant();
@@ -535,18 +567,21 @@ namespace YurttaYika.Service.Concrete
 
             if (!user.IsEmailVerified)
             {
+                _logger.VerificationLinkCreated(user.Id);
+
                 try
                 {
                     await _mailClient.SendMailVerificationAsync(user.Email, user.FirstName, token);
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent);
+                    throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent, ex);
                 }
 
                 throw new ForbiddenException($"E-posta adresinizi doğrulamanız için {address} adresine bir bağlantı gönderdik.", ErrorCodes.EmailNotVerified);
             }
 
+            _logger.ExternalLoginSucceeded(user.Id, provider);
             return _mapper.Map<SessionResponseDto>(user);
         }
 
@@ -573,6 +608,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.PasswordChanged(userId);
         }
     }
 }

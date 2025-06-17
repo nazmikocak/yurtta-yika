@@ -1,9 +1,11 @@
 using AutoMapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Entity.Models;
 using YurttaYika.Infrastructure.Clients;
 using YurttaYika.Infrastructure.Generators;
@@ -28,6 +30,7 @@ namespace YurttaYika.Service.Concrete
         private readonly INationalIdHasher _nationalIdHasher;
         private readonly IQrCodeGenerator _qrCodeGenerator;
         private readonly AppSettings _appSettings;
+        private readonly ILogger<DormitoryMembershipService> _logger;
 
 
         public DormitoryMembershipService(
@@ -37,7 +40,8 @@ namespace YurttaYika.Service.Concrete
             IMailClient mailClient,
             INationalIdHasher nationalIdHasher,
             IQrCodeGenerator qrCodeGenerator,
-            IOptions<AppSettings> appSettings)
+            IOptions<AppSettings> appSettings,
+            ILogger<DormitoryMembershipService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
@@ -46,6 +50,7 @@ namespace YurttaYika.Service.Concrete
             _nationalIdHasher = nationalIdHasher;
             _qrCodeGenerator = qrCodeGenerator;
             _appSettings = appSettings.Value;
+            _logger = logger;
         }
 
 
@@ -59,6 +64,7 @@ namespace YurttaYika.Service.Concrete
                 throw new ConflictException("Bir yurda zaten kayıtlısınız.", ErrorCodes.AlreadyMember);
             }
 
+            _logger.MembershipFormRead(userId);
             return new DormitoryMembershipFormResponseDto
             {
                 NeedsNationalId = user.NationalIdHash is null,
@@ -133,6 +139,8 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.MembershipCreated(userId, request.DormitoryId!.Value);
+
             user = await _repository.User.GetByIdAsync(userId, ct);
             return _mapper.Map<DormitoryMembershipResponseDto>(user!.Membership);
         }
@@ -163,6 +171,8 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.RoomChangeRequested(membership.Id, userId);
+
             var user = await _repository.User.GetByIdAsync(userId, ct);
             return _mapper.Map<DormitoryMembershipResponseDto>(user!.Membership);
         }
@@ -182,13 +192,16 @@ namespace YurttaYika.Service.Concrete
             var pendingCount = await _repository.DormitoryMembership.GetStudentCountAsync(dormitory.Id, null, StudentStatus.Pending, null, null, ct);
 
             // A blocked student is still an approved one.
-            return new StudentMembershipStatsResponseDto
+            var stats = new StudentMembershipStatsResponseDto
             {
                 TotalCount = totalCount,
                 ApprovedCount = totalCount - pendingCount,
                 PendingCount = pendingCount,
                 BlockedCount = await _repository.DormitoryMembership.GetStudentCountAsync(dormitory.Id, null, StudentStatus.Blocked, null, null, ct)
             };
+
+            _logger.StudentStatsRead(dormitory.Id, userId);
+            return stats;
         }
 
 
@@ -212,6 +225,7 @@ namespace YurttaYika.Service.Concrete
                 request.Sort, request.Direction, request.Page, request.PageSize, ct) ?? [];
             var totalCount = await _repository.DormitoryMembership.GetStudentCountAsync(dormitory.Id, search, request.Status, floor, createdFrom, ct);
 
+            _logger.StudentsRead(memberships.Count, userId);
             return new PaginationResponseDto<StudentMembershipResponseDto>
             {
                 Items = _mapper.Map<List<StudentMembershipResponseDto>>(memberships),
@@ -236,6 +250,7 @@ namespace YurttaYika.Service.Concrete
                 throw new NotFoundException("Öğrenci bulunamadı.", ErrorCodes.StudentNotFound);
             }
 
+            _logger.StudentRead(student.UserId, userId);
             return _mapper.Map<StudentMembershipResponseDto>(student);
         }
 
@@ -280,13 +295,15 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.MembershipApproved(student.Id, student.UserId, userId);
+
             try
             {
                 await _mailClient.SendApplicationApprovedAsync(student.User!.Email, student.User!.FirstName, dormitory.Name);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw new BadGatewayException("Başvuru onaylandı ancak öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("Başvuru onaylandı ancak öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent, ex);
             }
 
             return _mapper.Map<StudentMembershipResponseDto>(student);
@@ -334,13 +351,15 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.MembershipRejected(student.Id, student.UserId, userId);
+
             try
             {
                 await _mailClient.SendApplicationRejectedAsync(student.User!.Email, student.User!.FirstName, dormitory.Name, student.RejectionReason);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw new BadGatewayException("Başvuru reddedildi ancak öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("Başvuru reddedildi ancak öğrenciye e-posta gönderilemedi.", ErrorCodes.EmailNotSent, ex);
             }
 
             return _mapper.Map<DormitoryMembershipResponseDto>(student);
@@ -380,6 +399,7 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.MembershipRoomUpdated(student.Id, student.UserId, userId);
             return _mapper.Map<StudentMembershipResponseDto>(student);
         }
 
@@ -431,6 +451,8 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.StudentDeleted(student.UserId, affected.Count, userId);
+
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.ByManager)
                 : 0;
@@ -456,6 +478,7 @@ namespace YurttaYika.Service.Concrete
                 dormitory.Id, search, request.Sort, request.Direction, request.Page, request.PageSize, ct) ?? [];
             var totalCount = await _repository.DormitoryMembership.GetAttendantCountAsync(dormitory.Id, search, ct);
 
+            _logger.AttendantsRead(memberships.Count, userId);
             return new PaginationResponseDto<AttendantMembershipResponseDto>
             {
                 Items = _mapper.Map<List<AttendantMembershipResponseDto>>(memberships),
@@ -531,13 +554,15 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.AttendantInvited(user.Id, userId);
+
             try
             {
                 await _mailClient.SendAttendantInvitationAsync(address, request.FirstName.Trim(), dormitory.Name, token);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw new BadGatewayException("Görevli eklendi ancak davet e-postası gönderilemedi. Daveti yeniden gönderin.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("Görevli eklendi ancak davet e-postası gönderilemedi. Daveti yeniden gönderin.", ErrorCodes.EmailNotSent, ex);
             }
 
             return _mapper.Map<AttendantMembershipResponseDto>(await _repository.DormitoryMembership.GetAttendantAsync(user.Id, ct));
@@ -585,13 +610,15 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.AttendantInvitationRenewed(attendant.UserId, userId);
+
             try
             {
                 await _mailClient.SendAttendantInvitationAsync(attendant.User!.Email, attendant.User!.FirstName, dormitory.Name, token);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent, ex);
             }
         }
 
@@ -629,6 +656,7 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.AttendantUpdated(attendant.UserId, userId);
             return _mapper.Map<AttendantMembershipResponseDto>(await _repository.DormitoryMembership.GetAttendantAsync(id, ct));
         }
 
@@ -661,6 +689,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.AttendantDeleted(attendant.UserId, userId);
         }
 
 
@@ -681,6 +711,7 @@ namespace YurttaYika.Service.Concrete
             }
             var qrCode = _qrCodeGenerator.CreatePng($"{_appSettings.BaseUrl}/kart/{attendant.CardKey}");
 
+            _logger.AttendantCardRead(attendant.UserId, userId);
             return new AttendantCardResponseDto
             {
                 FullName = $"{attendant.User!.FirstName} {attendant.User!.LastName}",
@@ -697,9 +728,11 @@ namespace YurttaYika.Service.Concrete
             var attendant = await _repository.DormitoryMembership.GetAttendantByCardKeyAsync(cardKey, ct);
             if (attendant is null)
             {
+                _logger.AttendantCardUnrecognized();
                 return new CardVerificationResponseDto { IsValid = false };
             }
 
+            _logger.AttendantCardVerified(attendant.UserId);
             return new CardVerificationResponseDto
             {
                 IsValid = true,

@@ -1,8 +1,11 @@
 using AutoMapper;
+using MailKit.Net.Smtp;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Entity.Models;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
@@ -27,6 +30,7 @@ namespace YurttaYika.Service.Concrete
         private readonly ICacheProvider _cache;
         private readonly IMailClient _mailClient;
         private readonly IQrCodeGenerator _qrCodeGenerator;
+        private readonly ILogger<AppointmentService> _logger;
 
 
         public AppointmentService(
@@ -35,7 +39,8 @@ namespace YurttaYika.Service.Concrete
             IMapper mapper,
             ICacheProvider cache,
             IMailClient mailClient,
-            IQrCodeGenerator qrCodeGenerator)
+            IQrCodeGenerator qrCodeGenerator,
+            ILogger<AppointmentService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
@@ -43,6 +48,7 @@ namespace YurttaYika.Service.Concrete
             _cache = cache;
             _mailClient = mailClient;
             _qrCodeGenerator = qrCodeGenerator;
+            _logger = logger;
         }
 
 
@@ -53,6 +59,7 @@ namespace YurttaYika.Service.Concrete
             var dormitory = user?.Membership is { Status: MembershipStatus.Approved } ? user.Membership.Dormitory : null;
             if (dormitory is null)
             {
+                _logger.BookingRead(userId);
                 return new BookingResponseDto { IsApproved = false, MissedAppointments = [], LaundryRooms = [] };
             }
 
@@ -64,6 +71,7 @@ namespace YurttaYika.Service.Concrete
                 : await _repository.Appointment.GetAllByUserIdAsync(userId, false, AppointmentStatus.NoShow, 1, MissedAppointmentCount, ct);
             var laundryRooms = await _repository.LaundryRoom.GetAllByDormitoryIdAsync(dormitory.Id, DateOnly.FromDateTime(TurkeyTimeConverter.FromUtc(now)), ct) ?? [];
 
+            _logger.BookingRead(userId);
             return new BookingResponseDto
             {
                 IsApproved = true,
@@ -109,6 +117,7 @@ namespace YurttaYika.Service.Concrete
             var openingHours = hours.Find(hour => hour.DayOfWeek.Equals(date.DayOfWeek));
             if (openingHours is null || !days.Exists(day => day.Date.Equals(date) && day.IsOpen))
             {
+                _logger.AvailabilityRead(laundryRoomId, userId);
                 return new AvailabilityResponseDto { Date = date, Days = days, Slots = [] };
             }
 
@@ -159,6 +168,7 @@ namespace YurttaYika.Service.Concrete
                 });
             }
 
+            _logger.AvailabilityRead(laundryRoomId, userId);
             return new AvailabilityResponseDto { Date = date, Days = days, Slots = slots };
         }
 
@@ -183,6 +193,7 @@ namespace YurttaYika.Service.Concrete
             var layout = _cache.Get<LayoutResponseDto>(cacheKey);
             if (layout is not null)
             {
+                _logger.LayoutRead(laundryRoomId, userId);
                 return layout;
             }
 
@@ -200,6 +211,7 @@ namespace YurttaYika.Service.Concrete
             };
 
             _cache.Set(cacheKey, layout, LayoutLifetime);
+            _logger.LayoutRead(laundryRoomId, userId);
             return layout;
         }
 
@@ -338,14 +350,16 @@ namespace YurttaYika.Service.Concrete
                     var appointment = await _repository.Appointment.GetByIdAsync(appointmentId, CancellationToken.None);
                     await _mailClient.SendAppointmentBookedAsync(_mapper.Map<AppointmentResponseDto>(appointment), _qrCodeGenerator.CreatePng(appointment!.TicketKey));
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
                     // The booking is already saved, and the ticket is also on the site.
+                    _logger.AppointmentBookingEmailFailed(appointmentId, ex.GetType().Name, (int?)(ex as SmtpCommandException)?.StatusCode);
                     isEmailSent = false;
                     break;
                 }
             }
 
+            _logger.AppointmentsCreated(appointmentIds, userId);
             return new CreatedAppointmentResponseDto { Ids = appointmentIds, IsEmailSent = isEmailSent };
         }
 
@@ -356,6 +370,7 @@ namespace YurttaYika.Service.Concrete
             var appointments = await _repository.Appointment.GetAllByUserIdAsync(userId, isUpcoming, null, request.Page, request.PageSize, ct) ?? [];
             var totalCount = await _repository.Appointment.GetCountByUserIdAsync(userId, isUpcoming, null, ct);
 
+            _logger.AppointmentsRead(appointments.Count, userId);
             return new PaginationResponseDto<AppointmentResponseDto>
             {
                 Items = _mapper.Map<List<AppointmentResponseDto>>(appointments),
@@ -380,6 +395,7 @@ namespace YurttaYika.Service.Concrete
                 throw new NotFoundException("Randevu bulunamadı.", ErrorCodes.AppointmentNotFound);
             }
 
+            _logger.TicketRead(id, userId);
             return new TicketResponseDto
             {
                 Appointment = _mapper.Map<AppointmentResponseDto>(appointment),
@@ -397,6 +413,7 @@ namespace YurttaYika.Service.Concrete
                 tickets.Add(await GetTicketAsync(userId, secondId.Value, ct));
             }
 
+            _logger.BookingCompletedRead(id, userId);
             return new BookingCompletedResponseDto { Tickets = tickets, IsEmailSent = isEmailSent };
         }
 
@@ -439,13 +456,15 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.AppointmentCancelled(id, userId);
+
             try
             {
                 await _mailClient.SendAppointmentCancelledAsync(_mapper.Map<AppointmentResponseDto>(appointment));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw new BadGatewayException("Randevunuz iptal edildi ancak bilgilendirme e-postası gönderilemedi.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("Randevunuz iptal edildi ancak bilgilendirme e-postası gönderilemedi.", ErrorCodes.EmailNotSent, ex);
             }
         }
 
@@ -475,6 +494,7 @@ namespace YurttaYika.Service.Concrete
                 request.Sort, request.Direction, request.Page, request.PageSize, ct) ?? [];
             var totalCount = await _repository.Appointment.GetCountByDormitoryIdAsync(dormitory.Id, search, request.LaundryRoomId, dateFrom, dateTo, request.Status, ct);
 
+            _logger.DormitoryAppointmentsRead(appointments.Count, dormitory.Id, userId);
             return new PaginationResponseDto<AppointmentResponseDto>
             {
                 Items = _mapper.Map<List<AppointmentResponseDto>>(appointments),
@@ -499,6 +519,7 @@ namespace YurttaYika.Service.Concrete
                 throw new NotFoundException("Randevu bulunamadı.", ErrorCodes.AppointmentNotFound);
             }
 
+            _logger.AppointmentRead(id, userId);
             return _mapper.Map<AppointmentResponseDto>(appointment);
         }
 
@@ -523,6 +544,7 @@ namespace YurttaYika.Service.Concrete
                 throw new NotFoundException("Yurdunuza ait böyle bir bilet bulunamadı. Kodu kontrol edin.", ErrorCodes.TicketNotFound);
             }
 
+            _logger.TicketChecked(appointment.Id, userId);
             return new CheckTicketResponseDto
             {
                 State = appointment.Status switch
@@ -591,6 +613,7 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.AppointmentCheckedIn(id, appointment.UserId, userId);
             return _mapper.Map<AppointmentResponseDto>(appointment);
         }
 
@@ -631,6 +654,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.AppointmentCancelledByDormitory(id, appointment.UserId, userId);
 
             var unsentCount = await _mailClient.SendAppointmentsCancelledAsync([_mapper.Map<AppointmentResponseDto>(appointment)], CancellationReason.ByManager);
             if (unsentCount > 0)

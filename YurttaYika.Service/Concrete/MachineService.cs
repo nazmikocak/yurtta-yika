@@ -1,8 +1,10 @@
 using AutoMapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
 using YurttaYika.Repository.Abstract;
@@ -19,15 +21,17 @@ namespace YurttaYika.Service.Concrete
         private readonly IMapper _mapper;
         private readonly ICacheProvider _cache;
         private readonly IMailClient _mailClient;
+        private readonly ILogger<MachineService> _logger;
 
 
-        public MachineService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ICacheProvider cache, IMailClient mailClient)
+        public MachineService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ICacheProvider cache, IMailClient mailClient, ILogger<MachineService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _cache = cache;
             _mailClient = mailClient;
+            _logger = logger;
         }
 
 
@@ -42,6 +46,7 @@ namespace YurttaYika.Service.Concrete
             }
 
             var machines = await _repository.Machine.GetAllByDormitoryIdAsync(dormitory.Id, ct) ?? [];
+            _logger.MachinesRead(machines.Count, userId);
             return _mapper.Map<List<MachineResponseDto>>(machines);
         }
 
@@ -110,6 +115,7 @@ namespace YurttaYika.Service.Concrete
             }
 
             _cache.Remove($"laundry:layout:{machine.LaundryRoomId}");
+            _logger.MachineUpdated(id, affected.Count, userId);
 
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), reason)

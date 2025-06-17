@@ -3,11 +3,13 @@ using System.Text.RegularExpressions;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using MimeKit.Utils;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Infrastructure.Settings;
 using YurttaYika.Infrastructure.Utilities;
 
@@ -21,12 +23,14 @@ namespace YurttaYika.Infrastructure.Clients
 
         private readonly MailSettings _settings;
         private readonly string _baseUrl;
+        private readonly ILogger<MailClient> _logger;
 
 
-        public MailClient(IOptions<MailSettings> settings, IOptions<AppSettings> appSettings)
+        public MailClient(IOptions<MailSettings> settings, IOptions<AppSettings> appSettings, ILogger<MailClient> logger)
         {
             _settings = settings.Value;
             _baseUrl = appSettings.Value.BaseUrl;
+            _logger = logger;
         }
 
 
@@ -194,14 +198,16 @@ namespace YurttaYika.Infrastructure.Clients
                     await client.SendAsync(message, timeout.Token);
                     sentCount++;
                 }
-                catch when (!client.IsConnected || !client.IsAuthenticated)
+                catch (Exception ex) when (!client.IsConnected || !client.IsAuthenticated)
                 {
                     // The server cannot be reached; waiting for it again for every other student would take minutes.
+                    _logger.CancellationEmailsAborted(sentCount, appointments.Count, ex.GetType().Name, (int?)(ex as SmtpCommandException)?.StatusCode);
                     break;
                 }
-                catch
+                catch (Exception ex)
                 {
                     // One wrong address must not keep the other students from hearing about it.
+                    _logger.CancellationEmailFailed(appointment.Id, ex.GetType().Name, (int?)(ex as SmtpCommandException)?.StatusCode);
                 }
             }
 
@@ -223,9 +229,10 @@ namespace YurttaYika.Infrastructure.Clients
             {
                 await client.DisconnectAsync(true, timeout.Token);
             }
-            catch
+            catch (Exception ex)
             {
                 // The server has accepted the message; failing here would report a sent e-mail as not sent.
+                _logger.MailDisconnectFailed(ex.GetType().Name, (int?)(ex as SmtpCommandException)?.StatusCode);
             }
         }
 

@@ -1,6 +1,8 @@
 using AutoMapper;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Repository.Abstract;
 using YurttaYika.Service.Abstract;
 using YurttaYika.Service.Exceptions;
@@ -13,12 +15,14 @@ namespace YurttaYika.Service.Concrete
     {
         private readonly IRepositoryManager _repository;
         private readonly IMapper _mapper;
+        private readonly ILogger<DashboardService> _logger;
 
 
-        public DashboardService(IRepositoryManager repository, IMapper mapper)
+        public DashboardService(IRepositoryManager repository, IMapper mapper, ILogger<DashboardService> logger)
         {
             _repository = repository;
             _mapper = mapper;
+            _logger = logger;
         }
 
 
@@ -28,6 +32,7 @@ namespace YurttaYika.Service.Concrete
             var dormitories = await _repository.Dormitory.GetAllAsync(null, null, null, null, "Name", "Asc", 1, int.MaxValue, ct) ?? [];
             var unreadMessageCount = await _repository.ContactMessage.GetCountAsync(null, null, false, ct);
 
+            _logger.SuperAdminDashboardRead();
             return new SuperAdminDashboardResponseDto
             {
                 DormitoryCount = dormitories.Count,
@@ -84,6 +89,7 @@ namespace YurttaYika.Service.Concrete
             var pendingStudents = await _repository.DormitoryMembership.GetAllStudentsAsync(
                 dormitory.Id, null, StudentStatus.Pending, null, null, new DateOnly(today.Year, today.Month, 1), "CreatedAt", "Asc", 1, 5, ct) ?? [];
 
+            _logger.ManagerDashboardRead(userId);
             return new ManagerDashboardResponseDto
             {
                 DormitoryName = dormitory.Name,
@@ -136,6 +142,7 @@ namespace YurttaYika.Service.Concrete
             appointments.RemoveAll(appointment => appointment.Status is AppointmentStatus.Cancelled);
             var machines = await _repository.Machine.GetAllByDormitoryIdAsync(dormitory.Id, ct) ?? [];
 
+            _logger.AttendantDashboardRead(userId);
             return new AttendantDashboardResponseDto
             {
                 FirstName = user.FirstName,
@@ -163,6 +170,7 @@ namespace YurttaYika.Service.Concrete
             };
             if (user.Membership is not { Status: MembershipStatus.Approved })
             {
+                _logger.StudentDashboardRead(userId);
                 return response;
             }
 
@@ -186,6 +194,7 @@ namespace YurttaYika.Service.Concrete
                 .ToHashSet();
             var idleMachines = machines.FindAll(machine => machine.Status is MachineStatus.Available && openRoomIds.Contains(machine.LaundryRoomId) && !busyMachineIds.Contains(machine.Id));
 
+            _logger.StudentDashboardRead(userId);
             return response with
             {
                 NextAppointment = _mapper.Map<AppointmentResponseDto?>(upcoming?.FirstOrDefault()),

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using YurttaYika.Entity.DTOs.Responses;
+using YurttaYika.Entity.Logs;
 
 namespace YurttaYika.Web.Utilities
 {
@@ -11,12 +12,17 @@ namespace YurttaYika.Web.Utilities
     {
         public static IActionResult ToValidationResponse(this ActionContext context, string validationErrorCode)
         {
+            var details = context.ToErrorDetails();
             var error = new ApiErrorDto
             {
                 Code = validationErrorCode,
                 Message = "Lütfen işaretli alanları kontrol edin.",
-                Details = context.ToErrorDetails()
+                Details = details
             };
+
+            context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+                .CreateLogger(typeof(ModelStateConverter))
+                .RequestValidationFailed(validationErrorCode, details.Keys);
 
             return new BadRequestObjectResult(ApiResponseDto<object>.Fail(error, context.HttpContext.GetTraceId()));
         }

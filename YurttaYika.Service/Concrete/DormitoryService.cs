@@ -1,8 +1,10 @@
 using AutoMapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Entity.Models;
 using YurttaYika.Infrastructure.Clients;
 using YurttaYika.Infrastructure.Security;
@@ -21,31 +23,37 @@ namespace YurttaYika.Service.Concrete
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
         private readonly IMailClient _mailClient;
+        private readonly ILogger<DormitoryService> _logger;
 
 
         public DormitoryService(
             IRepositoryManager repository,
             IUnitOfWork unitOfWork,
             IMapper mapper,
-            IMailClient mailClient)
+            IMailClient mailClient,
+            ILogger<DormitoryService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _mailClient = mailClient;
+            _logger = logger;
         }
 
 
         /// <inheritdoc />
         public async Task<DormitoryStatsResponseDto> GetStatsAsync(CancellationToken ct = default)
         {
-            return new DormitoryStatsResponseDto
+            var stats = new DormitoryStatsResponseDto
             {
                 TotalCount = await _repository.Dormitory.GetCountAsync(null, null, null, null, ct),
                 ActiveCount = await _repository.Dormitory.GetCountAsync(null, null, null, DormitoryStatus.Active, ct),
                 SetupCount = await _repository.Dormitory.GetCountAsync(null, null, null, DormitoryStatus.Setup, ct),
                 CityCount = await _repository.Dormitory.GetCityCountAsync(ct)
             };
+
+            _logger.DormitoryStatsRead();
+            return stats;
         }
 
 
@@ -57,6 +65,7 @@ namespace YurttaYika.Service.Concrete
                 search, request.CityId, request.DistrictId, request.Status, request.Sort, request.Direction, request.Page, request.PageSize, ct) ?? [];
             var totalCount = await _repository.Dormitory.GetCountAsync(search, request.CityId, request.DistrictId, request.Status, ct);
 
+            _logger.DormitoriesRead(dormitories.Count);
             return new PaginationResponseDto<DormitoryResponseDto>
             {
                 Items = _mapper.Map<List<DormitoryResponseDto>>(dormitories),
@@ -71,6 +80,7 @@ namespace YurttaYika.Service.Concrete
             var dormitory = await _repository.Dormitory.GetByIdAsync(id, ct)
                 ?? throw new NotFoundException("Yurt bulunamadı.", ErrorCodes.DormitoryNotFound);
 
+            _logger.DormitoryRead(id);
             return _mapper.Map<DormitoryResponseDto>(dormitory);
         }
 
@@ -165,15 +175,17 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.DormitoryCreated(dormitory.Id);
+
             if (hasManager)
             {
                 try
                 {
                     await _mailClient.SendManagerInvitationAsync(address, firstName, request.Name.Trim(), token);
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    throw new BadGatewayException("Yurt kaydedildi ancak davet e-postası gönderilemedi. Yurdun ayrıntılarından daveti yeniden gönderin.", ErrorCodes.EmailNotSent);
+                    throw new BadGatewayException("Yurt kaydedildi ancak davet e-postası gönderilemedi. Yurdun ayrıntılarından daveti yeniden gönderin.", ErrorCodes.EmailNotSent, ex);
                 }
             }
 
@@ -215,6 +227,7 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.DormitoryUpdated(id);
             return _mapper.Map<DormitoryResponseDto>(await _repository.Dormitory.GetByIdAsync(id, ct));
         }
 
@@ -248,6 +261,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.DormitoryDeleted(id);
         }
 
 
@@ -266,6 +281,7 @@ namespace YurttaYika.Service.Concrete
             }
 
             var token = TokenHasher.CreateToken();
+            User user;
             await _unitOfWork.BeginAsync(ct);
             try
             {
@@ -279,7 +295,7 @@ namespace YurttaYika.Service.Concrete
                     await _repository.User.DeleteAsync(dormitory.Manager.Id, _unitOfWork, ct);
                 }
 
-                var user = await _repository.User.CreateAsync(new User
+                user = await _repository.User.CreateAsync(new User
                 {
                     Id = Guid.NewGuid(),
                     Role = UserRole.DormitoryManager,
@@ -316,13 +332,15 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.ManagerInvited(user.Id, id);
+
             try
             {
                 await _mailClient.SendManagerInvitationAsync(address, request.FirstName.Trim(), dormitory.Name, token);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw new BadGatewayException("Yönetici eklendi ancak davet e-postası gönderilemedi. Daveti yeniden gönderin.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("Yönetici eklendi ancak davet e-postası gönderilemedi. Daveti yeniden gönderin.", ErrorCodes.EmailNotSent, ex);
             }
 
             return _mapper.Map<DormitoryResponseDto>(await _repository.Dormitory.GetByIdAsync(id, ct));
@@ -362,13 +380,15 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.ManagerInvitationRenewed(manager.Id, id);
+
             try
             {
                 await _mailClient.SendManagerInvitationAsync(manager.Email, manager.FirstName, dormitory.Name, token);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent);
+                throw new BadGatewayException("E-posta gönderilemedi. Lütfen biraz sonra yeniden deneyin.", ErrorCodes.EmailNotSent, ex);
             }
         }
 
@@ -379,6 +399,7 @@ namespace YurttaYika.Service.Concrete
             var dormitories = await _repository.Dormitory.GetLookupsAsync(districtId, ct)
                 ?? [];
 
+            _logger.DormitoryLookupsRead(dormitories.Count, districtId);
             return _mapper.Map<List<LookupResponseDto>>(dormitories);
         }
     }

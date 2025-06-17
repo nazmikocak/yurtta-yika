@@ -1,8 +1,10 @@
 using AutoMapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging;
 using YurttaYika.Entity.DTOs.Requests;
 using YurttaYika.Entity.DTOs.Responses;
 using YurttaYika.Entity.Enums;
+using YurttaYika.Entity.Logs;
 using YurttaYika.Entity.Models;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
@@ -24,15 +26,17 @@ namespace YurttaYika.Service.Concrete
         private readonly IMapper _mapper;
         private readonly ICacheProvider _cache;
         private readonly IMailClient _mailClient;
+        private readonly ILogger<LaundryRoomService> _logger;
 
 
-        public LaundryRoomService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ICacheProvider cache, IMailClient mailClient)
+        public LaundryRoomService(IRepositoryManager repository, IUnitOfWork unitOfWork, IMapper mapper, ICacheProvider cache, IMailClient mailClient, ILogger<LaundryRoomService> logger)
         {
             _repository = repository;
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _cache = cache;
             _mailClient = mailClient;
+            _logger = logger;
         }
 
 
@@ -48,6 +52,7 @@ namespace YurttaYika.Service.Concrete
 
             var today = DateOnly.FromDateTime(TurkeyTimeConverter.FromUtc(DateTime.UtcNow));
             var laundryRooms = await _repository.LaundryRoom.GetAllByDormitoryIdAsync(dormitory.Id, today, ct) ?? [];
+            _logger.LaundryRoomsRead(laundryRooms.Count, userId);
             return _mapper.Map<List<LaundryRoomResponseDto>>(laundryRooms);
         }
 
@@ -97,6 +102,8 @@ namespace YurttaYika.Service.Concrete
                 await _unitOfWork.RollbackAsync(ct);
                 throw;
             }
+
+            _logger.LaundryRoomCreated(laundryRoom.Id, userId);
 
             var today = DateOnly.FromDateTime(TurkeyTimeConverter.FromUtc(DateTime.UtcNow));
             var laundryRooms = await _repository.LaundryRoom.GetAllByDormitoryIdAsync(dormitory.Id, today, ct) ?? [];
@@ -177,6 +184,7 @@ namespace YurttaYika.Service.Concrete
             }
 
             _cache.Remove($"laundry:layout:{id}");
+            _logger.LaundryRoomUpdated(id, affected.Count, userId);
 
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.RoomClosed)
@@ -245,6 +253,7 @@ namespace YurttaYika.Service.Concrete
             }
 
             _cache.Remove($"laundry:layout:{id}");
+            _logger.LaundryRoomDeleted(id, affected.Count, userId);
 
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.RoomClosed)
@@ -280,6 +289,7 @@ namespace YurttaYika.Service.Concrete
             var saturday = hours.Find(hour => hour.DayOfWeek.Equals(DayOfWeek.Saturday));
             var sunday = hours.Find(hour => hour.DayOfWeek.Equals(DayOfWeek.Sunday));
 
+            _logger.LaundryRoomRulesRead(id, userId);
             return new LaundryRoomRulesResponseDto
             {
                 Id = laundryRoom.Id,
@@ -412,6 +422,8 @@ namespace YurttaYika.Service.Concrete
                 throw;
             }
 
+            _logger.LaundryRoomRulesUpdated(id, affected.Count, userId);
+
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.ScheduleChanged)
                 : 0;
@@ -442,6 +454,7 @@ namespace YurttaYika.Service.Concrete
 
             var machines = await _repository.Machine.GetAllByLaundryRoomIdAsync(id, ct) ?? [];
             var items = await _repository.LayoutItem.GetAllByLaundryRoomIdAsync(id, ct) ?? [];
+            _logger.LayoutRead(id, userId);
             return new LayoutResponseDto
             {
                 Id = laundryRoom.Id,
@@ -593,6 +606,7 @@ namespace YurttaYika.Service.Concrete
             }
 
             _cache.Remove($"laundry:layout:{id}");
+            _logger.LayoutUpdated(id, affected.Count, userId);
 
             var unsentCount = affected.Count > 0
                 ? await _mailClient.SendAppointmentsCancelledAsync(_mapper.Map<List<AppointmentResponseDto>>(affected), CancellationReason.MachineRemoved)
