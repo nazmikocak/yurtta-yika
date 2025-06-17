@@ -6,7 +6,7 @@
             <app-select name="cityId" id="create-cityId" label="İl" placeholder="Seçiniz" />
             <app-select asp-for="DistrictId" id="create-DistrictId" placeholder="Seçiniz" disabled />
         </div>
-        <app-input asp-for="Address" id="create-Address" rows="2" />
+        <app-input asp-for="Address" id="create-Address" rows="2" autocomplete="off" />
         <app-input asp-for="CardPrefix" id="create-CardPrefix" maxlength="3" autocomplete="off" hint="Görevli kartlarının numarası bu üç harfle başlar. Örnek: CNR" />
         <h3>Yurt Yöneticisi</h3>
         <div class="columns">

@@ -6,7 +6,7 @@
             <app-select name="cityId" id="update-cityId" label="İl" placeholder="Seçiniz" />
             <app-select asp-for="DistrictId" id="update-DistrictId" placeholder="Seçiniz" disabled />
         </div>
-        <app-input asp-for="Address" id="update-Address" rows="2" />
+        <app-input asp-for="Address" id="update-Address" rows="2" autocomplete="off" />
         <app-input asp-for="CardPrefix" id="update-CardPrefix" maxlength="3" autocomplete="off" hint="Görevli kartlarının numarası bu üç harfle başlar. Örnek: CNR" />
         <app-select asp-for="Status" id="update-Status" items="@([new("Kurulumda", "Setup"), new("Aktif", "Active"), new("Pasif", "Passive")])" />
         <app-notice>Öğrenciler kayıt olurken yalnızca aktif yurtları görür.</app-notice>

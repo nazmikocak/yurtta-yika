@@ -96,8 +96,8 @@
 <app-card title="Form" id="form">
     <form id="showcase-form" action="/tasarim/kaydet" method="post" class="stack">
         <div class="columns">
-            <app-input asp-for="FullName" />
-            <app-input asp-for="Email" />
+            <app-input asp-for="FullName" autocomplete="off" />
+            <app-input asp-for="Email" autocomplete="off" />
             <app-input asp-for="PhoneNumber" hint="İsteğe bağlıdır." />
             <app-input asp-for="RoomNumber" />
             <app-input name="NationalNumber" label="T.C. Kimlik No" maxlength="11" inputmode="numeric" data-val="true"
@@ -221,7 +221,7 @@
 <app-modal id="showcase-modal" title="Görevli Ekle" description="Görevliye davet e-postası gönderilir." icon="user">
     <div class="columns">
         <app-input name="ModalName" label="Ad Soyad" />
-        <app-input name="ModalEmail" label="E-posta" type="email" />
+        <app-input name="ModalEmail" label="E-posta" type="email" autocomplete="off" />
     </div>
     <app-modal-footer>
         <app-button variant="Secondary" data-modal-close>Vazgeç</app-button>

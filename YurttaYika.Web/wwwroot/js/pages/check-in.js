@@ -47,9 +47,13 @@ async function startCamera() {
     isCameraWanted = true;
     startButton.hidden = true;
     video.hidden = false;
-    scanner ??= new QrScanner(video, ({ data }) => checkScan(data), {
-        returnDetailedScanResult: true, preferredCamera: 'environment', highlightScanRegion: true
-    });
+    if (!scanner) {
+        scanner = new QrScanner(video, ({ data }) => checkScan(data), {
+            returnDetailedScanResult: true, preferredCamera: 'environment', highlightScanRegion: true
+        });
+        // The scanner reads every frame back, so its canvas is kept in memory and not on the graphics card.
+        scanner.$canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+    }
 
     try {
         await scanner.start();

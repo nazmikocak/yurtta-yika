@@ -70,6 +70,7 @@ namespace YurttaYika.Web.TagHelpers
         private static TagBuilder CreatePageSizes()
         {
             var select = Markup.Element("select", "field__control field__control--small");
+            select.Attributes["name"] = "pageSize";
             select.Attributes["data-table-size"] = string.Empty;
             select.Attributes["aria-label"] = "Sayfa Boyutu";
 
