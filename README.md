@@ -2,6 +2,7 @@
   <img src="YurttaYika.Web/wwwroot/img/favicon.svg" alt="" width="88" />
   <h1>Yurtta Yıka</h1>
   <p>Yurt çamaşırhaneleri için randevu ve QR kodlu bilet sistemi.</p>
+  <p><a href="https://yurttayika.runasp.net"><strong>yurttayika.runasp.net</strong></a></p>
 
   <img src="https://img.shields.io/badge/C%23_14-512BD4?style=for-the-badge" alt="C# 14" />
   <img src="https://img.shields.io/badge/.NET_10-512BD4?style=for-the-badge&amp;logo=dotnet&amp;logoColor=white" alt=".NET 10" />
@@ -88,6 +89,7 @@ yurtta-yika/
 ├── YurttaYika.Infrastructure/  # E-posta, Google ve Microsoft girişi, QR, cache
 ├── YurttaYika.Entity/          # Modeller, DTO'lar, enum'lar
 ├── .github/workflows/          # Her push'ta derleme
+├── CITATION.cff                # Kaynak gösterme bilgisi
 └── LICENSE
 ```
 
@@ -128,6 +130,14 @@ dotnet run --project YurttaYika.Web --launch-profile https
 ```
 
 Uygulama [https://localhost:7128](https://localhost:7128) adresinde açılır.
+
+### 4. İlk giriş
+
+`V5__seed_data.sql` ilk süper admini şifresiz ekler. Script'teki e-posta adresini kendi adresinizle değiştirin, sonra giriş sayfasındaki **Şifremi Unuttum** bağlantısıyla şifrenizi belirleyin. Bunun için `MailSettings` dolu olmalıdır.
+
+## Kaynak Gösterme
+
+Projeyi bir çalışmada kullanırsanız [CITATION.cff](CITATION.cff) dosyasındaki bilgiyle atıf yapabilirsiniz.
 
 ## Lisans
 

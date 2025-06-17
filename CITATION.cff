@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Bu yazılımı kullanırsanız lütfen aşağıdaki şekilde atıf yapın."
+title: "Yurtta Yıka: Yurt Çamaşırhaneleri için Randevu ve Bilet Sistemi"
+type: software
+authors:
+  - family-names: "Koçak"
+    given-names: "Nazmi"
+repository-code: "https://github.com/nazmikocak/yurtta-yika"
+url: "https://yurttayika.runasp.net"
+license: MIT
+keywords:
+  - laundry
+  - appointment
+  - qr-code
+  - aspnet-core
+  - sql-server
