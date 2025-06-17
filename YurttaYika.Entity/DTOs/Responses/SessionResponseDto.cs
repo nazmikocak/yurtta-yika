@@ -9,5 +9,6 @@ namespace YurttaYika.Entity.DTOs.Responses
         public required string FirstName { get; init; }
         public required string LastName { get; init; }
         public required string Email { get; init; }
+        public string? DormitoryName { get; init; }
     }
 }

@@ -1,0 +1,49 @@
+@use "../variables" as *;
+
+.print-sheet { display: none; }
+
+@media print {
+    body { background: $color-white; }
+
+    body:has(> .print-sheet) > :not(.print-sheet) { display: none; }
+
+    .print-sheet {
+        display: block;
+
+        .table { font-size: $text-xs; }
+        tr { break-inside: avoid; }
+
+        th, td, th:first-child, td:first-child, th:last-child, td:last-child { padding: $space-2; }
+
+        th {
+            background: $color-surface;
+            color: $color-dark;
+            print-color-adjust: exact;
+        }
+    }
+
+    .print-sheet__header,
+    .print-sheet__title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .print-sheet__header {
+        padding-bottom: $space-4;
+        border-bottom: 2px solid $color-primary;
+        font-size: $text-sm;
+
+        img { width: auto; height: 34px; }
+        div { display: grid; justify-items: end; }
+        strong { font-size: $text-base; }
+    }
+
+    .print-sheet__title {
+        margin: $space-5 0 $space-3;
+        color: $color-muted;
+        font-size: $text-sm;
+
+        h1 { color: $color-dark; }
+    }
+}

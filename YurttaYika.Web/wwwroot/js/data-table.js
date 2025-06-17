@@ -12,7 +12,7 @@
 // The server gets page, pageSize, search, sort and direction, and answers with data and pagination.
 
 import { api, showError } from './api.js';
-import { el, icon, iconTile } from './elements.js';
+import { el, formatDate, icon, iconTile } from './elements.js';
 import { showToast } from './toast.js';
 
 const SEARCH_DELAY = 300;
@@ -186,13 +186,6 @@ export function createTable(selector, { url, columns, filters, sort = null, dire
 
 
     async function exportRows(kind) {
-        // The browser allows a new window only as an answer to the click, before the rows are read.
-        const target = kind === 'print' ? open('', '_blank') : null;
-        if (kind === 'print' && !target) {
-            showToast('warning', 'Pencere Açılamadı', 'Yazdırmak için tarayıcınızın açılır pencerelere izin vermesi gerekir.');
-            return;
-        }
-
         try {
             const shown = columns.filter(column => !column.actions);
             const rows = await readAll();
@@ -200,7 +193,7 @@ export function createTable(selector, { url, columns, filters, sort = null, dire
             const title = root.querySelector('h2').textContent;
 
             if (kind === 'print') {
-                printRows(target, title, cells);
+                await printRows(title, cells);
             } else if (kind === 'copy') {
                 await navigator.clipboard.writeText(cells.map(line => line.map(protect).join('\t')).join('\n'));
                 showToast('success', 'Liste Kopyalandı', `${numberFormat.format(rows.length)} kayıt panoya kopyalandı.`);
@@ -208,8 +201,7 @@ export function createTable(selector, { url, columns, filters, sort = null, dire
                 downloadCsv(title, cells);
             }
         } catch (error) {
-            target?.close();
-            if (error instanceof DOMException) {
+            if (kind === 'copy' && error instanceof DOMException) {
                 showToast('error', 'Kopyalanamadı', 'Tarayıcınız panoya erişime izin vermedi.');
                 return;
             }
@@ -269,21 +261,32 @@ function downloadCsv(title, cells) {
 }
 
 
-function printRows(target, title, cells) {
+async function printRows(title, cells) {
     const [head, ...rows] = cells;
-    const page = target.document;
-    page.title = title;
-    page.documentElement.lang = 'tr';
-    for (const sheet of document.querySelectorAll('link[rel="stylesheet"]')) {
-        page.head.append(el('link', { rel: 'stylesheet', href: sheet.href }));
-    }
+    const logo = el('img', { src: '/img/logo.svg', alt: 'Yurtta Yıka' });
+    const dormitory = document.querySelector('[data-dormitory]')?.dataset.dormitory;
+    const date = formatDate(new Date(), true);
 
-    page.body.append(
-        el('h1', {}, title),
+    const sheet = el('section', { class: 'print-sheet' },
+        el('header', { class: 'print-sheet__header' },
+            logo,
+            el('div', {}, dormitory ? el('strong', {}, dormitory) : null, el('span', {}, date))),
+        el('div', { class: 'print-sheet__title' },
+            el('h1', {}, title),
+            el('span', {}, `${numberFormat.format(rows.length)} kayıt`)),
         el('table', { class: 'table' },
             el('thead', {}, el('tr', {}, ...head.map(text => el('th', {}, text)))),
             el('tbody', {}, ...rows.map(row => el('tr', {}, ...row.map(text => el('td', {}, text)))))));
-    target.addEventListener('afterprint', () => target.close());
-    // The style file has to arrive before the print window opens.
-    setTimeout(() => target.print(), 400);
+
+    // The title of the page becomes the name of a saved PDF.
+    const pageTitle = document.title;
+    addEventListener('afterprint', () => {
+        sheet.remove();
+        document.title = pageTitle;
+    }, { once: true });
+
+    document.body.append(sheet);
+    document.title = `${title} · Yurtta Yıka`;
+    await logo.decode();
+    print();
 }

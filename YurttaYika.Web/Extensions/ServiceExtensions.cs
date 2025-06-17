@@ -92,7 +92,11 @@ namespace YurttaYika.Web.Extensions
                         {
                             context.RejectPrincipal();
                             await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                            return;
                         }
+
+                        // The printed lists carry the name; the cookie would keep an old one.
+                        context.HttpContext.Items["DormitoryName"] = session.DormitoryName;
                     };
                     options.Events.OnRedirectToAccessDenied = context =>
                     {
