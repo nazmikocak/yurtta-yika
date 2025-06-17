@@ -8,9 +8,17 @@
   <img src="https://img.shields.io/badge/.NET_10-512BD4?style=for-the-badge&amp;logo=dotnet&amp;logoColor=white" alt=".NET 10" />
   <img src="https://img.shields.io/badge/ASP.NET_Core_MVC-5C2D91?style=for-the-badge&amp;logo=dotnet&amp;logoColor=white" alt="ASP.NET Core MVC" />
   <img src="https://img.shields.io/badge/SQL_Server-CC2927?style=for-the-badge" alt="SQL Server" />
+  <img src="https://img.shields.io/badge/ADO.NET-512BD4?style=for-the-badge&amp;logo=dotnet&amp;logoColor=white" alt="ADO.NET" />
+  <img src="https://img.shields.io/badge/AutoMapper-BE161D?style=for-the-badge" alt="AutoMapper" />
+  <img src="https://img.shields.io/badge/BCrypt-1F2A3A?style=for-the-badge" alt="BCrypt" />
   <img src="https://img.shields.io/badge/Sass-CC6699?style=for-the-badge&amp;logo=sass&amp;logoColor=white" alt="Sass" />
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&amp;logo=javascript&amp;logoColor=black" alt="JavaScript" />
+  <img src="https://img.shields.io/badge/Google_OAuth-4285F4?style=for-the-badge&amp;logo=google&amp;logoColor=white" alt="Google OAuth" />
+  <img src="https://img.shields.io/badge/Microsoft_OAuth-0078D4?style=for-the-badge" alt="Microsoft OAuth" />
+  <img src="https://img.shields.io/badge/MailKit_%2B_Gmail-EA4335?style=for-the-badge&amp;logo=gmail&amp;logoColor=white" alt="MailKit ve Gmail" />
+  <img src="https://img.shields.io/badge/QRCoder-138A8A?style=for-the-badge" alt="QRCoder" />
   <img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&amp;logo=githubactions&amp;logoColor=white" alt="GitHub Actions" />
+  <img src="https://img.shields.io/badge/MonsterASP.NET-2E8B4F?style=for-the-badge" alt="MonsterASP.NET" />
 </div>
 
 ## Özet
