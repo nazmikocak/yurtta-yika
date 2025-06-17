@@ -373,3 +373,7 @@ YurttaYika.Web/wwwroot/css/
 
 # The log definitions are source code, not log files.
 !YurttaYika.Entity/Logs/
+
+# Local assistant files.
+.claude/
+CLAUDE.md
