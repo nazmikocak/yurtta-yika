@@ -370,3 +370,6 @@ YurttaYika.Web/wwwroot/css/
 
 # Keys that protect the session cookies.
 **/App_Data/
+
+# The log definitions are source code, not log files.
+!YurttaYika.Entity/Logs/
