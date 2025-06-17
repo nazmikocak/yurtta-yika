@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Serilog;
 using Serilog.Events;
+using Serilog.Extensions.Logging;
 using YurttaYika.Entity.Enums;
 using YurttaYika.Infrastructure.Caching;
 using YurttaYika.Infrastructure.Clients;
@@ -133,7 +134,8 @@ namespace YurttaYika.Web.Extensions
                     retainedFileCountLimit: 14)
                 .CreateLogger();
 
-            services.AddLogging(logging => logging.AddSerilog(logger, dispose: true));
+            // AddSerilog would let every level through; a plain provider keeps the "Logging" section in charge.
+            services.AddLogging(logging => logging.AddProvider(new SerilogLoggerProvider(logger, dispose: true)));
         }
 
 
