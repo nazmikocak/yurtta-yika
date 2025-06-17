@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/Microsoft_OAuth-0078D4?style=for-the-badge" alt="Microsoft OAuth" />
   <img src="https://img.shields.io/badge/MailKit_%2B_Gmail-EA4335?style=for-the-badge&amp;logo=gmail&amp;logoColor=white" alt="MailKit ve Gmail" />
   <img src="https://img.shields.io/badge/QRCoder-138A8A?style=for-the-badge" alt="QRCoder" />
+  <img src="https://img.shields.io/badge/Serilog-1F2A3A?style=for-the-badge" alt="Serilog" />
   <img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&amp;logo=githubactions&amp;logoColor=white" alt="GitHub Actions" />
   <img src="https://img.shields.io/badge/MonsterASP.NET-2E8B4F?style=for-the-badge" alt="MonsterASP.NET" />
 </div>
