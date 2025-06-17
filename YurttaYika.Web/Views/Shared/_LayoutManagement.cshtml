@@ -3,11 +3,12 @@
 <head>
     <partial name="_Head" />
     <meta name="robots" content="noindex">
+    <script src="~/js/side-menu-state.js" asp-append-version="true"></script>
 </head>
 <body>
-    <div class="management">
+    <div class="management" data-dormitory="@Context.Items["DormitoryName"]">
         <aside class="side-menu" id="side-menu">
-            <a class="side-menu__logo" href="~/panel"><img src="~/img/logo-on-dark.svg" alt="Yurtta Yıka Ana Sayfa"></a>
+            <a class="side-menu__logo" href="~/panel"><img src="~/img/logo-on-dark.svg" alt="Yurtta Yıka Ana Sayfa"><img class="side-menu__mark" src="~/img/favicon.svg" alt="Yurtta Yıka Ana Sayfa"></a>
             <nav class="side-menu__nav" aria-label="Yönetim Menüsü">
                 @if (IsSectionDefined("Menu"))
                 {

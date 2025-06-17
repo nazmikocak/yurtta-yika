@@ -60,7 +60,7 @@ export function initMenus() {
 }
 
 
-/** Opens and closes the side menu of the management pages on small screens. */
+/** Opens and closes the side menu on small screens; on wide screens it shrinks to its icons and stays so. */
 export function initSideMenu() {
     const button = document.querySelector('[data-side-menu-button]');
     const menu = document.getElementById('side-menu');
@@ -68,13 +68,33 @@ export function initSideMenu() {
         return;
     }
 
+    const root = document.documentElement;
+    const isWide = () => getComputedStyle(menu).position !== 'fixed';
+
     const toggle = isOpen => {
         menu.classList.toggle('is-open', isOpen);
         button.setAttribute('aria-expanded', String(isOpen));
     };
 
+    // The names are hidden in the small menu, so they are shown as tooltips.
+    const describe = () => {
+        const isCollapsed = root.classList.contains('is-menu-collapsed');
+        button.setAttribute('aria-expanded', String(isWide() && !isCollapsed));
+        for (const link of menu.querySelectorAll('.side-menu__link')) {
+            link.title = isCollapsed ? link.querySelector('.side-menu__label').textContent : '';
+        }
+    };
+
+    describe();
+
     document.addEventListener('click', event => {
-        if (button.contains(event.target)) {
+        if (isWide()) {
+            if (button.contains(event.target)) {
+                const isCollapsed = root.classList.toggle('is-menu-collapsed');
+                localStorage.setItem('side-menu', isCollapsed ? 'collapsed' : 'open');
+                describe();
+            }
+        } else if (button.contains(event.target)) {
             const isOpen = !menu.classList.contains('is-open');
             toggle(isOpen);
             if (isOpen) {

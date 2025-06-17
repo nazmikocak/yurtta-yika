@@ -39,7 +39,16 @@ namespace YurttaYika.Web.TagHelpers
             }
 
             output.Content.AppendHtml(Markup.Icon(Icon));
-            output.Content.AppendHtml(content);
+            if (isSide)
+            {
+                var label = Markup.Element("span", "side-menu__label");
+                label.InnerHtml.AppendHtml(content);
+                output.Content.AppendHtml(label);
+            }
+            else
+            {
+                output.Content.AppendHtml(content);
+            }
 
             if (isSide && Count > 0)
             {
